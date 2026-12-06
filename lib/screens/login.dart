@@ -165,10 +165,60 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            Center(
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.info_outline_rounded),
+                label: const Text('Какво е Кайрос?'),
+                onPressed: () => _showAbout(context),
+              ),
+            ),
           ],
         ),
         ),
       ),
     );
   }
+}
+
+/// „Какво е Кайрос?“ – кратко представяне за новите хора.
+void _showAbout(BuildContext context) {
+  showAppSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) {
+      final p = Palette.of(ctx);
+      const big = TextStyle(fontSize: 17.5, height: 1.45);
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Кайрос', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+            Text('Храмът ви – в джоба.',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: p.primary)),
+            const SizedBox(height: 16),
+            const Text(
+                'Службите, дежурствата, почивките, касата и разговорите между отците – на едно място и винаги актуални.',
+                style: big),
+            const SizedBox(height: 12),
+            const Text('Без тетрадки. Без „кой беше дежурен?“. Без звънене.', style: big),
+            const SizedBox(height: 12),
+            const Text('Председателят създава храма, колегите влизат с кода – и сте готови.', style: big),
+            const SizedBox(height: 22),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              onPressed: () {
+                Navigator.pop(ctx);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen()));
+              },
+              child: const Text('Регистрация'),
+            ),
+            const SizedBox(height: 6),
+            Center(child: TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Затвори'))),
+          ]),
+        ),
+      );
+    },
+  );
 }
