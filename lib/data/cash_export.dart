@@ -196,6 +196,154 @@ class CashMonthExport {
   }
 }
 
+/// Касата за година – по месеци: приходи, разходи, разлика и салдото в края.
+class CashYearExport {
+  final String church;
+  final int year;
+  final bool hasBank;
+  final List<(DateTime, double, double, double, double)> months; // месец, приход, разход, брой, банка
+
+  CashYearExport._(this.church, this.year, this.hasBank, this.months);
+
+  factory CashYearExport(AppState s, String churchId, int year) {
+    final all = s.cashEntries(churchId);
+    final now = DateTime.now();
+    final list = <(DateTime, double, double, double, double)>[];
+    for (var m = 1; m <= 12; m++) {
+      final from = DateTime(year, m, 1);
+      if (from.isAfter(now)) break;
+      final to = DateTime(year, m + 1, 1);
+      final (c, b) = cashBalance(all.where((e) => e.date.isBefore(to)));
+      list.add((from, cashTotal(all, CashBook.income, from, to), cashTotal(all, CashBook.expense, from, to), c, b));
+    }
+    return CashYearExport._(s.churchName(churchId), year, s.cashSettings(churchId).hasBank, list);
+  }
+
+  static final _m = DateFormat('LLLL', 'bg');
+  static final _eur = NumberFormat('#,##0.00', 'bg');
+  static String monthName(DateTime d) {
+    final t = _m.format(d);
+    return t[0].toUpperCase() + t.substring(1);
+  }
+
+  double get income => months.fold(0.0, (a, m) => a + m.$2);
+  double get expense => months.fold(0.0, (a, m) => a + m.$3);
+  String get fileName => 'Каса $year – $church';
+
+  String html() {
+    String esc(String s) => const HtmlEscape().convert(s);
+    final b = StringBuffer()
+      ..write('<!doctype html><html lang="bg"><head><meta charset="utf-8"><title>${esc(fileName)}</title><style>'
+          'body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px;font-size:13px}'
+          'h1{font-size:20px;margin:0}h2{font-size:15px;margin:2px 0 14px;font-weight:normal;color:#444}'
+          'table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:6px 8px;text-align:right}'
+          'th{background:#eef2f6}td:first-child,th:first-child{text-align:left}tr.t td{font-weight:bold;background:#f6f8fa}'
+          '.neg{color:#b42318}@media print{body{margin:10mm}}</style></head><body>')
+      ..write('<h1>Каса – $year г.</h1><h2>${esc(church)}</h2>')
+      ..write('<table><tr><th>Месец</th><th>Приходи, €</th><th>Разходи, €</th><th>Разлика, €</th>'
+          '<th>Салдо в брой, €</th>${hasBank ? '<th>Салдо в банка, €</th>' : ''}</tr>');
+    for (final (m, i, e, c, bk) in months) {
+      final d = i - e;
+      b.write('<tr><td>${monthName(m)}</td><td>${_eur.format(i)}</td><td>${_eur.format(e)}</td>'
+          '<td${d < 0 ? ' class="neg"' : ''}>${_eur.format(d)}</td><td>${_eur.format(c)}</td>'
+          '${hasBank ? '<td>${_eur.format(bk)}</td>' : ''}</tr>');
+    }
+    final d = income - expense;
+    b
+      ..write('<tr class="t"><td>Общо за годината</td><td>${_eur.format(income)}</td><td>${_eur.format(expense)}</td>'
+          '<td${d < 0 ? ' class="neg"' : ''}>${_eur.format(d)}</td><td></td>${hasBank ? '<td></td>' : ''}</tr>')
+      ..write('</table><script>window.onload=function(){setTimeout(function(){window.print()},300)}</script></body></html>');
+    return b.toString();
+  }
+
+  Uint8List xlsx() => simpleXlsx('Каса $year', [
+        (['Каса – $year г.'], true),
+        ([church], false),
+        (<Object?>[], false),
+        (['Месец', 'Приходи, €', 'Разходи, €', 'Разлика, €', 'Салдо в брой, €', if (hasBank) 'Салдо в банка, €'], true),
+        for (final (m, i, e, c, bk) in months) ([monthName(m), i, e, i - e, c, if (hasBank) bk], false),
+        (['Общо за годината', income, expense, income - expense], true),
+      ], [18, 14, 14, 14, 16, 16]);
+}
+
+/// Прост .xlsx: редове (клетки + удебелен ли е), ширини на колоните.
+Uint8List simpleXlsx(String sheetName, List<(List<Object?>, bool)> rows, List<double> widths) {
+  String esc(String s) => const HtmlEscape(HtmlEscapeMode.element).convert(s).replaceAll('"', '&quot;');
+  String col(int i) => String.fromCharCode(65 + i);
+  final sheet = StringBuffer()
+    ..write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>');
+  for (var i = 0; i < widths.length; i++) {
+    sheet.write('<col min="${i + 1}" max="${i + 1}" width="${widths[i]}" customWidth="1"/>');
+  }
+  sheet.write('</cols><sheetData>');
+  var r = 0;
+  for (final (cells, bold) in rows) {
+    r++;
+    sheet.write('<row r="$r">');
+    for (var i = 0; i < cells.length; i++) {
+      final v = cells[i];
+      if (v == null) continue;
+      final ref = '${col(i)}$r';
+      if (v is num) {
+        sheet.write('<c r="$ref" s="${bold ? 3 : 2}"><v>$v</v></c>');
+      } else if (v is DateTime) {
+        final days = DateTime.utc(v.year, v.month, v.day).difference(DateTime.utc(1899, 12, 30)).inDays;
+        sheet.write('<c r="$ref" s="4"><v>$days</v></c>');
+      } else {
+        sheet.write('<c r="$ref" t="inlineStr" s="${bold ? 1 : 0}"><is><t>${esc('$v')}</t></is></c>');
+      }
+    }
+    sheet.write('</row>');
+  }
+  sheet.write('</sheetData></worksheet>');
+  return _xlsxPackage(sheetName, sheet.toString());
+}
+
+Uint8List _xlsxPackage(String sheetName, String sheetXml) {
+  String esc(String s) => const HtmlEscape(HtmlEscapeMode.element).convert(s).replaceAll('"', '&quot;');
+  const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      '<numFmts count="1"><numFmt numFmtId="164" formatCode="dd.mm.yyyy"/></numFmts>'
+      '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+      '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
+      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+      '<cellXfs count="5">'
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+      '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+      '<xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+      '<xf numFmtId="4" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'
+      '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+      '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  final files = <String, String>{
+    '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+        '</Types>',
+    '_rels/.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+        '</Relationships>',
+    'xl/workbook.xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<sheets><sheet name="${esc(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+        '</Relationships>',
+    'xl/styles.xml': styles,
+    'xl/worksheets/sheet1.xml': sheetXml,
+  };
+  return storedZip({for (final f in files.entries) f.key: utf8.encode(f.value)});
+}
+
 // --------------------------------------------------------------- ZIP
 
 final _crcTable = List<int>.generate(256, (n) {

@@ -1243,6 +1243,13 @@ class AppState extends ChangeNotifier {
   /// Заключва (при излизане от касата/склада – без преначертаване).
   void cashLock() => _pinActivity = null;
 
+  /// Заключва и преначертава (смяна на раздела на компютъра).
+  void cashLeave() {
+    if (_pinActivity == null) return;
+    _pinActivity = null;
+    notifyListeners();
+  }
+
   Future<void> _loadPinStatus() async {
     try {
       final r = await _db.rpc('cash_pin_status');

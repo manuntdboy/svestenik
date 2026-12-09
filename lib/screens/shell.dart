@@ -184,6 +184,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       _navKeys[d]?.currentState?.popUntil((r) => r.isFirst);
       return;
     }
+    // Излизане от касата/склада – заключват се (ако има ПИН).
+    if (_dest == 'cash' || _dest == 'stock') AppScope.read(context).cashLeave();
     setState(() {
       _dest = d;
       _visited.add(d);

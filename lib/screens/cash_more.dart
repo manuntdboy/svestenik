@@ -260,12 +260,19 @@ class _CashReportScreenState extends State<CashReportScreen> {
     final closed = !_year && s.isMonthClosed(church, _at);
 
     Future<void> export(bool excel) async {
-      final x = CashMonthExport(s, church, _at);
+      final (name, html, xlsx) = _year
+          ? (() {
+              final y = CashYearExport(s, church, _at.year);
+              return (y.fileName, y.html, y.xlsx);
+            })()
+          : (() {
+              final m = CashMonthExport(s, church, _at);
+              return (m.fileName, m.html, m.xlsx);
+            })();
       try {
         final ok = excel
-            ? await saveBytes('${x.fileName}.xlsx',
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', x.xlsx())
-            : await printHtml(x.html(), x.fileName);
+            ? await saveBytes('$name.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xlsx())
+            : await printHtml(html(), name);
         if (!ok && context.mounted && !excel) {
           showMessage(context, 'Печатът не се отвори. Разрешете изскачащите прозорци за сайта.');
         }
@@ -312,7 +319,7 @@ class _CashReportScreenState extends State<CashReportScreen> {
                 icon: const Icon(Icons.chevron_right_rounded),
               ),
             ]),
-            if (!_year) ...[
+            ...[
               const SizedBox(height: 10),
               Row(children: [
                 Expanded(
@@ -341,6 +348,12 @@ class _CashReportScreenState extends State<CashReportScreen> {
             const SizedBox(height: 10),
             _total(context, 'Разлика (приходи − разходи)', incT - expT,
                 incT - expT < 0 ? bookColor(context, CashBook.expense) : p.primary),
+            if (_year) ...[
+              const SizedBox(height: 18),
+              const Text('По месеци', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              _YearTable(x: CashYearExport(s, church, _at.year)),
+            ],
             const SizedBox(height: 18),
             const Text('Сравнение', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
@@ -698,6 +711,64 @@ class _CloseMonthCardState extends State<CloseMonthCard> {
             ),
           ),
         ]),
+      ]),
+    );
+  }
+}
+
+/// Годината по месеци – таблица на екрана.
+class _YearTable extends StatelessWidget {
+  final CashYearExport x;
+  const _YearTable({required this.x});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    TextStyle st({bool b = false, Color? c}) =>
+        TextStyle(fontSize: 15, fontWeight: b ? FontWeight.w800 : FontWeight.w500, color: c,
+            fontFeatures: const [FontFeature.tabularFigures()]);
+    Widget cell(String t, {bool left = false, bool b = false, Color? c}) => Expanded(
+          flex: left ? 3 : 4,
+          child: Text(t, textAlign: left ? TextAlign.left : TextAlign.right, style: st(b: b, c: c)),
+        );
+    Widget row(List<Widget> cells, {bool head = false}) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: head ? p.surfaceAlt : null,
+            border: Border(bottom: BorderSide(color: p.border)),
+          ),
+          child: Row(children: cells),
+        );
+    final inc = bookColor(context, CashBook.income), exp = bookColor(context, CashBook.expense);
+    return Container(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: p.border)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        row([
+          cell('Месец', left: true, b: true),
+          cell('Приходи', b: true),
+          cell('Разходи', b: true),
+          cell('Разлика', b: true),
+          cell('В брой', b: true),
+          if (x.hasBank) cell('Банка', b: true),
+        ], head: true),
+        for (final (m, i, e, c, bk) in x.months)
+          row([
+            cell(CashYearExport.monthName(m), left: true),
+            cell(fmtEur(i), c: inc),
+            cell(fmtEur(e), c: exp),
+            cell(fmtEur(i - e), c: i - e < 0 ? exp : null),
+            cell(fmtEur(c)),
+            if (x.hasBank) cell(fmtEur(bk)),
+          ]),
+        row([
+          cell('Общо', left: true, b: true),
+          cell(fmtEur(x.income), b: true, c: inc),
+          cell(fmtEur(x.expense), b: true, c: exp),
+          cell(fmtEur(x.income - x.expense), b: true),
+          cell(''),
+          if (x.hasBank) cell(''),
+        ], head: true),
       ]),
     );
   }
