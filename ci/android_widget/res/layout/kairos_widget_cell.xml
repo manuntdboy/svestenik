@@ -17,7 +17,7 @@
         android:id="@+id/kw_dots"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textSize="7sp"
+        android:textSize="11sp"
         android:lineSpacingExtra="0dp"
         android:includeFontPadding="false"/>
 </LinearLayout>
