@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../data/app_state.dart';
+import '../data/cash_export.dart';
+import '../data/print_page.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -257,6 +259,22 @@ class _CashReportScreenState extends State<CashReportScreen> {
     final canNext = _year ? _at.year < now.year : DateTime(_at.year, _at.month + 1, 1).isBefore(DateTime(now.year, now.month + 1, 1));
     final closed = !_year && s.isMonthClosed(church, _at);
 
+    Future<void> export(bool excel) async {
+      final x = CashMonthExport(s, church, _at);
+      try {
+        final ok = excel
+            ? await saveBytes('${x.fileName}.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', x.xlsx())
+            : await printHtml(x.html(), x.fileName);
+        if (!ok && context.mounted && !excel) {
+          showMessage(context, 'Печатът не се отвори. Разрешете изскачащите прозорци за сайта.');
+        }
+        if (ok && excel && context.mounted) showMessage(context, 'Файлът е записан.');
+      } catch (e) {
+        if (context.mounted) showMessage(context, 'Не се получи: $e');
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text('Справки')),
       body: SafeArea(
@@ -294,6 +312,26 @@ class _CashReportScreenState extends State<CashReportScreen> {
                 icon: const Icon(Icons.chevron_right_rounded),
               ),
             ]),
+            if (!_year) ...[
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => export(false),
+                    icon: const Icon(Icons.print_outlined),
+                    label: const Text('Печат'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => export(true),
+                    icon: const Icon(Icons.table_view_outlined),
+                    label: const Text('Excel'),
+                  ),
+                ),
+              ]),
+            ],
             const SizedBox(height: 16),
             Row(children: [
               Expanded(child: _total(context, 'Приходи', incT, bookColor(context, CashBook.income))),

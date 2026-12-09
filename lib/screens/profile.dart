@@ -195,6 +195,18 @@ class ProfileScreen extends StatelessWidget {
           selected: {s.startHome},
           onSelectionChanged: (v) => s.setStartHome(v.first),
         ),
+        if (!kIsWeb && s.holdsAnyCash) ...[
+          heading('Каса'),
+          SurfaceCard(
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: s.cashCloseRemind,
+              title: const Text('Напомняне „Приключете касата“'),
+              subtitle: const Text('Последния ден от месеца в 18:00, ако месецът още не е приключен.'),
+              onChanged: s.setCashCloseRemind,
+            ),
+          ),
+        ],
         if (HomeWidgets.supported) ...[
           heading('Уиджети на началния екран'),
           const _WidgetSettings(),

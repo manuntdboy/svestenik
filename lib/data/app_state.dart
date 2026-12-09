@@ -1204,7 +1204,42 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _rescheduleNotifications() => Notifier.rescheduleAll(_myEvents, duties: _myDuties,
-      tasks: myTasks.where((n) => !n.assigneeOf(currentUser?.id)!.done && n.deadline != null));
+      tasks: myTasks.where((n) => !n.assigneeOf(currentUser?.id)!.done && n.deadline != null),
+      cashClose: _cashCloseReminders());
+
+  // ------------------------------------------------- „Приключете касата“
+  static const _kCashRemind = 'cash_close_remind';
+
+  /// Напомняне до председателя и касиера в края на месеца (включено по
+  /// подразбиране; изключва се от профила).
+  bool get cashCloseRemind => _prefs.getBool(_kCashRemind) ?? true;
+
+  Future<void> setCashCloseRemind(bool v) async {
+    await _prefs.setBool(_kCashRemind, v);
+    notifyListeners();
+    await _rescheduleNotifications();
+  }
+
+  /// Има ли храм, в който виждам касата (за ключа в профила).
+  bool get holdsAnyCash => myChurches.any((c) => c.cashEnabled && canSeeCash(c.id));
+
+  List<(String, String, DateTime, String)> _cashCloseReminders() {
+    if (!cashCloseRemind) return const [];
+    final now = DateTime.now();
+    final fmt = DateFormat('LLLL', 'bg');
+    final out = <(String, String, DateTime, String)>[];
+    for (final c in myChurches) {
+      if (!c.cashEnabled || !canSeeCash(c.id)) continue;
+      for (var k = 0; k < 2; k++) {
+        final m = DateTime(now.year, now.month + k, 1);
+        final last = DateTime(m.year, m.month + 1, 0, 18);
+        if (!last.isAfter(now) || isMonthClosed(c.id, m)) continue;
+        out.add((c.id, c.name, last, fmt.format(m)));
+        break;
+      }
+    }
+    return out;
+  }
 
   Iterable<Duty> get _myDuties {
     final u = currentUser;

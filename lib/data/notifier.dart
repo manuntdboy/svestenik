@@ -218,8 +218,13 @@ class Notifier {
 
   /// Пренасрочва всички напомняния (при вход или стартиране).
   static Future<void> rescheduleAll(Iterable<ChurchEvent> events,
-      {Iterable<Duty> duties = const [], Iterable<MetroNote> tasks = const []}) async {
+      {Iterable<Duty> duties = const [],
+      Iterable<MetroNote> tasks = const [],
+      Iterable<(String, String, DateTime, String)> cashClose = const []}) async {
     await cancelAll();
+    for (final (churchId, church, when, month) in cashClose) {
+      await scheduleCashClose(churchId, church, when, month);
+    }
     for (final t in tasks) {
       await scheduleTask(t);
     }
@@ -228,6 +233,24 @@ class Notifier {
     }
     for (final d in duties) {
       await scheduleDuty(d);
+    }
+  }
+
+  /// „Приключете касата“ – последния ден от месеца в 18:00.
+  static Future<void> scheduleCashClose(String churchId, String church, DateTime when, String month) async {
+    if (!_ready || !when.isAfter(DateTime.now())) return;
+    try {
+      await _plugin.zonedSchedule(
+        id: _idFor('cashclose:$churchId:${when.year}-${when.month}'),
+        title: 'Приключете касата за $month',
+        body: church,
+        payload: jsonEncode({'type': 'cash', 'church_id': churchId}),
+        scheduledDate: tz.TZDateTime.from(when, tz.UTC),
+        notificationDetails: _details,
+        androidScheduleMode: await _mode(),
+      );
+    } catch (err) {
+      debugPrint('Не може да се планира напомняне за касата: $err');
     }
   }
 
