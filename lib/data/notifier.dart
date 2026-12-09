@@ -222,8 +222,8 @@ class Notifier {
       Iterable<MetroNote> tasks = const [],
       Iterable<(String, String, DateTime, String)> cashClose = const []}) async {
     await cancelAll();
-    for (final (churchId, church, when, month) in cashClose) {
-      await scheduleCashClose(churchId, church, when, month);
+    for (final (churchId, church, at, month) in cashClose) {
+      await scheduleCashClose(churchId, church, at, month);
     }
     for (final t in tasks) {
       await scheduleTask(t);
