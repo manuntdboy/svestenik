@@ -196,6 +196,71 @@ class CashMonthExport {
   }
 }
 
+/// Лист за преброяване на склада: наличността по Кайрос и празни колони.
+class StockCountExport {
+  final String church;
+  final DateTime at;
+  final List<(StockItem, int)> items;
+  StockCountExport._(this.church, this.at, this.items);
+
+  factory StockCountExport(AppState s, String churchId) {
+    final bal = s.stockOf(churchId);
+    return StockCountExport._(s.churchName(churchId), DateTime.now(),
+        [for (final i in s.stockItems(churchId)) (i, bal[i] ?? 0)]);
+  }
+
+  static String section(StockSection x) => x == StockSection.candles ? 'Свещи' : 'Ценни книжа';
+  String get fileName => 'Склад – преброяване ${DateFormat('yyyy-MM-dd').format(at)} – $church';
+
+  String html() {
+    String esc(String s) => const HtmlEscape().convert(s);
+    final b = StringBuffer()
+      ..write('<!doctype html><html lang="bg"><head><meta charset="utf-8"><title>${esc(fileName)}</title><style>'
+          'body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px;font-size:14px}'
+          'h1{font-size:20px;margin:0}h2{font-size:15px;margin:2px 0 14px;font-weight:normal;color:#444}'
+          'h3{font-size:15px;margin:16px 0 6px}table{border-collapse:collapse;width:100%}'
+          'th,td{border:1px solid #999;padding:9px 8px;text-align:left}th{background:#eef2f6}'
+          'td.n{text-align:right;white-space:nowrap}td.e{width:16%}@media print{body{margin:10mm}}'
+          '</style></head><body>')
+      ..write('<h1>Склад – лист за преброяване</h1>')
+      ..write('<h2>${esc(church)} · наличност към ${DateFormat('dd.MM.yyyy, HH:mm').format(at)}</h2>');
+    for (final sec in StockSection.values) {
+      final rows = items.where((x) => x.$1.section == sec).toList();
+      if (rows.isEmpty) continue;
+      b.write('<h3>${section(sec)}</h3><table><tr><th>Артикул</th><th>Наличност по Кайрос</th>'
+          '<th>Преброено</th><th>Разлика</th><th>Бележка</th></tr>');
+      for (final (i, q) in rows) {
+        b.write('<tr><td>${esc(i.label)}</td><td class="n">${esc(i.qty(q))}</td>'
+            '<td class="e"></td><td class="e"></td><td></td></tr>');
+      }
+      b.write('</table>');
+    }
+    b.write('<script>window.onload=function(){setTimeout(function(){window.print()},300)}</script></body></html>');
+    return b.toString();
+  }
+
+  /// Excel: „Разлика“ се смята сама = преброено − наличност.
+  Uint8List xlsx() {
+    final rows = <(List<Object?>, bool)>[
+      (['Склад – лист за преброяване'], true),
+      (['$church · наличност към ${DateFormat('dd.MM.yyyy, HH:mm').format(at)}'], false),
+      (<Object?>[], false),
+      (['Раздел', 'Артикул', 'Мярка', 'Наличност по Кайрос', 'Преброено', 'Разлика', 'Бележка'], true),
+    ];
+    for (final (i, q) in items) {
+      final r = rows.length + 1;
+      rows.add(([section(i.section), i.label, i.unit, q, null, _Formula('IF(E$r="","",E$r-D$r)'), null], false));
+    }
+    return simpleXlsx('Преброяване', rows, [14, 26, 8, 20, 12, 12, 28]);
+  }
+}
+
+/// Формула за клетка в Excel.
+class _Formula {
+  final String f;
+  const _Formula(this.f);
+}
+
 /// Касата за година – по месеци: приходи, разходи, разлика и салдото в края.
 class CashYearExport {
   final String church;
@@ -285,7 +350,9 @@ Uint8List simpleXlsx(String sheetName, List<(List<Object?>, bool)> rows, List<do
       final v = cells[i];
       if (v == null) continue;
       final ref = '${col(i)}$r';
-      if (v is num) {
+      if (v is _Formula) {
+        sheet.write('<c r="$ref"><f>${esc(v.f)}</f></c>');
+      } else if (v is num) {
         sheet.write('<c r="$ref" s="${bold ? 3 : 2}"><v>$v</v></c>');
       } else if (v is DateTime) {
         final days = DateTime.utc(v.year, v.month, v.day).difference(DateTime.utc(1899, 12, 30)).inDays;

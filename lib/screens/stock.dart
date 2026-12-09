@@ -4,6 +4,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
 
 import '../data/app_state.dart';
+import '../data/cash_export.dart';
+import '../data/print_page.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/cash_lock.dart';
@@ -82,6 +84,8 @@ class _StockScreenState extends State<StockScreen> {
                 icon: const Icon(Icons.menu_book_outlined),
                 label: const Text('Складова книга'),
               ),
+              const SizedBox(height: 10),
+              StockCountButtons(church: church),
               const SizedBox(height: 10),
               Row(children: [
                 Expanded(
@@ -739,6 +743,8 @@ class _StockBookScreenState extends State<StockBookScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
+              StockCountButtons(church: church),
+              const SizedBox(height: 12),
               SegmentedButton<bool>(
                 showSelectedIcon: false,
                 segments: const [
@@ -1306,5 +1312,46 @@ class _BookRow extends StatelessWidget {
         ]),
       ),
     );
+  }
+}
+
+/// „Печат за преброяване“ и „Excel“ – лист с наличността за броене в склада.
+class StockCountButtons extends StatelessWidget {
+  final String church;
+  const StockCountButtons({super.key, required this.church});
+
+  @override
+  Widget build(BuildContext context) {
+    Future<void> go(bool excel) async {
+      final x = StockCountExport(AppScope.read(context), church);
+      try {
+        final ok = excel
+            ? await saveBytes('${x.fileName}.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', x.xlsx())
+            : await printHtml(x.html(), x.fileName);
+        if (!ok && !excel && context.mounted) {
+          showMessage(context, 'Печатът не се отвори. Разрешете изскачащите прозорци за сайта.');
+        }
+        if (ok && excel && context.mounted) showMessage(context, 'Файлът е записан.');
+      } catch (e) {
+        if (context.mounted) showMessage(context, 'Не се получи: $e');
+      }
+    }
+
+    return Row(children: [
+      Expanded(
+        child: OutlinedButton.icon(
+          onPressed: () => go(false),
+          icon: const Icon(Icons.print_outlined),
+          label: const Text('Печат за преброяване'),
+        ),
+      ),
+      const SizedBox(width: 10),
+      OutlinedButton.icon(
+        onPressed: () => go(true),
+        icon: const Icon(Icons.table_view_outlined),
+        label: const Text('Excel'),
+      ),
+    ]);
   }
 }
