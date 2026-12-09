@@ -358,7 +358,7 @@ class CashYearExport {
     }
     b.write('<tr class="t"><td>Общо</td>');
     for (final c in cats) {
-      b.write('<td>${_eur.format(byCat.fold(0.0, (a, m) => a + (m[c] ?? 0)))}</td>');
+      b.write('<td>${_eur.format(byCat.fold<double>(0.0, (a, m) => a + (m[c] ?? 0)))}</td>');
     }
     b
       ..write('<td>${_eur.format(book == CashBook.income ? income : expense)}</td></tr></table>')
@@ -414,7 +414,7 @@ class CashYearExport {
           (['Месец', ...cats, 'Общо, €'], true),
           for (var i = 0; i < months.length; i++)
             ([monthName(months[i].$1), for (final c in cats) byCat[i][c], bookTotal(i)], false),
-          (['Общо', for (final c in cats) byCat.fold(0.0, (a, m) => a + (m[c] ?? 0)), book == CashBook.income ? income : expense], true),
+          (['Общо', for (final c in cats) byCat.fold<double>(0.0, (a, m) => a + (m[c] ?? 0)), book == CashBook.income ? income : expense], true),
         ], [14, for (final _ in cats) 14, 14])
       : simpleXlsx('Каса $year', [
         (['Каса – $year г.'], true),
