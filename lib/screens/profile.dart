@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../data/app_state.dart';
 import '../data/models.dart';
+import '../data/home_widgets.dart';
 import '../data/notifier.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../theme.dart';
 import '../widgets/church_address.dart';
 import 'diocese.dart';
@@ -193,6 +195,10 @@ class ProfileScreen extends StatelessWidget {
           selected: {s.startHome},
           onSelectionChanged: (v) => s.setStartHome(v.first),
         ),
+        if (HomeWidgets.supported) ...[
+          heading('Уиджети на началния екран'),
+          const _WidgetSettings(),
+        ],
         heading('Напомняния'),
         if (kIsWeb)
           SurfaceCard(
@@ -355,6 +361,51 @@ class ProfileScreen extends StatelessWidget {
         Text('Тестова версия · данните са на сървъра в ЕС (Франкфурт).',
             textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: p.textMuted)),
       ],
+    );
+  }
+}
+
+/// Уиджетите: как се слагат и „Скрий за кого е“.
+class _WidgetSettings extends StatefulWidget {
+  const _WidgetSettings();
+
+  @override
+  State<_WidgetSettings> createState() => _WidgetSettingsState();
+}
+
+class _WidgetSettingsState extends State<_WidgetSettings> {
+  bool _hide = false;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => _hide = p.getBool(HomeWidgets.kHideNames) ?? false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return SurfaceCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+            'Задръжте пръст на празно място на началния екран → „Уиджети“ → Кайрос. '
+            'Има три: „Следващо“, „Днес и утре“ (с дежурния) и „Месец“. Докосване отваря деня.',
+            style: TextStyle(fontSize: 15, color: p.textMuted, height: 1.35)),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _hide,
+          title: const Text('Скрий за кого е събитието'),
+          subtitle: const Text('На началния екран се виждат само видът, часът и свещеникът.'),
+          onChanged: (v) async {
+            setState(() => _hide = v);
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setBool(HomeWidgets.kHideNames, v);
+            if (context.mounted) await HomeWidgets.publish(AppScope.read(context));
+          },
+        ),
+      ]),
     );
   }
 }

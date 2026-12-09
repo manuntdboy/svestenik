@@ -7,6 +7,9 @@ final desktopShell = ValueNotifier<bool>(false);
 /// Сигнал „към днес“ – календарът се връща на днешния ден (бутонът „Кайрос“).
 final calendarToday = ValueNotifier<int>(0);
 
+/// Сигнал „отвори деня“ – от докосване на уиджет на началния екран.
+final calendarOpenDay = ValueNotifier<DateTime?>(null);
+
 /// Маркер в списъка на [SplitList]: оттук нататък – дясната колона.
 class SplitHere extends StatelessWidget {
   const SplitHere({super.key});

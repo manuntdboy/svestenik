@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models.dart';
+import 'home_widgets.dart';
 import 'notifier.dart';
 import 'push.dart';
 import 'updater.dart';
@@ -1159,7 +1160,12 @@ class AppState extends ChangeNotifier {
         e.isAccepted);
   }
 
-  Future<void> rescheduleReminders() => Notifier.rescheduleAll(_myEvents, duties: _myDuties,
+  Future<void> rescheduleReminders() {
+    unawaited(HomeWidgets.publish(this));
+    return _rescheduleNotifications();
+  }
+
+  Future<void> _rescheduleNotifications() => Notifier.rescheduleAll(_myEvents, duties: _myDuties,
       tasks: myTasks.where((n) => !n.assigneeOf(currentUser?.id)!.done && n.deadline != null));
 
   Iterable<Duty> get _myDuties {
@@ -1342,6 +1348,7 @@ class AppState extends ChangeNotifier {
     unawaited(_prefs.remove(_kPrimary));
     await _prefs.remove(_kChurch);
     notifyListeners();
+    unawaited(HomeWidgets.publish(this));
     try {
       await _db.auth.signOut();
     } catch (_) {
@@ -2488,6 +2495,7 @@ class AppState extends ChangeNotifier {
     currentChurchId = id;
     await _prefs.setString(_kChurch, id);
     notifyListeners();
+    unawaited(HomeWidgets.publish(this));
   }
 
   Future<String> regenerateCode(String churchId) async {

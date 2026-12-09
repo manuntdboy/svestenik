@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/kw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:background="@drawable/kairos_widget_bg">
+    <TextView
+        android:id="@+id/kw_month_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="МЕСЕЦ"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.08"
+        android:textColor="#2F5D8C"/>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal">
+        <TextView style="@style/KairosWidgetWeekday" android:text="пн"/>
+        <TextView style="@style/KairosWidgetWeekday" android:text="вт"/>
+        <TextView style="@style/KairosWidgetWeekday" android:text="ср"/>
+        <TextView style="@style/KairosWidgetWeekday" android:text="чт"/>
+        <TextView style="@style/KairosWidgetWeekday" android:text="пт"/>
+        <TextView style="@style/KairosWidgetWeekday" android:text="сб"/>
+        <TextView style="@style/KairosWidgetWeekday" android:text="нд"/>
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/kw_grid"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"/>
+</LinearLayout>

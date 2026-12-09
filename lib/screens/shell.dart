@@ -66,6 +66,16 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       Notifier.opened.addListener(_openFromNotification);
       _ringing = Alarm.ringing.listen(_onRinging);
     }
+    calendarOpenDay.addListener(_openDay);
+    if (calendarOpenDay.value != null) _openDay();
+  }
+
+  /// Докосване на уиджет → към календара (денят се избира в самия календар).
+  void _openDay() {
+    if (calendarOpenDay.value == null || !mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    setState(() => _tab = 0);
+    _go('calendar');
   }
 
   /// Звъни аларма → отваряме екрана с „Спри“; спряна от известието →
@@ -96,6 +106,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.addPostFrameCallback((_) => desktopShell.value = false);
     Notifier.opened.removeListener(_openFromNotification);
+    calendarOpenDay.removeListener(_openDay);
     _ringing?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _tick?.cancel();

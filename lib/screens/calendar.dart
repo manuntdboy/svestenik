@@ -35,12 +35,27 @@ class _CalendarScreenState extends State<CalendarScreen> {
     super.initState();
     _loadView();
     calendarToday.addListener(_today);
+    calendarOpenDay.addListener(_openDay);
+    final d = calendarOpenDay.value;
+    if (d != null) {
+      _selected = _dateOnly(d);
+      calendarOpenDay.value = null;
+    }
   }
 
   @override
   void dispose() {
     calendarToday.removeListener(_today);
+    calendarOpenDay.removeListener(_openDay);
     super.dispose();
+  }
+
+  /// Ден от уиджета на началния екран.
+  void _openDay() {
+    final d = calendarOpenDay.value;
+    if (d == null || !mounted) return;
+    setState(() => _selected = _dateOnly(d));
+    calendarOpenDay.value = null;
   }
 
   void _today() {

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/kw_cell"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:orientation="vertical"
+    android:gravity="center">
+    <TextView
+        android:id="@+id/kw_day"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:gravity="center"
+        android:textSize="13sp"
+        android:textColor="#1F2933"/>
+    <TextView
+        android:id="@+id/kw_dots"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="7sp"
+        android:lineSpacingExtra="0dp"
+        android:includeFontPadding="false"/>
+</LinearLayout>

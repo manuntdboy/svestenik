@@ -103,6 +103,32 @@ icons = pathlib.Path(__file__).parent / "icons" / "res"
 if icons.is_dir():
     shutil.copytree(icons, root / "android/app/src/main/res", dirs_exist_ok=True)
 
+# ---------------------------------------------------------------- уиджети
+# Уиджетите на началния екран: Kotlin кодът и изгледите са в ci/android_widget.
+# MainActivity се заменя с наша – добавя канала „kairos/widget“.
+widget = pathlib.Path(__file__).parent / "android_widget"
+main_kt = next((root / "android/app/src/main").rglob("MainActivity.kt"))
+pkg = re.search(r"^package\s+([\w.]+)", main_kt.read_text(encoding="utf-8"), re.M).group(1)
+for kt in (widget / "kotlin").glob("*.kt"):
+    (main_kt.parent / kt.name).write_text(kt.read_text(encoding="utf-8").replace("__PKG__", pkg), encoding="utf-8")
+shutil.copytree(widget / "res", root / "android/app/src/main/res", dirs_exist_ok=True)
+m = manifest.read_text(encoding="utf-8")
+if "NextWidget" not in m:
+    rec = ""
+    for cls, name, info in (("NextWidget", "Кайрос · Следващо", "next"),
+                            ("TodayWidget", "Кайрос · Днес и утре", "today"),
+                            ("MonthWidget", "Кайрос · Месец", "month")):
+        rec += f"""        <receiver android:name=".{cls}" android:exported="false" android:label="{name}">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/kairos_widget_{info}_info"/>
+        </receiver>
+"""
+    m = m.replace("</application>", rec + "    </application>", 1)
+    manifest.write_text(m, encoding="utf-8")
+
 # ---------------------------------------------------------------- gradle
 g = gradle.read_text(encoding="utf-8")
 if "isCoreLibraryDesugaringEnabled" not in g:

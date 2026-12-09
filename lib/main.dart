@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'data/app_state.dart';
 import 'data/error_report.dart';
+import 'data/home_widgets.dart';
 import 'data/notifier.dart';
 import 'data/push.dart';
 import 'widgets/layout.dart';
@@ -33,6 +34,7 @@ Future<void> main() async {
   if (!kIsWeb) {
     await Notifier.init();
     await Push.init();
+    await HomeWidgets.init();
   }
   if (!supabaseConfigured) {
     runApp(const _NotConfiguredApp());
