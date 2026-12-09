@@ -14,7 +14,6 @@ import 'models.dart';
 /// рисува сам (и ги преначертава на 15 мин., за да се сменят часовете и деня).
 class HomeWidgets {
   static const _ch = MethodChannel('kairos/widget');
-  static const _kData = 'widget_data';
   static const kHideNames = 'widget_hide_names';
 
   static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -63,21 +62,25 @@ class HomeWidgets {
                 'me': s.isMine(e),
               },
         ];
+        // Дежурните за целия период; „mine“ – дните, в които дежуря аз.
         final duty = <String, String>{};
-        for (var d = DateTime(now.year, now.month, now.day);
-            d.isBefore(DateTime(now.year, now.month, now.day + 3));
-            d = DateTime(d.year, d.month, d.day + 1)) {
+        final mine = <String>[];
+        for (var d = from; d.isBefore(to); d = DateTime(d.year, d.month, d.day + 1)) {
           final x = s.dutyOn(church.id, d);
-          if (x != null) duty[_day(d)] = s.priestName(x.userId);
+          if (x == null) continue;
+          duty[_day(d)] = s.priestName(x.userId);
+          if (x.userId == s.currentUser?.id) mine.add(_day(d));
         }
-        data = {'church': church.name, 'updated': now.millisecondsSinceEpoch, 'events': events, 'duty': duty};
+        data = {
+          'church': church.name,
+          'updated': now.millisecondsSinceEpoch,
+          'events': events,
+          'duty': duty,
+          'mine': mine,
+        };
       }
-      if (data == null) {
-        await prefs.remove(_kData);
-      } else {
-        await prefs.setString(_kData, jsonEncode(data));
-      }
-      await _ch.invokeMethod('update');
+      // Данните отиват направо в Android (там се пазят за уиджетите).
+      await _ch.invokeMethod('update', data == null ? null : jsonEncode(data));
     } catch (e) {
       debugPrint('Уиджетите не се обновиха: $e');
     }

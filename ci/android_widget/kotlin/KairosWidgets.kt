@@ -34,13 +34,18 @@ class KairosEvent(
     val color: Int,
 )
 
-class KairosData(val church: String, val events: List<KairosEvent>, val duty: Map<String, String>) {
+class KairosData(
+    val church: String,
+    val events: List<KairosEvent>,
+    val duty: Map<String, String>,
+    val mine: Set<String>,
+) {
     fun on(day: LocalDate) = events.filter { it.start.toLocalDate() == day }
 
     companion object {
         fun load(ctx: Context): KairosData? {
-            val raw = ctx.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-                .getString("flutter.widget_data", null) ?: return null
+            val raw = ctx.getSharedPreferences(KairosWidgets.PREFS, Context.MODE_PRIVATE)
+                .getString("data", null) ?: return null
             return try {
                 val o = JSONObject(raw)
                 val zone = ZoneId.systemDefault()
@@ -64,7 +69,10 @@ class KairosData(val church: String, val events: List<KairosEvent>, val duty: Ma
                 val d = o.optJSONObject("duty")
                 val duty = HashMap<String, String>()
                 if (d != null) for (k in d.keys()) duty[k] = d.optString(k)
-                KairosData(o.optString("church"), list, duty)
+                val m = o.optJSONArray("mine")
+                val mine = HashSet<String>()
+                if (m != null) for (i in 0 until m.length()) mine.add(m.optString(i))
+                KairosData(o.optString("church"), list, duty, mine)
             } catch (e: Exception) {
                 null
             }
@@ -75,6 +83,15 @@ class KairosData(val church: String, val events: List<KairosEvent>, val duty: Ma
 object KairosWidgets {
     const val EXTRA_DAY = "kairos_day"
     const val ACTION_TICK = "bg.kairos.WIDGET_TICK"
+    const val PREFS = "kairos_widget"
+    private const val DUTY = 0xFF2E7D4F.toInt()
+
+    /// Данните от приложението (JSON); null – излязъл е от профила.
+    fun save(ctx: Context, json: String?) {
+        val e = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        if (json == null) e.remove("data") else e.putString("data", json)
+        e.apply()
+    }
 
     private const val TEXT = 0xFF1F2933.toInt()
     private const val MUTED = 0xFF6B7785.toInt()
@@ -192,6 +209,8 @@ object KairosWidgets {
 
     // --------------------------------------------------------- Днес и утре
     private fun rows(ctx: Context, v: RemoteViews, list: Int, events: List<KairosEvent>, max: Int, empty: String) {
+        // Лаунчерът може да приложи изгледа върху стария – първо чистим.
+        v.removeAllViews(list)
         val now = ZonedDateTime.now()
         if (events.isEmpty()) {
             val r = RemoteViews(ctx.packageName, R.layout.kairos_widget_more)
@@ -246,10 +265,12 @@ object KairosWidgets {
         val first = today.withDayOfMonth(1)
         v.setTextViewText(R.id.kw_month_title, "${months[today.monthValue - 1].uppercase()} ${today.year}")
         v.setOnClickPendingIntent(R.id.kw_month_title, open(ctx, today, 4))
+        v.removeAllViews(R.id.kw_grid)
         var day = first.minusDays((first.dayOfWeek.value - 1).toLong())
         var req = 100
         while (!day.isAfter(first.plusMonths(1).minusDays(1))) {
             val week = RemoteViews(ctx.packageName, R.layout.kairos_widget_week)
+            week.removeAllViews(R.id.kw_week)
             for (c in 0 until 7) {
                 val cell = RemoteViews(ctx.packageName, R.layout.kairos_widget_cell)
                 val inMonth = day.monthValue == today.monthValue
@@ -262,6 +283,7 @@ object KairosWidgets {
                 }
                 val colors = data?.on(day)?.map { it.color }?.distinct()?.take(3) ?: emptyList()
                 val dots = SpannableStringBuilder()
+                if (data?.mine?.contains(day.toString()) == true) dots.append(colored("▬", DUTY))
                 for (col in colors) dots.append(colored("●", col))
                 cell.setTextViewText(R.id.kw_dots, dots)
                 cell.setOnClickPendingIntent(R.id.kw_cell, open(ctx, day, req++))

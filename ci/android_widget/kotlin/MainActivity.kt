@@ -18,6 +18,7 @@ class MainActivity : FlutterActivity() {
         ch.setMethodCallHandler { call, result ->
             when (call.method) {
                 "update" -> {
+                    KairosWidgets.save(applicationContext, call.arguments as? String)
                     KairosWidgets.updateAll(applicationContext)
                     result.success(null)
                 }
