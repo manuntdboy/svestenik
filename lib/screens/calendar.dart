@@ -215,11 +215,40 @@ class _CalendarScreenState extends State<CalendarScreen> {
           // всеки ден, денят – в тясна колона вдясно.
           if (c.maxWidth >= 1180 && _view == CalView.month) {
             return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // Целият месец на един екран – без превъртане.
               Expanded(
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(24, 24, 12, 40),
-                  children: topFor(big: true),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 12, 16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(children: [
+                      _RoundButton(Icons.chevron_left_rounded, 'Предишен месец', () => _shift(-1), size: 40),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(monthTitle,
+                            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+                      ),
+                      _RoundButton(Icons.chevron_right_rounded, 'Следващ месец', () => _shift(1), size: 40),
+                      const Spacer(),
+                      SizedBox(width: 330, child: _ViewSwitch(value: _view, onChanged: _setView)),
+                      const SizedBox(width: 12),
+                      _RoundButton(Icons.search_rounded, 'Търсене',
+                          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
+                          size: 40),
+                      const SizedBox(width: 8),
+                      _RoundButton(Icons.event_repeat_rounded, 'График на дежурствата',
+                          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DutyScreen())),
+                          size: 40),
+                      const SizedBox(width: 8),
+                      _RoundButton(Icons.beach_access_outlined, 'Почивки',
+                          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeavesScreen())),
+                          size: 40),
+                    ]),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: _BigMonth(
+                          month: _selected, selected: _selected, onSelect: (d) => setState(() => _selected = d)),
+                    ),
+                  ]),
                 ),
               ),
               SizedBox(
@@ -726,11 +755,9 @@ class _BigMonth extends StatelessWidget {
         ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
       final duty = s.dutyOn(cid, d);
       final leaves = s.leavesOn(cid, d).where((l) => l.status == LeaveStatus.approved).toList();
-      const max = 3;
       return InkWell(
         onTap: () => onSelect(d),
         child: Container(
-          height: 132,
           padding: const EdgeInsets.fromLTRB(7, 5, 7, 4),
           decoration: BoxDecoration(
             color: sel ? p.primary.withValues(alpha: .10) : null,
@@ -738,6 +765,13 @@ class _BigMonth extends StatelessWidget {
           ),
           child: Opacity(
             opacity: dim ? .45 : 1,
+            child: LayoutBuilder(builder: (context, box) {
+            // Колкото събития се побират във височината на деня.
+            final room = box.maxHeight - 30 - (leaves.isEmpty ? 0 : 15);
+            var max = (room / 19).floor();
+            if (events.length > max) max = ((room - 17) / 19).floor();
+            if (max < 0) max = 0;
+            return ClipRect(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 Container(
@@ -795,6 +829,8 @@ class _BigMonth extends StatelessWidget {
                 Text('+ още ${events.length - max}',
                     style: TextStyle(fontSize: 11.5, color: p.primary, fontWeight: FontWeight.w700)),
             ]),
+            );
+            }),
           ),
         ),
       );
@@ -820,10 +856,12 @@ class _BigMonth extends StatelessWidget {
           ]),
         ),
         for (var r = 0; r < rows; r++)
-          Row(children: [
-            for (var c = 0; c < 7; c++)
-              Expanded(child: cell(DateTime(start.year, start.month, start.day + r * 7 + c))),
-          ]),
+          Expanded(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var c = 0; c < 7; c++)
+                Expanded(child: cell(DateTime(start.year, start.month, start.day + r * 7 + c))),
+            ]),
+          ),
       ]),
     );
   }
