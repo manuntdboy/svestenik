@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert' show jsonDecode;
 import 'dart:typed_data';
 import 'dart:math';
 
@@ -47,7 +48,40 @@ class AppState extends ChangeNotifier {
   static const _kLastUser = 'last_username';
 
   late SharedPreferences _prefs;
-  SupabaseClient get _db => Supabase.instance.client;
+  SupabaseClient get _db => _bgClient ?? Supabase.instance.client;
+
+  /// Фоново обновяване за уиджетите (известие, докато Кайрос е затворен):
+  /// собствен клиент без запис на сесията и без подновяване на ключа, за да
+  /// не се разминава с приложението.
+  static SupabaseClient? _bgClient;
+  bool _bg = false;
+
+  static Future<void> backgroundWidgets() async {
+    if (!supabaseConfigured) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final raw = prefs.getString('sb-${Uri.parse(supabaseUrl).host.split('.').first}-auth-token');
+    if (raw == null) return;
+    final exp = (jsonDecode(raw) as Map)['expires_at'];
+    // Изтекла сесия не подновяваме тук – уиджетът ще се обнови при отваряне.
+    if (exp is! int ||
+        DateTime.fromMillisecondsSinceEpoch(exp * 1000).isBefore(DateTime.now().add(const Duration(minutes: 2)))) {
+      return;
+    }
+    final client = SupabaseClient(supabaseUrl, supabasePublishableKey,
+        authOptions: const AuthClientOptions(autoRefreshToken: false));
+    try {
+      await client.auth.recoverSession(raw);
+      _bgClient = client;
+      final s = AppState().._bg = true;
+      s._prefs = prefs;
+      s.currentChurchId = prefs.getString(_kPrimary) ?? prefs.getString(_kChurch);
+      await s.refresh();
+    } finally {
+      _bgClient = null;
+      await client.dispose();
+    }
+  }
   StreamSubscription<AuthState>? _authSub;
 
   final List<AppUser> _profiles = [];
@@ -374,6 +408,10 @@ class AppState extends ChangeNotifier {
         currentChurchId = myChurches.firstOrNull?.id;
       }
       syncError = null;
+      if (_bg) {
+        await HomeWidgets.publish(this, background: true);
+        return;
+      }
       unawaited(_loadDetails());
       unawaited(rescheduleReminders());
       // Докато профилът е спрян, сървърът е изтрил телефона – след пускане

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show File;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,8 @@ import 'models.dart';
 class HomeWidgets {
   static const _ch = MethodChannel('kairos/widget');
   static const kHideNames = 'widget_hide_names';
+  static const _kDir = 'widget_files_dir';
+  static const _bgFile = 'kairos_widget_bg.json';
 
   static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
@@ -26,6 +29,9 @@ class HomeWidgets {
     });
     try {
       _open(await _ch.invokeMethod<String>('initialDay'));
+      // Папката, където фоновото обновяване оставя данните за уиджетите.
+      final dir = await _ch.invokeMethod<String>('filesDir');
+      if (dir != null) await (await SharedPreferences.getInstance()).setString(_kDir, dir);
     } catch (_) {}
   }
 
@@ -37,8 +43,10 @@ class HomeWidgets {
   static String _day(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  /// Записва данните за уиджетите и ги преначертава.
-  static Future<void> publish(AppState s) async {
+  /// Записва данните за уиджетите и ги преначертава. [background] – от
+  /// известие при затворен Кайрос: данните отиват във файл, а уиджетът ги
+  /// взема при следващото си преначертаване (до 15 мин.).
+  static Future<void> publish(AppState s, {bool background = false}) async {
     if (!supported) return;
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -78,6 +86,12 @@ class HomeWidgets {
           'duty': duty,
           'mine': mine,
         };
+      }
+      if (background) {
+        final dir = prefs.getString(_kDir);
+        if (dir == null || data == null) return;
+        await File('$dir/$_bgFile').writeAsString(jsonEncode(data), flush: true);
+        return;
       }
       // Данните отиват направо в Android (там се пазят за уиджетите).
       await _ch.invokeMethod('update', data == null ? null : jsonEncode(data));

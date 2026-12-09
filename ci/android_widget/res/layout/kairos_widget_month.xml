@@ -14,7 +14,7 @@
         android:textSize="13sp"
         android:textStyle="bold"
         android:letterSpacing="0.08"
-        android:textColor="#2F5D8C"/>
+        android:textColor="@color/kairos_w_accent"/>
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

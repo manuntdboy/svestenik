@@ -18,7 +18,7 @@
             android:textSize="12sp"
             android:textStyle="bold"
             android:letterSpacing="0.08"
-            android:textColor="#2F5D8C"/>
+            android:textColor="@color/kairos_w_accent"/>
         <TextView
             android:id="@+id/kw_duty"
             android:layout_width="0dp"
@@ -29,7 +29,7 @@
             android:textSize="12sp"
             android:maxLines="1"
             android:ellipsize="end"
-            android:textColor="#2E7D4F"/>
+            android:textColor="@color/kairos_w_duty"/>
     </LinearLayout>
     <LinearLayout
         android:id="@+id/kw_today_list"
@@ -51,7 +51,7 @@
             android:textSize="12sp"
             android:textStyle="bold"
             android:letterSpacing="0.08"
-            android:textColor="#2F5D8C"/>
+            android:textColor="@color/kairos_w_accent"/>
         <LinearLayout
             android:id="@+id/kw_tomorrow_list"
             android:layout_width="match_parent"

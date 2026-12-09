@@ -12,7 +12,7 @@
         android:layout_height="26dp"
         android:gravity="center"
         android:textSize="13sp"
-        android:textColor="#1F2933"/>
+        android:textColor="@color/kairos_w_text"/>
     <TextView
         android:id="@+id/kw_dots"
         android:layout_width="wrap_content"

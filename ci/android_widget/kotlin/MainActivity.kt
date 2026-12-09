@@ -22,6 +22,7 @@ class MainActivity : FlutterActivity() {
                     KairosWidgets.updateAll(applicationContext)
                     result.success(null)
                 }
+                "filesDir" -> result.success(applicationContext.filesDir.absolutePath)
                 "initialDay" -> {
                     result.success(initialDay)
                     initialDay = null

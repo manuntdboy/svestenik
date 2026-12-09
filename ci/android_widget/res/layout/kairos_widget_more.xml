@@ -5,4 +5,4 @@
     android:layout_height="wrap_content"
     android:paddingTop="2dp"
     android:textSize="13sp"
-    android:textColor="#6B7785"/>
+    android:textColor="@color/kairos_w_muted"/>

@@ -10,7 +10,7 @@
         android:id="@+id/kw_bar"
         android:layout_width="4dp"
         android:layout_height="18dp"
-        android:background="#2F5D8C"/>
+        android:background="@color/kairos_w_accent"/>
     <TextView
         android:id="@+id/kw_time"
         android:layout_width="50dp"
@@ -19,7 +19,7 @@
         android:textSize="14sp"
         android:textStyle="bold"
         android:maxLines="1"
-        android:textColor="#1F2933"/>
+        android:textColor="@color/kairos_w_text"/>
     <TextView
         android:id="@+id/kw_text"
         android:layout_width="0dp"
@@ -28,5 +28,5 @@
         android:textSize="14sp"
         android:maxLines="1"
         android:ellipsize="end"
-        android:textColor="#1F2933"/>
+        android:textColor="@color/kairos_w_text"/>
 </LinearLayout>

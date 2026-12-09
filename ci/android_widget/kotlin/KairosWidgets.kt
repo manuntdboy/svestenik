@@ -43,11 +43,22 @@ class KairosData(
     fun on(day: LocalDate) = events.filter { it.start.toLocalDate() == day }
 
     companion object {
+        /// Двата източника: от отвореното приложение и от фоновото обновяване
+        /// (файл) – взема се по-новият.
         fun load(ctx: Context): KairosData? {
-            val raw = ctx.getSharedPreferences(KairosWidgets.PREFS, Context.MODE_PRIVATE)
-                .getString("data", null) ?: return null
+            val app = ctx.getSharedPreferences(KairosWidgets.PREFS, Context.MODE_PRIVATE).getString("data", null)
+                ?: return null
+            var best = try { JSONObject(app) } catch (e: Exception) { null }
+            try {
+                val f = java.io.File(ctx.filesDir, KairosWidgets.BG_FILE)
+                if (f.exists()) {
+                    val bg = JSONObject(f.readText())
+                    if (best == null || bg.optLong("updated") > best.optLong("updated")) best = bg
+                }
+            } catch (e: Exception) {
+            }
+            val o = best ?: return null
             return try {
-                val o = JSONObject(raw)
                 val zone = ZoneId.systemDefault()
                 val arr = o.getJSONArray("events")
                 val list = ArrayList<KairosEvent>()
@@ -84,18 +95,24 @@ object KairosWidgets {
     const val EXTRA_DAY = "kairos_day"
     const val ACTION_TICK = "bg.kairos.WIDGET_TICK"
     const val PREFS = "kairos_widget"
-    private const val DUTY = 0xFF2E7D4F.toInt()
+    const val BG_FILE = "kairos_widget_bg.json"
+    private val DUTY get() = DUTY_C
+    private var DUTY_C = 0
 
     /// Данните от приложението (JSON); null – излязъл е от профила.
     fun save(ctx: Context, json: String?) {
         val e = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         if (json == null) e.remove("data") else e.putString("data", json)
         e.apply()
+        // Излязъл от профила – махаме и фоновите данни.
+        if (json == null) java.io.File(ctx.filesDir, BG_FILE).delete()
     }
 
-    private const val TEXT = 0xFF1F2933.toInt()
-    private const val MUTED = 0xFF6B7785.toInt()
-    private const val ACCENT = 0xFF2F5D8C.toInt()
+    // Цветовете идват от ресурсите – светли или тъмни според телефона.
+    private var TEXT = 0
+    private var MUTED = 0
+    private var ACCENT = 0
+    private var OTHER = 0
 
     private val providers = listOf(NextWidget::class.java, TodayWidget::class.java, MonthWidget::class.java)
     private val wd = arrayOf("пн", "вт", "ср", "чт", "пт", "сб", "нд")
@@ -106,6 +123,11 @@ object KairosWidgets {
 
     fun updateAll(ctx: Context) {
         val mgr = AppWidgetManager.getInstance(ctx)
+        TEXT = ctx.getColor(R.color.kairos_w_text)
+        MUTED = ctx.getColor(R.color.kairos_w_muted)
+        ACCENT = ctx.getColor(R.color.kairos_w_accent)
+        OTHER = ctx.getColor(R.color.kairos_w_other)
+        DUTY_C = ctx.getColor(R.color.kairos_w_duty)
         val data = KairosData.load(ctx)
         var any = false
         for (cls in providers) {
@@ -277,9 +299,9 @@ object KairosWidgets {
                 cell.setTextViewText(R.id.kw_day, "${day.dayOfMonth}")
                 if (day == today) {
                     cell.setInt(R.id.kw_day, "setBackgroundResource", R.drawable.kairos_widget_today)
-                    cell.setTextColor(R.id.kw_day, 0xFFFFFFFF.toInt())
+                    cell.setTextColor(R.id.kw_day, ctx.getColor(R.color.kairos_w_on_accent))
                 } else {
-                    cell.setTextColor(R.id.kw_day, if (inMonth) TEXT else 0x556B7785)
+                    cell.setTextColor(R.id.kw_day, if (inMonth) TEXT else OTHER)
                 }
                 val colors = data?.on(day)?.map { it.color }?.distinct()?.take(3) ?: emptyList()
                 val dots = SpannableStringBuilder()

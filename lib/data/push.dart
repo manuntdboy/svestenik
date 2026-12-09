@@ -2,7 +2,18 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
+import 'app_state.dart';
 import 'notifier.dart';
+
+/// Известие, докато Кайрос е затворен: обновява данните за уиджетите.
+@pragma('vm:entry-point')
+Future<void> _onBackground(RemoteMessage m) async {
+  try {
+    await AppState.backgroundWidgets();
+  } catch (e) {
+    debugPrint('Фоновото обновяване не успя: $e');
+  }
+}
 
 /// Настройки на Firebase за push известия. Не са тайни (същите стоят във
 /// всяко Android приложение); подават се при изграждането.
@@ -35,6 +46,7 @@ class Push {
           projectId: _projectId,
         ),
       );
+      FirebaseMessaging.onBackgroundMessage(_onBackground);
       // Докато приложението е отворено, Android не показва известието само –
       // показваме го ние.
       FirebaseMessaging.onMessage.listen((m) {

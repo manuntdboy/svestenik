@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="kairos_w_text">#1F2933</color>
+    <color name="kairos_w_muted">#6B7785</color>
+    <color name="kairos_w_accent">#2F5D8C</color>
+    <color name="kairos_w_other">#556B7785</color>
+    <color name="kairos_w_duty">#2E7D4F</color>
+    <color name="kairos_w_on_accent">#FFFFFF</color>
+    <color name="kairos_w_bg">#F7FFFFFF</color>
+</resources>

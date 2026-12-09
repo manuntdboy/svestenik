@@ -14,7 +14,7 @@
         android:textSize="11sp"
         android:textStyle="bold"
         android:letterSpacing="0.1"
-        android:textColor="#2F5D8C"/>
+        android:textColor="@color/kairos_w_accent"/>
     <TextView
         android:id="@+id/kw_when"
         android:layout_width="match_parent"
@@ -25,7 +25,7 @@
         android:textStyle="bold"
         android:maxLines="1"
         android:ellipsize="end"
-        android:textColor="#1F2933"/>
+        android:textColor="@color/kairos_w_text"/>
     <TextView
         android:id="@+id/kw_title"
         android:layout_width="match_parent"
@@ -34,7 +34,7 @@
         android:textSize="15sp"
         android:maxLines="2"
         android:ellipsize="end"
-        android:textColor="#1F2933"/>
+        android:textColor="@color/kairos_w_text"/>
     <TextView
         android:id="@+id/kw_priest"
         android:layout_width="match_parent"
@@ -44,5 +44,5 @@
         android:textSize="13sp"
         android:maxLines="1"
         android:ellipsize="end"
-        android:textColor="#6B7785"/>
+        android:textColor="@color/kairos_w_muted"/>
 </LinearLayout>
