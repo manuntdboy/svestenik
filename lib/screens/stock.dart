@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
+import '../widgets/cash_lock.dart';
 import '../widgets/common.dart';
 import '../widgets/church_banner.dart';
 import 'cash.dart' show fmtEur, parseAmount;
@@ -29,7 +30,9 @@ class _StockScreenState extends State<StockScreen> {
   StockSection _section = StockSection.candles;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CashLock(title: 'Склад', child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
     final p = Palette.of(context);
     final s = AppScope.of(context);
     final church = s.currentChurchId!;

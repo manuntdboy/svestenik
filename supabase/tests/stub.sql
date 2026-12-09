@@ -27,6 +27,9 @@ create table auth.sessions (
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
+create function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
+$$;
 
 create schema storage;
 create table storage.buckets (id text primary key, name text, public boolean,

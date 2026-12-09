@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
+import '../widgets/cash_lock.dart';
 import '../widgets/common.dart';
 import '../widgets/desk_chrome.dart';
 import 'cash_more.dart';
@@ -44,7 +45,9 @@ class _CashScreenState extends State<CashScreen> {
   CashFilter _filter = const CashFilter();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CashLock(title: 'Каса', child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
     final s = AppScope.of(context);
     final church = s.currentChurchId!;
     final holder = s.canSeeCash(church);

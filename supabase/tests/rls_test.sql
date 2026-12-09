@@ -1150,4 +1150,28 @@ select public.metro_note_delete(:'n2') \g /dev/null
 select t.ok((select count(*) from metro_notes where done_at is not null) = 1 and (select count(*) from metro_notes) = 1,
             'отмятане и изтриване');
 reset role;
+\echo '== ПИН за касата'
+set role authenticated;
+select t.as_user(:'A');
+select t.ok(not (public.cash_pin_status()->>'set')::boolean, 'без ПИН');
+select t.ok(public.cash_pin_check('0000'), 'без ПИН касата е отворена');
+select t.fails($$select public.cash_pin_set(null, '12a4')$$, 'ПИН само от цифри', 'bad_pin');
+select public.cash_pin_set(null, '1234') \g /dev/null
+select t.ok((public.cash_pin_status()->>'set')::boolean, 'ПИН-ът е зададен');
+select t.ok(public.cash_pin_check('1234') and not public.cash_pin_check('9999'), 'верен и грешен ПИН');
+select t.fails($$select public.cash_pin_set('1111', '5678')$$, 'смяна само със стария ПИН', 'wrong_pin');
+select public.cash_pin_check('1') \g /dev/null
+select public.cash_pin_check('2') \g /dev/null
+select public.cash_pin_check('3') \g /dev/null
+select public.cash_pin_check('4') \g /dev/null
+select t.fails($$select public.cash_pin_check('1234')$$, '5 грешни опита – заключено', 'pin_locked');
+select t.fails($$select public.cash_pin_reset('4321')$$, 'забравен ПИН – само след вход с паролата', 'reauth_needed');
+select set_config('request.jwt.claims', json_build_object('iat', extract(epoch from now())::bigint)::text, false) \g /dev/null
+select public.cash_pin_reset('4321') \g /dev/null
+select t.ok(public.cash_pin_check('4321'), 'нов ПИН след вход с паролата; отключено');
+select set_config('request.jwt.claims', '', false) \g /dev/null
+select t.as_user(:'B');
+select t.ok(not (public.cash_pin_status()->>'set')::boolean, 'ПИН-ът е личен');
+reset role;
+select t.ok((select count(*) from public.cash_pins where pin_hash like '%4321%') = 0, 'пази се само хеш');
 \echo '== ВСИЧКИ ПРОВЕРКИ МИНАХА'

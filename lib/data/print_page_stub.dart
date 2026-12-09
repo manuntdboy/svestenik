@@ -21,3 +21,8 @@ Future<bool> saveBytes(String name, String mime, Uint8List bytes) async {
   if (!_android) return false;
   return await _ch.invokeMethod<bool>('save', {'name': name, 'mime': mime, 'bytes': bytes}) ?? false;
 }
+
+/// Само в сайта.
+Future<int?> fetchSiteVersion() async => null;
+
+void reloadPage() {}

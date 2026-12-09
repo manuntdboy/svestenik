@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'data/app_state.dart';
 import 'data/error_report.dart';
 import 'data/home_widgets.dart';
+import 'data/web_update.dart';
 import 'data/notifier.dart';
 import 'data/push.dart';
 import 'widgets/layout.dart';
@@ -36,6 +37,7 @@ Future<void> main() async {
     await Push.init();
     await HomeWidgets.init();
   }
+  WebUpdate.start();
   if (!supabaseConfigured) {
     runApp(const _NotConfiguredApp());
     return;
@@ -81,7 +83,40 @@ class SvestenikApp extends StatelessWidget {
             alwaysUse24HourFormat: true,
             textScaler: TextScaler.linear(scale.toDouble()),
           ),
-          child: child!,
+          child: kIsWeb
+              ? Stack(children: [
+                  child!,
+                  // Нова версия на сайта – бутон „Обнови“ долу вляво.
+                  ValueListenableBuilder<bool>(
+                    valueListenable: WebUpdate.available,
+                    builder: (context, on, _) => !on
+                        ? const SizedBox.shrink()
+                        : Positioned(
+                            left: 16,
+                            bottom: 16,
+                            child: Material(
+                              elevation: 6,
+                              borderRadius: BorderRadius.circular(14),
+                              color: const Color(0xFFF2C230),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: WebUpdate.reload,
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                    Icon(Icons.refresh_rounded, color: Color(0xFF12161C)),
+                                    SizedBox(width: 8),
+                                    Text('Има нова версия – Обнови',
+                                        style: TextStyle(
+                                            color: Color(0xFF12161C), fontWeight: FontWeight.w800, fontSize: 15)),
+                                  ]),
+                                ),
+                              ),
+                            ),
+                          ),
+                  ),
+                ])
+              : child!,
         );
         // Широк екран: изгледът за компютър (меню отстрани) заема целия прозорец,
         // а всичко останало (вход, регистрация, тесен прозорец) стои в колона в средата.

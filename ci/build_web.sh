@@ -34,5 +34,10 @@ flutter build web --release --base-href "$BASE" \
   --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
   --dart-define=BUILD_NUMBER="$NUM" \
   --dart-define=TEST_BUILD=true
+# Номерът на версията – сайтът го проверява и предлага „Обнови“; а файловете
+# на приложението се теглят с номера, за да не остава старото в кеша.
+echo "$NUM" > build/web/version.txt
+sed -i "s#\"main\.dart\.js\"#\"main.dart.js?v=$NUM\"#g" build/web/flutter_bootstrap.js || true
+sed -i "s#flutter_bootstrap\.js\"#flutter_bootstrap.js?v=$NUM\"#g" build/web/index.html || true
 # Страницата „Свали Кайрос“ (QR кодът води тук)
 if [ -d "$HERE/svali" ]; then mkdir -p build/web/svali && cp "$HERE"/svali/* build/web/svali/; fi

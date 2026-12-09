@@ -26,3 +26,17 @@ Future<bool> saveBytes(String name, String mime, Uint8List bytes) async {
   a.remove();
   return true;
 }
+
+/// Номерът на версията, качена на сайта (version.txt), без кеша на браузъра.
+Future<int?> fetchSiteVersion() async {
+  try {
+    final r = await web.window.fetch('version.txt'.toJS, web.RequestInit(cache: 'no-store')).toDart;
+    if (!r.ok) return null;
+    return int.tryParse((await r.text().toDart).toDart.trim());
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Презарежда страницата (новата версия).
+void reloadPage() => web.window.location.reload();

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../theme.dart';
 import '../widgets/church_address.dart';
 import 'diocese.dart';
+import '../widgets/cash_lock.dart';
 import '../widgets/common.dart';
 import 'church_code.dart';
 import 'church_connect.dart';
@@ -195,16 +196,41 @@ class ProfileScreen extends StatelessWidget {
           selected: {s.startHome},
           onSelectionChanged: (v) => s.setStartHome(v.first),
         ),
-        if (!kIsWeb && s.holdsAnyCash) ...[
-          heading('Каса'),
+        if (s.holdsAnyCash) ...[
+          heading('Каса и склад'),
           SurfaceCard(
-            child: SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: s.cashCloseRemind,
-              title: const Text('Напомняне „Приключете касата“'),
-              subtitle: const Text('Последния ден от месеца в 18:00, ако месецът още не е приключен.'),
-              onChanged: s.setCashCloseRemind,
-            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(s.cashPinSet ? Icons.lock_rounded : Icons.lock_open_rounded),
+                title: Text(s.cashPinSet ? 'ПИН за касата и склада: зададен' : 'ПИН за касата и склада'),
+                subtitle: const Text('На компютъра касата и складът питат за ПИН. След 5 минути без движение се заключват.'),
+                trailing: TextButton(
+                  onPressed: () => setCashPinDialog(context),
+                  child: Text(s.cashPinSet ? 'Смени' : 'Задай'),
+                ),
+              ),
+              if (s.cashPinSet)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(onPressed: () => resetCashPinDialog(context), child: const Text('Забравих ПИН-а')),
+                ),
+              if (!kIsWeb && s.cashPinSet)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.cashPinOnPhone,
+                  title: const Text('Питай за ПИН и на телефона'),
+                  onChanged: s.setCashPinOnPhone,
+                ),
+              if (!kIsWeb)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.cashCloseRemind,
+                  title: const Text('Напомняне „Приключете касата“'),
+                  subtitle: const Text('Последния ден от месеца в 18:00, ако месецът още не е приключен.'),
+                  onChanged: s.setCashCloseRemind,
+                ),
+            ]),
           ),
         ],
         if (HomeWidgets.supported) ...[

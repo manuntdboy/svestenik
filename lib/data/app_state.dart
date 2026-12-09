@@ -3,6 +3,7 @@ import 'dart:convert' show jsonDecode;
 import 'dart:typed_data';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -451,6 +452,10 @@ class AppState extends ChangeNotifier {
     };
     final t = text.toLowerCase();
     if (t.contains('invalid_code')) return 'Няма храм с този код.';
+    if (t.contains('wrong_pin')) return 'Грешен ПИН.';
+    if (t.contains('pin_locked')) return 'Твърде много грешни опити. Опитайте след 15 минути.';
+    if (t.contains('bad_pin')) return 'ПИН-ът е от 4 до 6 цифри.';
+    if (t.contains('reauth_needed')) return 'Влезте отново с паролата и опитайте пак.';
     if (t.contains('assignee_on_leave')) return 'Свещеникът е в почивка в този ден.';
     if (t.contains('not_pending')) return 'Това вече е решено от някой друг. Обновете.';
     if (t.contains('not_declined')) return 'Отказът вече е решен.';
@@ -1206,6 +1211,90 @@ class AppState extends ChangeNotifier {
   Future<void> _rescheduleNotifications() => Notifier.rescheduleAll(_myEvents, duties: _myDuties,
       tasks: myTasks.where((n) => !n.assigneeOf(currentUser?.id)!.done && n.deadline != null),
       cashClose: _cashCloseReminders());
+
+  // ------------------------------------------------- ПИН за касата и склада
+  static const _kPinPhone = 'cash_pin_phone';
+
+  /// Има ли зададен ПИН (зарежда се с данните).
+  bool cashPinSet = false;
+
+  /// Кога е отключено и последното движение в касата/склада.
+  DateTime? _pinActivity;
+
+  /// На телефона ПИН-ът е по желание (на компютъра/в сайта – винаги, ако е зададен).
+  bool get cashPinOnPhone => _prefs.getBool(_kPinPhone) ?? false;
+
+  Future<void> setCashPinOnPhone(bool v) async {
+    await _prefs.setBool(_kPinPhone, v);
+    notifyListeners();
+  }
+
+  bool get cashPinRequired => cashPinSet && (kIsWeb || cashPinOnPhone);
+
+  /// Отключено ли е (5 минути без движение – заключва се).
+  bool get cashUnlocked =>
+      !cashPinRequired ||
+      (_pinActivity != null && DateTime.now().difference(_pinActivity!) < const Duration(minutes: 5));
+
+  void cashTouch() {
+    if (_pinActivity != null) _pinActivity = DateTime.now();
+  }
+
+  /// Заключва (при излизане от касата/склада – без преначертаване).
+  void cashLock() => _pinActivity = null;
+
+  Future<void> _loadPinStatus() async {
+    try {
+      final r = await _db.rpc('cash_pin_status');
+      final set = r is Map && r['set'] == true;
+      if (set != cashPinSet) {
+        cashPinSet = set;
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  /// Отключване с ПИН. false – грешен ПИН.
+  Future<bool> unlockCash(String pin) async {
+    try {
+      final ok = await _db.rpc('cash_pin_check', params: {'p_pin': pin}) == true;
+      if (ok) {
+        _pinActivity = DateTime.now();
+        notifyListeners();
+      }
+      return ok;
+    } catch (e) {
+      throw AppError(_friendly(e));
+    }
+  }
+
+  /// Нов ПИН (първи път – без стария) или смяна със стария.
+  Future<void> setCashPin(String? oldPin, String newPin) async {
+    try {
+      await _db.rpc('cash_pin_set', params: {'p_old': oldPin, 'p_new': newPin});
+      cashPinSet = true;
+      _pinActivity = DateTime.now();
+      notifyListeners();
+    } catch (e) {
+      throw AppError(_friendly(e));
+    }
+  }
+
+  /// Забравен ПИН: вход с паролата и нов ПИН.
+  Future<void> resetCashPin(String password, String newPin) async {
+    final u = currentUser;
+    if (u == null) throw AppError('Влезте отново.');
+    final err = await login(u.username, password, remember: rememberMe);
+    if (err != null) throw AppError(err);
+    try {
+      await _db.rpc('cash_pin_reset', params: {'p_new': newPin});
+      cashPinSet = true;
+      _pinActivity = DateTime.now();
+      notifyListeners();
+    } catch (e) {
+      throw AppError(_friendly(e));
+    }
+  }
 
   // ------------------------------------------------- „Приключете касата“
   static const _kCashRemind = 'cash_close_remind';
@@ -2045,6 +2134,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _loadDetails() async {
+    unawaited(_loadPinStatus());
     try {
       final rows = await _db.from('profile_details').select();
       _details.clear();
