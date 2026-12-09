@@ -15,6 +15,7 @@ import '../widgets/layout.dart';
 import 'alarm_ring.dart';
 import 'calendar.dart';
 import 'cash.dart';
+import 'desk_priests.dart';
 import 'stock.dart';
 import 'event_detail.dart';
 import 'leaves.dart';
@@ -197,6 +198,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         return HomeScreen(openCalendar: () => _go('calendar'));
       case 'chat':
         return const SizedBox.shrink(); // чатът е на две колони, без вътрешна навигация
+      case 'priests':
+        return const DeskPriestsScreen();
       case 'leaves':
         return const LeavesScreen();
       case 'duties':
@@ -219,7 +222,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       const DeskNavItem('calendar', Icons.calendar_month_outlined, 'Календар'),
       DeskNavItem('home', Icons.home_outlined, 'Начало', badge: church == null ? 0 : s.waitingIn(church.id)),
       if (s.chatOn) DeskNavItem('chat', Icons.chat_bubble_outline_rounded, 'Чат', badge: s.chatUnreadAll()),
-      const DeskNavItem('leaves', Icons.beach_access_outlined, 'Почивки', section: 'Храм'),
+      const DeskNavItem('priests', Icons.groups_outlined, 'Свещеници', section: 'Храм'),
+      const DeskNavItem('leaves', Icons.beach_access_outlined, 'Почивки'),
       const DeskNavItem('duties', Icons.shield_outlined, 'Дежурства'),
       if (church?.cashEnabled != false) const DeskNavItem('cash', Icons.payments_outlined, 'Каса'),
       if (church?.stockEnabled != false) const DeskNavItem('stock', Icons.inventory_2_outlined, 'Склад'),

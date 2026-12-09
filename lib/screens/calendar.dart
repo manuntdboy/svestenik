@@ -122,7 +122,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     bool archiFor(DateTime d) => s.eventsOn(d).any((e) => e.kind.occupiesChurch && !e.isCancelled);
     final monthTitle = '${capitalize(DateFormat('LLLL', 'bg').format(_selected))} ${_selected.year}';
 
-    final top = <Widget>[
+    List<Widget> topFor({bool big = false}) => <Widget>[
             // В кой храм съм и с каква роля (смяна при повече храмове).
             const ChurchBanner(),
             const SizedBox(height: 10),
@@ -185,6 +185,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 duty: dutyFor,
                 onSelect: (d) => setState(() => _selected = d),
               )
+            else if (big)
+              _BigMonth(month: _selected, selected: _selected, onSelect: (d) => setState(() => _selected = d))
             else
               _MonthGrid(
                 month: _selected,
@@ -209,6 +211,28 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return Stack(
       children: [
         LayoutBuilder(builder: (context, c) {
+          // Широк екран, изглед „Месец“: голям календар със събитията във
+          // всеки ден, денят – в тясна колона вдясно.
+          if (c.maxWidth >= 1180 && _view == CalView.month) {
+            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(24, 24, 12, 40),
+                  children: topFor(big: true),
+                ),
+              ),
+              SizedBox(
+                width: 400,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(12, 32, 24, 110),
+                  children: days,
+                ),
+              ),
+            ]);
+          }
+          final top = topFor();
           // Компютър: месецът отляво, денят отдясно.
           if (c.maxWidth >= 860) {
             return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -667,6 +691,140 @@ class _MonthGrid extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Голям месец (компютър): във всеки ден – дежурният, почивките и до три
+/// събития „час · вид · свещеник“ в цвета на свещеника.
+class _BigMonth extends StatelessWidget {
+  final DateTime month;
+  final DateTime selected;
+  final ValueChanged<DateTime> onSelect;
+  const _BigMonth({required this.month, required this.selected, required this.onSelect});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final s = AppScope.of(context);
+    final cid = s.currentChurchId!;
+    final first = DateTime(month.year, month.month, 1);
+    final start = first.subtract(Duration(days: first.weekday - DateTime.monday));
+    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    final rows = ((first.weekday - 1) + daysInMonth + 6) ~/ 7;
+    final today = DateTime.now();
+    String short(String name) {
+      final parts = name.trim().split(RegExp(r'\s+'));
+      return parts.length > 2 ? parts.take(2).join(' ') : name;
+    }
+
+    Widget cell(DateTime d) {
+      final sel = sameDay(d, selected);
+      final isToday = sameDay(d, today);
+      final dim = d.month != month.month;
+      final events = s.eventsOn(d).where((e) => !e.isCancelled).toList()
+        ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+      final duty = s.dutyOn(cid, d);
+      final leaves = s.leavesOn(cid, d).where((l) => l.status == LeaveStatus.approved).toList();
+      const max = 3;
+      return InkWell(
+        onTap: () => onSelect(d),
+        child: Container(
+          height: 132,
+          padding: const EdgeInsets.fromLTRB(7, 5, 7, 4),
+          decoration: BoxDecoration(
+            color: sel ? p.primary.withValues(alpha: .10) : null,
+            border: Border.all(color: sel ? p.primary : p.border, width: sel ? 2 : .6),
+          ),
+          child: Opacity(
+            opacity: dim ? .45 : 1,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: isToday ? BoxDecoration(color: p.primary, shape: BoxShape.circle) : null,
+                  child: Text('${d.day}',
+                      style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: isToday ? p.onPrimary : p.text)),
+                ),
+                const SizedBox(width: 6),
+                if (duty != null)
+                  Expanded(
+                    child: Text('Д: ${short(s.priestName(duty.userId))}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: p.priest(s.priestIndex(cid, duty.userId)))),
+                  ),
+              ]),
+              for (final l in leaves.take(1))
+                Text('почивка: ${short(s.priestName(l.userId))}${leaves.length > 1 ? ' +${leaves.length - 1}' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: p.textMuted, fontStyle: FontStyle.italic)),
+              const SizedBox(height: 2),
+              for (final e in events.take(max))
+                Container(
+                  margin: const EdgeInsets.only(top: 2),
+                  padding: const EdgeInsets.only(left: 5),
+                  decoration: BoxDecoration(
+                    border: Border(left: BorderSide(color: p.priest(s.priestIndex(cid, e.assigneeId)), width: 3)),
+                  ),
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                          text: '${fmtTime(e.startsAt)} ',
+                          style: const TextStyle(fontWeight: FontWeight.w800)),
+                      TextSpan(text: e.kind.label),
+                      TextSpan(
+                          text: ' · ${short(s.priestName(e.assigneeId))}',
+                          style: TextStyle(color: p.textMuted)),
+                    ]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              if (events.length > max)
+                Text('+ още ${events.length - max}',
+                    style: TextStyle(fontSize: 11.5, color: p.primary, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: p.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(children: [
+            for (final w in _weekdayShort)
+              Expanded(
+                child: Text(w,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13.5, color: p.textMuted, fontWeight: FontWeight.w700)),
+              ),
+          ]),
+        ),
+        for (var r = 0; r < rows; r++)
+          Row(children: [
+            for (var c = 0; c < 7; c++)
+              Expanded(child: cell(DateTime(start.year, start.month, start.day + r * 7 + c))),
+          ]),
+      ]),
     );
   }
 }
