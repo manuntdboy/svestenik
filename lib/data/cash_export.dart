@@ -55,6 +55,9 @@ class CashMonthExport {
   static final _m = DateFormat('LLLL yyyy', 'bg');
   static final _eur = NumberFormat('#,##0.00', 'bg');
 
+  /// Сума на минус – подчертана (вижда се и на черно-бял принтер).
+  static String _u(double v) => v < 0 ? '<u>${_eur.format(v)} €</u>' : '${_eur.format(v)} €';
+
   String get monthTitle {
     final t = _m.format(month);
     return t[0].toUpperCase() + t.substring(1);
@@ -115,9 +118,9 @@ class CashMonthExport {
       ..write('</table><table class="sum">')
       ..write('<tr><td>Приходи</td><td class="n"><b>${_eur.format(income)} €</b></td></tr>')
       ..write('<tr><td>Разходи</td><td class="n"><b>${_eur.format(expense)} €</b></td></tr>')
-      ..write('<tr><td>Разлика</td><td class="n"><b>${_eur.format(income - expense)} €</b></td></tr>')
-      ..write('<tr><td>Салдо в брой в края на месеца</td><td class="n"><b>${_eur.format(cashEnd)} €</b></td></tr>');
-    if (hasBank) b.write('<tr><td>Салдо в банка в края на месеца</td><td class="n"><b>${_eur.format(bankEnd)} €</b></td></tr>');
+      ..write('<tr><td>Разлика</td><td class="n"><b>${_u(income - expense)}</b></td></tr>')
+      ..write('<tr><td>Салдо в брой в края на месеца</td><td class="n"><b>${_u(cashEnd)}</b></td></tr>');
+    if (hasBank) b.write('<tr><td>Салдо в банка в края на месеца</td><td class="n"><b>${_u(bankEnd)}</b></td></tr>');
     b.write('</table><script>window.onload=function(){setTimeout(function(){window.print()},300)}</script></body></html>');
     return b.toString();
   }
@@ -143,7 +146,7 @@ class CashMonthExport {
         if (v == null) continue;
         final ref = '${col(i)}$r';
         if (v is num) {
-          sheet.write('<c r="$ref" s="${style == 1 ? 3 : 2}"><v>$v</v></c>');
+          sheet.write('<c r="$ref" s="${style == 1 ? (v < 0 ? 5 : 3) : 2}"><v>$v</v></c>');
         } else if (v is DateTime) {
           // Дата като число на Excel (дни от 1899-12-30).
           final days = DateTime.utc(v.year, v.month, v.day).difference(DateTime.utc(1899, 12, 30)).inDays;
@@ -178,16 +181,19 @@ class CashMonthExport {
     const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
         '<numFmts count="1"><numFmt numFmtId="164" formatCode="dd.mm.yyyy"/></numFmts>'
-        '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+        '<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font>'
+        '<font><b/><u/><sz val="11"/><name val="Calibri"/></font><font><u/><sz val="11"/><name val="Calibri"/></font></fonts>'
         '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
         '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
         '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-        '<cellXfs count="5">'
+        '<cellXfs count="7">'
         '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
         '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
         '<xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
         '<xf numFmtId="4" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'
         '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+        '<xf numFmtId="4" fontId="2" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'
+        '<xf numFmtId="4" fontId="3" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'
         '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
     final files = <String, String>{
       '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -367,6 +373,8 @@ class CashYearExport {
     return t[0].toUpperCase() + t.substring(1);
   }
 
+  static String _u(double v) => v < 0 ? '<u>${_eur.format(v)} €</u>' : _eur.format(v);
+
   double get income => months.fold(0.0, (a, m) => a + m.$2);
   double get expense => months.fold(0.0, (a, m) => a + m.$3);
   String get fileName => '$bookTitle $year – $church';
@@ -387,13 +395,13 @@ class CashYearExport {
     for (final (m, i, e, c, bk) in months) {
       final d = i - e;
       b.write('<tr><td>${monthName(m)}</td><td>${_eur.format(i)}</td><td>${_eur.format(e)}</td>'
-          '<td${d < 0 ? ' class="neg"' : ''}>${_eur.format(d)}</td><td>${_eur.format(c)}</td>'
-          '${hasBank ? '<td>${_eur.format(bk)}</td>' : ''}</tr>');
+          '<td>${_u(d)}</td><td>${_u(c)}</td>'
+          '${hasBank ? '<td>${_u(bk)}</td>' : ''}</tr>');
     }
     final d = income - expense;
     b
       ..write('<tr class="t"><td>Общо за годината</td><td>${_eur.format(income)}</td><td>${_eur.format(expense)}</td>'
-          '<td${d < 0 ? ' class="neg"' : ''}>${_eur.format(d)}</td><td></td>${hasBank ? '<td></td>' : ''}</tr>')
+          '<td>${_u(d)}</td><td></td>${hasBank ? '<td></td>' : ''}</tr>')
       ..write('</table><script>window.onload=function(){setTimeout(function(){window.print()},300)}</script></body></html>');
     return b.toString();
   }
@@ -440,7 +448,7 @@ Uint8List simpleXlsx(String sheetName, List<(List<Object?>, bool)> rows, List<do
       if (v is _Formula) {
         sheet.write('<c r="$ref"><f>${esc(v.f)}</f></c>');
       } else if (v is num) {
-        sheet.write('<c r="$ref" s="${bold ? 3 : 2}"><v>$v</v></c>');
+        sheet.write('<c r="$ref" s="${v < 0 ? (bold ? 5 : 6) : (bold ? 3 : 2)}"><v>$v</v></c>');
       } else if (v is DateTime) {
         final days = DateTime.utc(v.year, v.month, v.day).difference(DateTime.utc(1899, 12, 30)).inDays;
         sheet.write('<c r="$ref" s="4"><v>$days</v></c>');
@@ -459,16 +467,19 @@ Uint8List _xlsxPackage(String sheetName, String sheetXml) {
   const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
       '<numFmts count="1"><numFmt numFmtId="164" formatCode="dd.mm.yyyy"/></numFmts>'
-      '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+      '<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font>'
+        '<font><b/><u/><sz val="11"/><name val="Calibri"/></font><font><u/><sz val="11"/><name val="Calibri"/></font></fonts>'
       '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
       '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-      '<cellXfs count="5">'
+      '<cellXfs count="7">'
       '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
       '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
       '<xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
       '<xf numFmtId="4" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'
       '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+        '<xf numFmtId="4" fontId="2" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'
+        '<xf numFmtId="4" fontId="3" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'
       '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   final files = <String, String>{
     '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
