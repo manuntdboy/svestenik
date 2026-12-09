@@ -14,15 +14,19 @@ class CashMonthExport {
   final List<CashEntry> rows;
   final double income, expense, cashEnd, bankEnd;
   final bool hasBank, closed;
+  /// Само една книга (приходна/разходна); null – всичко.
+  CashBook? book;
 
   CashMonthExport._(this.church, this.month, this.rows, this.income, this.expense, this.cashEnd, this.bankEnd,
       this.hasBank, this.closed);
 
-  factory CashMonthExport(AppState s, String churchId, DateTime month) {
+  factory CashMonthExport(AppState s, String churchId, DateTime month, {CashBook? book}) {
     final from = DateTime(month.year, month.month, 1);
     final to = DateTime(month.year, month.month + 1, 1);
     final all = s.cashEntries(churchId);
-    final rows = all.where((e) => e.isApproved && !e.date.isBefore(from) && e.date.isBefore(to)).toList()
+    final rows = all
+        .where((e) => e.isApproved && (book == null || e.book == book) && !e.date.isBefore(from) && e.date.isBefore(to))
+        .toList()
       ..sort((a, b) {
         final c = a.date.compareTo(b.date);
         return c != 0 ? c : a.ref.compareTo(b.ref);
@@ -38,8 +42,14 @@ class CashMonthExport {
       b,
       s.cashSettings(churchId).hasBank,
       s.isMonthClosed(churchId, from),
-    );
+    )..book = book;
   }
+
+  String get bookTitle => switch (book) {
+        CashBook.income => 'Приходна книга',
+        CashBook.expense => 'Разходна книга',
+        _ => 'Каса',
+      };
 
   static final _d = DateFormat('dd.MM.yyyy');
   static final _m = DateFormat('LLLL yyyy', 'bg');
@@ -50,7 +60,7 @@ class CashMonthExport {
     return t[0].toUpperCase() + t.substring(1);
   }
 
-  String get fileName => 'Каса ${DateFormat('yyyy-MM').format(month)} – $church';
+  String get fileName => '$bookTitle ${DateFormat('yyyy-MM').format(month)} – $church';
 
   /// Сума със знак: разходът е с минус; при банката – посоката.
   static double signed(CashEntry e) => switch (e.book) {
@@ -83,7 +93,7 @@ class CashMonthExport {
           '.sum{margin-top:14px;width:auto}.sum td{border:none;padding:3px 14px 3px 0;font-size:13.5px}'
           '.neg{color:#b42318}@media print{body{margin:10mm}}'
           '</style></head><body>')
-      ..write('<h1>Каса – ${esc(monthTitle)}</h1>')
+      ..write('<h1>$bookTitle – ${esc(monthTitle)}</h1>')
       ..write('<h2>${esc(church)}${closed ? ' · месецът е приключен' : ''}</h2>')
       ..write('<table><tr><th>Дата</th><th>№</th><th>Книга</th><th>Вид</th><th>Дарител / бележка</th>'
           '<th>Брой / банка</th><th>Сума, €</th></tr>');
@@ -93,6 +103,13 @@ class CashMonthExport {
       b.write('<tr><td>${_d.format(e.date)}</td><td>${esc(e.ref)}</td><td>${esc(e.book.label)}</td>'
           '<td>${esc(e.categoryLabel)}</td><td>${esc(_note(e))}</td><td>${esc(_account(e))}</td>'
           '<td class="n${v < 0 ? ' neg' : ''}">${_eur.format(v)}</td></tr>');
+    }
+    if (book != null) {
+      final total = book == CashBook.income ? income : expense;
+      b.write('</table><table class="sum"><tr><td>Общо ${book == CashBook.income ? 'приходи' : 'разходи'}</td>'
+          '<td class="n"><b>${_eur.format(total)} €</b></td></tr></table>'
+          '<script>window.onload=function(){setTimeout(function(){window.print()},300)}</script></body></html>');
+      return b.toString();
     }
     b
       ..write('</table><table class="sum">')
@@ -138,7 +155,7 @@ class CashMonthExport {
       sheet.write('</row>');
     }
 
-    row(['Каса – $monthTitle'], style: 1);
+    row(['$bookTitle – $monthTitle'], style: 1);
     row([church]);
     row([]);
     row(['Дата', '№', 'Книга', 'Вид', 'Дарител / бележка', 'Брой / банка', 'Сума, €'], style: 1);
@@ -146,11 +163,16 @@ class CashMonthExport {
       row([e.date, e.ref, e.book.label, e.categoryLabel, _note(e), _account(e), signed(e)]);
     }
     row([]);
-    row(['Приходи', null, null, null, null, null, income], style: 1);
-    row(['Разходи', null, null, null, null, null, expense], style: 1);
-    row(['Разлика', null, null, null, null, null, income - expense], style: 1);
-    row(['Салдо в брой', null, null, null, null, null, cashEnd], style: 1);
-    if (hasBank) row(['Салдо в банка', null, null, null, null, null, bankEnd], style: 1);
+    if (book != null) {
+      row(['Общо ${book == CashBook.income ? 'приходи' : 'разходи'}', null, null, null, null, null,
+          book == CashBook.income ? income : expense], style: 1);
+    } else {
+      row(['Приходи', null, null, null, null, null, income], style: 1);
+      row(['Разходи', null, null, null, null, null, expense], style: 1);
+      row(['Разлика', null, null, null, null, null, income - expense], style: 1);
+      row(['Салдо в брой', null, null, null, null, null, cashEnd], style: 1);
+      if (hasBank) row(['Салдо в банка', null, null, null, null, null, bankEnd], style: 1);
+    }
     sheet.write('</sheetData></worksheet>');
 
     const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -268,20 +290,74 @@ class CashYearExport {
   final bool hasBank;
   final List<(DateTime, double, double, double, double)> months; // месец, приход, разход, брой, банка
 
-  CashYearExport._(this.church, this.year, this.hasBank, this.months);
+  /// Само една книга – тогава видовете са в отделни колони.
+  final CashBook? book;
+  final List<String> cats;
+  final List<Map<String, double>> byCat; // по месеци
 
-  factory CashYearExport(AppState s, String churchId, int year) {
+  CashYearExport._(this.church, this.year, this.hasBank, this.months, this.book, this.cats, this.byCat);
+
+  factory CashYearExport(AppState s, String churchId, int year, {CashBook? book}) {
     final all = s.cashEntries(churchId);
     final now = DateTime.now();
     final list = <(DateTime, double, double, double, double)>[];
+    final byCat = <Map<String, double>>[];
     for (var m = 1; m <= 12; m++) {
       final from = DateTime(year, m, 1);
       if (from.isAfter(now)) break;
       final to = DateTime(year, m + 1, 1);
       final (c, b) = cashBalance(all.where((e) => e.date.isBefore(to)));
       list.add((from, cashTotal(all, CashBook.income, from, to), cashTotal(all, CashBook.expense, from, to), c, b));
+      if (book != null) byCat.add(cashByCategory(all, book, from, to));
     }
-    return CashYearExport._(s.churchName(churchId), year, s.cashSettings(churchId).hasBank, list);
+    // Видовете – по голяма сума за годината.
+    final tot = <String, double>{};
+    for (final m in byCat) {
+      m.forEach((k, v) => tot[k] = (tot[k] ?? 0) + v);
+    }
+    final cats = tot.keys.toList()..sort((a, b) => tot[b]!.compareTo(tot[a]!));
+    return CashYearExport._(
+        s.churchName(churchId), year, s.cashSettings(churchId).hasBank, list, book, cats, byCat);
+  }
+
+  String get bookTitle => switch (book) {
+        CashBook.income => 'Приходна книга',
+        CashBook.expense => 'Разходна книга',
+        _ => 'Каса',
+      };
+
+  double bookTotal(int i) => book == CashBook.income ? months[i].$2 : months[i].$3;
+
+  String _bookHtml() {
+    String esc(String s) => const HtmlEscape().convert(s);
+    final b = StringBuffer()
+      ..write('<!doctype html><html lang="bg"><head><meta charset="utf-8"><title>${esc(fileName)}</title><style>'
+          'body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px;font-size:12.5px}'
+          'h1{font-size:20px;margin:0}h2{font-size:15px;margin:2px 0 14px;font-weight:normal;color:#444}'
+          'table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5px 6px;text-align:right}'
+          'th{background:#eef2f6}td:first-child,th:first-child{text-align:left}tr.t td{font-weight:bold;background:#f6f8fa}'
+          '@media print{body{margin:8mm}}</style></head><body>')
+      ..write('<h1>$bookTitle – $year г.</h1><h2>${esc(church)}</h2><table><tr><th>Месец</th>');
+    for (final c in cats) {
+      b.write('<th>${esc(c)}</th>');
+    }
+    b.write('<th>Общо, €</th></tr>');
+    for (var i = 0; i < months.length; i++) {
+      b.write('<tr><td>${monthName(months[i].$1)}</td>');
+      for (final c in cats) {
+        final v = byCat[i][c];
+        b.write('<td>${v == null ? '' : _eur.format(v)}</td>');
+      }
+      b.write('<td><b>${_eur.format(bookTotal(i))}</b></td></tr>');
+    }
+    b.write('<tr class="t"><td>Общо</td>');
+    for (final c in cats) {
+      b.write('<td>${_eur.format(byCat.fold(0.0, (a, m) => a + (m[c] ?? 0)))}</td>');
+    }
+    b
+      ..write('<td>${_eur.format(book == CashBook.income ? income : expense)}</td></tr></table>')
+      ..write('<script>window.onload=function(){setTimeout(function(){window.print()},300)}</script></body></html>');
+    return b.toString();
   }
 
   static final _m = DateFormat('LLLL', 'bg');
@@ -293,9 +369,10 @@ class CashYearExport {
 
   double get income => months.fold(0.0, (a, m) => a + m.$2);
   double get expense => months.fold(0.0, (a, m) => a + m.$3);
-  String get fileName => 'Каса $year – $church';
+  String get fileName => '$bookTitle $year – $church';
 
   String html() {
+    if (book != null) return _bookHtml();
     String esc(String s) => const HtmlEscape().convert(s);
     final b = StringBuffer()
       ..write('<!doctype html><html lang="bg"><head><meta charset="utf-8"><title>${esc(fileName)}</title><style>'
@@ -321,7 +398,17 @@ class CashYearExport {
     return b.toString();
   }
 
-  Uint8List xlsx() => simpleXlsx('Каса $year', [
+  Uint8List xlsx() => book != null
+      ? simpleXlsx('$bookTitle $year', [
+          (['$bookTitle – $year г.'], true),
+          ([church], false),
+          (<Object?>[], false),
+          (['Месец', ...cats, 'Общо, €'], true),
+          for (var i = 0; i < months.length; i++)
+            ([monthName(months[i].$1), for (final c in cats) byCat[i][c], bookTotal(i)], false),
+          (['Общо', for (final c in cats) byCat.fold(0.0, (a, m) => a + (m[c] ?? 0)), book == CashBook.income ? income : expense], true),
+        ], [14, for (final _ in cats) 14, 14])
+      : simpleXlsx('Каса $year', [
         (['Каса – $year г.'], true),
         ([church], false),
         (<Object?>[], false),
@@ -334,7 +421,7 @@ class CashYearExport {
 /// Прост .xlsx: редове (клетки + удебелен ли е), ширини на колоните.
 Uint8List simpleXlsx(String sheetName, List<(List<Object?>, bool)> rows, List<double> widths) {
   String esc(String s) => const HtmlEscape(HtmlEscapeMode.element).convert(s).replaceAll('"', '&quot;');
-  String col(int i) => String.fromCharCode(65 + i);
+  String col(int i) => i < 26 ? String.fromCharCode(65 + i) : String.fromCharCode(64 + i ~/ 26) + String.fromCharCode(65 + i % 26);
   final sheet = StringBuffer()
     ..write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>');

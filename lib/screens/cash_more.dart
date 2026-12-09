@@ -233,6 +233,7 @@ class CashReportScreen extends StatefulWidget {
 
 class _CashReportScreenState extends State<CashReportScreen> {
   bool _year = false;
+  CashBook? _book; // null – и двете книги
   DateTime _at = DateTime(DateTime.now().year, DateTime.now().month, 1);
 
   (DateTime, DateTime) _range(DateTime at) =>
@@ -262,11 +263,11 @@ class _CashReportScreenState extends State<CashReportScreen> {
     Future<void> export(bool excel) async {
       final (name, html, xlsx) = _year
           ? (() {
-              final y = CashYearExport(s, church, _at.year);
+              final y = CashYearExport(s, church, _at.year, book: _book);
               return (y.fileName, y.html, y.xlsx);
             })()
           : (() {
-              final m = CashMonthExport(s, church, _at);
+              final m = CashMonthExport(s, church, _at, book: _book);
               return (m.fileName, m.html, m.xlsx);
             })();
       try {
@@ -296,6 +297,17 @@ class _CashReportScreenState extends State<CashReportScreen> {
               ],
               selected: {_year},
               onSelectionChanged: (v) => setState(() => _year = v.first),
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<CashBook?>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: null, label: Text('Всички')),
+                ButtonSegment(value: CashBook.income, label: Text('Приходна')),
+                ButtonSegment(value: CashBook.expense, label: Text('Разходна')),
+              ],
+              selected: {_book},
+              onSelectionChanged: (v) => setState(() => _book = v.first),
             ),
             const SizedBox(height: 12),
             Row(children: [
@@ -352,7 +364,7 @@ class _CashReportScreenState extends State<CashReportScreen> {
               const SizedBox(height: 18),
               const Text('По месеци', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
-              _YearTable(x: CashYearExport(s, church, _at.year)),
+              _YearTable(x: CashYearExport(s, church, _at.year), book: _book),
             ],
             const SizedBox(height: 18),
             const Text('Сравнение', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -369,9 +381,11 @@ class _CashReportScreenState extends State<CashReportScreen> {
               ]),
             ),
             const SizedBox(height: 18),
-            _breakdown(context, 'Приходи по видове', inc, incT, bookColor(context, CashBook.income)),
-            const SizedBox(height: 18),
-            _breakdown(context, 'Разходи по видове', exp, expT, bookColor(context, CashBook.expense)),
+            if (_book != CashBook.expense)
+              _breakdown(context, 'Приходи по видове', inc, incT, bookColor(context, CashBook.income)),
+            if (_book == null) const SizedBox(height: 18),
+            if (_book != CashBook.income)
+              _breakdown(context, 'Разходи по видове', exp, expT, bookColor(context, CashBook.expense)),
             ..._donors(context, all, f, t),
             ..._openings(context, all),
             const SizedBox(height: 14),
@@ -719,7 +733,8 @@ class _CloseMonthCardState extends State<CloseMonthCard> {
 /// Годината по месеци – таблица на екрана.
 class _YearTable extends StatelessWidget {
   final CashYearExport x;
-  const _YearTable({required this.x});
+  final CashBook? book;
+  const _YearTable({required this.x, this.book});
 
   @override
   Widget build(BuildContext context) {
@@ -746,28 +761,34 @@ class _YearTable extends StatelessWidget {
       child: Column(children: [
         row([
           cell('Месец', left: true, b: true),
-          cell('Приходи', b: true),
-          cell('Разходи', b: true),
-          cell('Разлика', b: true),
-          cell('В брой', b: true),
-          if (x.hasBank) cell('Банка', b: true),
+          if (book != CashBook.expense) cell('Приходи', b: true),
+          if (book != CashBook.income) cell('Разходи', b: true),
+          if (book == null) ...[
+            cell('Разлика', b: true),
+            cell('В брой', b: true),
+            if (x.hasBank) cell('Банка', b: true),
+          ],
         ], head: true),
         for (final (m, i, e, c, bk) in x.months)
           row([
             cell(CashYearExport.monthName(m), left: true),
-            cell(fmtEur(i), c: inc),
-            cell(fmtEur(e), c: exp),
-            cell(fmtEur(i - e), c: i - e < 0 ? exp : null),
-            cell(fmtEur(c)),
-            if (x.hasBank) cell(fmtEur(bk)),
+            if (book != CashBook.expense) cell(fmtEur(i), c: inc),
+            if (book != CashBook.income) cell(fmtEur(e), c: exp),
+            if (book == null) ...[
+              cell(fmtEur(i - e), c: i - e < 0 ? exp : null),
+              cell(fmtEur(c)),
+              if (x.hasBank) cell(fmtEur(bk)),
+            ],
           ]),
         row([
           cell('Общо', left: true, b: true),
-          cell(fmtEur(x.income), b: true, c: inc),
-          cell(fmtEur(x.expense), b: true, c: exp),
-          cell(fmtEur(x.income - x.expense), b: true),
-          cell(''),
-          if (x.hasBank) cell(''),
+          if (book != CashBook.expense) cell(fmtEur(x.income), b: true, c: inc),
+          if (book != CashBook.income) cell(fmtEur(x.expense), b: true, c: exp),
+          if (book == null) ...[
+            cell(fmtEur(x.income - x.expense), b: true),
+            cell(''),
+            if (x.hasBank) cell(''),
+          ],
         ], head: true),
       ]),
     );
