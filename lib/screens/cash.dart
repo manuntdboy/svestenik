@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../data/app_state.dart';
@@ -60,7 +61,20 @@ class _CashScreenState extends State<CashScreen> {
         ),
       );
     }
-    return Scaffold(
+    void newEntry() => Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => CashEntryForm(
+                holder: holder,
+                startWith: holder && (_tab == CashBook.expense || _tab == CashBook.transfer)
+                    ? _tab!
+                    : CashBook.income)));
+    // Клавиш N – нов запис (на компютъра).
+    return CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.keyN): newEntry},
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
       appBar: AppBar(
         title: const Text('Каса'),
         actions: [
@@ -73,14 +87,8 @@ class _CashScreenState extends State<CashScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-                builder: (_) => CashEntryForm(
-                    holder: holder,
-                    startWith: holder && (_tab == CashBook.expense || _tab == CashBook.transfer)
-                        ? _tab!
-                        : CashBook.income))),
+        onPressed: newEntry,
+        tooltip: 'Нов запис (N)',
         icon: const Icon(Icons.add_rounded),
         label: Text(holder ? 'Нов запис' : 'Предай приход'),
       ),
@@ -89,6 +97,8 @@ class _CashScreenState extends State<CashScreen> {
           onRefresh: s.refresh,
           child: holder ? _holderView(context, s, church) : _priestView(context, s, church),
         ),
+      ),
+    ),
       ),
     );
   }
@@ -116,14 +126,41 @@ class _CashScreenState extends State<CashScreen> {
     final monthIn = _sumMonth(all, CashBook.income);
     final monthOut = _sumMonth(all, CashBook.expense);
 
+    // Компютър: всичко на един екран – без банера, по-нисък баланс,
+    // книгите като раздели над таблицата.
+    return LayoutBuilder(builder: (context, box) {
+    final wide = box.maxWidth >= 860;
+    Widget bookTabs() => Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final t in tabs)
+            ChoiceChip(
+              selected: !_ret && _tab == t,
+              showCheckmark: false,
+              label: Text(
+                  '${t == null ? 'Чакащи' : t == CashBook.income ? 'Приходна' : t == CashBook.expense ? 'Разходна' : 'Банка'}'
+                  ' · ${t == null ? waiting.length : all.where((e) => e.isApproved && e.book == t).length}',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              onSelected: (_) => setState(() {
+                _tab = t;
+                _ret = false;
+              }),
+            ),
+          ChoiceChip(
+            selected: _ret,
+            showCheckmark: false,
+            label: Text('Върнати · ${returned.length}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            onSelected: (_) => setState(() => _ret = true),
+          ),
+        ]);
     return SplitList(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+            padding: EdgeInsets.fromLTRB(20, 8, 20, wide ? 90 : 100),
       children: [
-        const ChurchBanner(title: 'Каса на храма'),
-        const SizedBox(height: 12),
+        if (!wide) ...[
+          const ChurchBanner(title: 'Каса на храма'),
+          const SizedBox(height: 12),
+        ],
         // Баланс
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(wide ? 16 : 20),
           decoration: BoxDecoration(
             color: cash < 0 || cash + bank < 0 ? _negativeBg : p.heroBg,
             borderRadius: BorderRadius.circular(24),
@@ -162,7 +199,7 @@ class _CashScreenState extends State<CashScreen> {
               child: Text(fmtEur(cash),
                   maxLines: 1,
                   style: TextStyle(
-                      fontSize: 38,
+                      fontSize: wide ? 32 : 38,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
                       fontFeatures: const [FontFeature.tabularFigures()])),
@@ -172,7 +209,7 @@ class _CashScreenState extends State<CashScreen> {
               Text('Банка ${fmtEur(bank)}  ·  Общо ${fmtEur(cash + bank)}',
                   style: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.w600)),
             ],
-            const SizedBox(height: 14),
+            SizedBox(height: wide ? 8 : 14),
             Row(children: [
               Expanded(child: _heroStat(p, 'Приходи този месец', monthIn, Colors.greenAccent.shade100)),
               const SizedBox(width: 12),
@@ -192,7 +229,19 @@ class _CashScreenState extends State<CashScreen> {
               label: const Text('Въведи началното салдо'),
             ),
           ),
-        if (st.approvalsOff)
+        if (st.approvalsOff && wide)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(children: [
+              Icon(Icons.science_outlined, size: 18, color: Colors.orange.shade700),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text('Второто одобрение е изключено (проба) – всичко влиза веднага.',
+                    style: TextStyle(fontSize: 13.5, color: Colors.orange.shade700, fontWeight: FontWeight.w700)),
+              ),
+            ]),
+          ),
+        if (st.approvalsOff && !wide)
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Container(
@@ -212,7 +261,7 @@ class _CashScreenState extends State<CashScreen> {
               ]),
             ),
           ),
-        const SizedBox(height: 10),
+        SizedBox(height: wide ? 6 : 10),
         Text(
             s.cashierOf(church) == null
                 ? 'Няма назначен касиер: председателят води касата сам и разходите влизат направо.'
@@ -252,8 +301,8 @@ class _CashScreenState extends State<CashScreen> {
           for (final e in toDecide)
             Padding(padding: const EdgeInsets.only(bottom: 12), child: CashReviewCard(entry: e)),
         ],
-        const SizedBox(height: 14),
-        LayoutBuilder(builder: (context, c) {
+        if (!wide) const SizedBox(height: 14),
+        if (!wide) LayoutBuilder(builder: (context, c) {
           final n = tabs.length + 1;
           final perRow = n <= 3 ? n : 2;
           final w = (c.maxWidth - (perRow - 1) * 10) / perRow;
@@ -286,7 +335,12 @@ class _CashScreenState extends State<CashScreen> {
           ]);
         }),
         const SplitHere(),
-        const SizedBox(height: 16),
+        if (wide) ...[
+          const SizedBox(height: 8),
+          bookTabs(),
+          const SizedBox(height: 8),
+        ] else
+          const SizedBox(height: 16),
         Row(children: [
           Expanded(
             child: Container(
@@ -345,6 +399,7 @@ class _CashScreenState extends State<CashScreen> {
           ),
       ],
     );
+    });
   }
 
   Widget _heroStat(Palette p, String label, double v, Color c) => Column(
@@ -531,8 +586,8 @@ class CashList extends StatelessWidget {
         columns: const [
           ('№', 1),
           ('Дата', 2),
-          ('Категория', 3),
-          ('Бележка', 4),
+          ('Категория', 5),
+          ('Бележка', 3),
           ('Въвел', 3),
           ('Начин', 2),
           ('Статус', 3),
