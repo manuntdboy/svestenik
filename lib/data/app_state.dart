@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models.dart';
 import 'home_widgets.dart';
+import 'web_push.dart';
 import 'notifier.dart';
 import 'push.dart';
 import 'updater.dart';
@@ -894,6 +895,26 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Примерният храм: създава профилите (с [password] – първия път) и
+  /// пълни данни около днешната дата. Връща потребителските имена.
+  Future<List<String>> creatorDemo({String? password}) async {
+    try {
+      final r = await _db.functions.invoke('demo', body: {if (password != null && password.isNotEmpty) 'password': password});
+      await refresh();
+      return ((r.data as Map)['usernames'] as List).cast<String>();
+    } on FunctionException catch (e) {
+      final err = '${(e.details is Map) ? (e.details as Map)['error'] : ''}';
+      throw AppError(switch (err) {
+        'password_needed' => 'Първия път задайте парола за примерните профили.',
+        'weak_password' => 'Паролата трябва да е поне 8 знака.',
+        'forbidden' => 'Само създателят може.',
+        _ => 'Не стана. Опитайте пак.',
+      });
+    } catch (e) {
+      throw AppError(_friendly(e));
+    }
+  }
+
   /// Временно спиране / пускане на профил.
   Future<void> creatorSuspend(String userId, bool on) async {
     try {
@@ -1048,8 +1069,40 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  // ------------------------------------------------ известия в браузъра
+  /// not-configured | ios-install | unsupported | denied | granted | default
+  String webPush = kIsWeb ? webPushStatus() : 'unsupported';
+  bool _webPushHooked = false;
+
+  /// Сайтът: ако известията вече са разрешени – записва браузъра; с [ask] –
+  /// пита човека (само от бутона „Включи известията“).
+  Future<bool> registerWebPush({bool ask = false}) async {
+    if (!kIsWeb || currentUser == null) return false;
+    if (!_webPushHooked) {
+      _webPushHooked = true;
+      onWebPush(() => unawaited(refresh()));
+    }
+    final t = await webPushToken(ask: ask);
+    webPush = webPushStatus();
+    notifyListeners();
+    if (t == null) return false;
+    if (t == _pushToken) return true;
+    try {
+      await _db.rpc('register_device', params: {'p_token': t, 'p_platform': 'web'});
+      _pushToken = t;
+      return true;
+    } catch (e) {
+      debugPrint('Браузърът не се записа: $e');
+      return false;
+    }
+  }
+
   /// Записва това устройство на сървъра, за да идват push известия.
   Future<void> _registerPush() async {
+    if (kIsWeb) {
+      await registerWebPush();
+      return;
+    }
     if (!Push.ready || currentUser == null || currentUser!.suspended) return;
     Push.onEvent ??= () => unawaited(refresh());
     final token = await Push.token();

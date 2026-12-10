@@ -237,6 +237,10 @@ class ProfileScreen extends StatelessWidget {
           heading('Уиджети на началния екран'),
           const _WidgetSettings(),
         ],
+        if (kIsWeb && s.webPush != 'not-configured') ...[
+          heading('Известия на това устройство'),
+          const _WebPushCard(),
+        ],
         heading('Напомняния'),
         if (kIsWeb)
           SurfaceCard(
@@ -443,6 +447,60 @@ class _WidgetSettingsState extends State<_WidgetSettings> {
             if (context.mounted) await HomeWidgets.publish(AppScope.read(context));
           },
         ),
+      ]),
+    );
+  }
+}
+
+/// Сайтът: известия в браузъра (компютър, iPhone от началния екран).
+class _WebPushCard extends StatefulWidget {
+  const _WebPushCard();
+
+  @override
+  State<_WebPushCard> createState() => _WebPushCardState();
+}
+
+class _WebPushCardState extends State<_WebPushCard> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final p = Palette.of(context);
+    final (icon, text) = switch (s.webPush) {
+      'granted' => (Icons.notifications_active_rounded, 'Включени – известията идват на това устройство.'),
+      'denied' => (Icons.notifications_off_rounded,
+          'Блокирани в браузъра. Разрешете ги от иконата вляво от адреса на сайта и презаредете.'),
+      'ios-install' => (Icons.ios_share_rounded,
+          'На iPhone: Сподели → „Добави към началния екран“. Отворете Кайрос оттам и натиснете „Включи известията“.'),
+      'unsupported' => (Icons.notifications_off_outlined, 'Този браузър не поддържа известия.'),
+      _ => (Icons.notifications_none_rounded,
+          'Нови събития, одобрения, чат и повиквания – като известия, и когато сайтът е затворен.'),
+    };
+    return SurfaceCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, color: s.webPush == 'granted' ? p.primary : p.textMuted),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 15, color: p.textMuted, height: 1.35))),
+        ]),
+        if (s.webPush == 'default') ...[
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            icon: const Icon(Icons.notifications_active_rounded),
+            label: const Text('Включи известията'),
+            onPressed: _busy
+                ? null
+                : () async {
+                    setState(() => _busy = true);
+                    final ok = await s.registerWebPush(ask: true);
+                    if (mounted) setState(() => _busy = false);
+                    if (context.mounted) {
+                      showMessage(context, ok ? 'Известията са включени.' : 'Известията не са включени.');
+                    }
+                  },
+          ),
+        ],
       ]),
     );
   }
