@@ -1343,14 +1343,16 @@ class StockCountButtons extends StatelessWidget {
         child: OutlinedButton.icon(
           onPressed: () => go(false),
           icon: const Icon(Icons.print_outlined),
-          label: const Text('Печат за преброяване'),
+          label: const Text('Печат'),
         ),
       ),
       const SizedBox(width: 10),
-      OutlinedButton.icon(
-        onPressed: () => go(true),
-        icon: const Icon(Icons.table_view_outlined),
-        label: const Text('Excel'),
+      Expanded(
+        child: OutlinedButton.icon(
+          onPressed: () => go(true),
+          icon: const Icon(Icons.table_view_outlined),
+          label: const Text('Excel'),
+        ),
       ),
     ]);
   }
