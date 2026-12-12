@@ -318,6 +318,8 @@ class _Overview extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
           Text('Обновено: ${_ago(_dt(d['generated_at']))}', style: TextStyle(color: p.textMuted, fontSize: 13.5)),
+          const _Section('Примерен храм'),
+          const _DemoCard(),
           const _Section('Хора'),
           _grid([
             _Stat('${_n(t, 'users')}', 'Регистрирани', Icons.people_alt_rounded,
@@ -2231,6 +2233,86 @@ class _PlacesScreenState extends State<_PlacesScreen> {
               ],
             ),
           ),
+      ]),
+    );
+  }
+}
+
+/// Примерният храм за представяния: създаване и „Обнови примера“.
+class _DemoCard extends StatefulWidget {
+  const _DemoCard();
+
+  @override
+  State<_DemoCard> createState() => _DemoCardState();
+}
+
+class _DemoCardState extends State<_DemoCard> {
+  bool _busy = false;
+
+  Future<void> _go({bool askPassword = false}) async {
+    String? pw;
+    if (askPassword) {
+      final c = TextEditingController();
+      pw = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Парола за примерните профили'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Еднаква за петте примерни свещеници. Поне 8 знака. Запомнете я – с нея влизате в примера.'),
+            TextField(controller: c, obscureText: true, decoration: const InputDecoration(labelText: 'Парола')),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отказ')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Запази')),
+          ],
+        ),
+      );
+      if (pw == null) return;
+    }
+    setState(() => _busy = true);
+    try {
+      final names = await AppScope.read(context).creatorDemo(password: pw);
+      if (mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Примерът е готов'),
+            content: SelectableText('Данните са около днешната дата.\n\n'
+                'Председател: ${names.first}\nКасиер: ${names[1]}\nСвещеници: ${names.skip(2).join(', ')}\n\n'
+                'Влезте с някое от тези имена и паролата, която сте задали.'),
+            actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Добре'))],
+          ),
+        );
+      }
+    } on AppError catch (e) {
+      if (mounted) {
+        showMessage(context, e.message);
+        if (e.message.startsWith('Първия път')) await _go(askPassword: true);
+      }
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return SurfaceCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Храм „Св. Николай Чудотворец“ (пример) – 5 измислени свещеници, график, събития, почивки, '
+            'каса за 3 месеца, склад и чат. За представяния.',
+            style: TextStyle(color: p.textMuted, height: 1.35)),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: _busy ? null : () => _go(),
+              icon: const Icon(Icons.auto_awesome_rounded),
+              label: const Text('Създай / обнови примера'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(onPressed: _busy ? null : () => _go(askPassword: true), child: const Text('Парола')),
+        ]),
       ]),
     );
   }

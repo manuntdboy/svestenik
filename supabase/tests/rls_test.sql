@@ -1174,4 +1174,9 @@ select t.as_user(:'B');
 select t.ok(not (public.cash_pin_status()->>'set')::boolean, 'ПИН-ът е личен');
 reset role;
 select t.ok((select count(*) from public.cash_pins where pin_hash like '%4321%') = 0, 'пази се само хеш');
+\echo '== Примерен храм'
+set role authenticated;
+select t.as_user(:'A');
+select t.fails($$select public.demo_seed(null, null)$$, 'примерът се пълни само от сървъра', 'permission denied');
+reset role;
 \echo '== ВСИЧКИ ПРОВЕРКИ МИНАХА'

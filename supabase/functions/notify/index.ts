@@ -118,6 +118,11 @@ async function pushTo(admin: any, sa: ServiceAccount, tokens: { token: string }[
           notification: { title, body: text },
           data,
           android: { priority: "high", notification: androidNote },
+          // Браузър (компютър, iPhone): иконата и сайтът при натискане.
+          webpush: {
+            notification: { icon: "https://manuntdboy.github.io/svestenik/icons/Icon-192.png" },
+            fcm_options: { link: "https://manuntdboy.github.io/svestenik/" },
+          },
         },
       }),
     });

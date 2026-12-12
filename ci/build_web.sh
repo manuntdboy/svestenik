@@ -34,6 +34,14 @@ flutter build web --release --base-href "$BASE" \
   --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
   --dart-define=BUILD_NUMBER="$NUM" \
   --dart-define=TEST_BUILD=true
+# Известия в браузъра: само ако в GitHub има FIREBASE_WEB_CONFIG и
+# FIREBASE_VAPID_KEY (публични стойности – променливи, не тайни).
+if [ -n "${FIREBASE_WEB_CONFIG:-}" ] && [ -n "${FIREBASE_VAPID_KEY:-}" ]; then
+  printf 'self.KAIROS_PUSH = {config: %s, vapid: "%s"};\n' "$FIREBASE_WEB_CONFIG" "$FIREBASE_VAPID_KEY" \
+    > build/web/kairos_push_config.js
+  cp "$HERE"/web_push/kairos_push.js "$HERE"/web_push/firebase-messaging-sw.js build/web/
+  sed -i "s#</head>#  <script src=\"kairos_push_config.js?v=$NUM\"></script>\n  <script src=\"kairos_push.js?v=$NUM\"></script>\n</head>#" build/web/index.html
+fi
 # Номерът на версията – сайтът го проверява и предлага „Обнови“; а файловете
 # на приложението се теглят с номера, за да не остава старото в кеша.
 echo "$NUM" > build/web/version.txt
