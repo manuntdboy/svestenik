@@ -764,7 +764,10 @@ class _PersonCard extends StatelessWidget {
                 }
               },
               itemBuilder: (_) => u['id'] == AppScope.read(context).currentUser?.id
-                  ? const [PopupMenuItem(value: 'staff', child: Text('Длъжност в митрополията'))]
+                  ? const [
+                      PopupMenuItem(value: 'test', child: Text('Пробно известие')),
+                      PopupMenuItem(value: 'staff', child: Text('Длъжност в митрополията')),
+                    ]
                   : [
                 const PopupMenuItem(value: 'view', child: Text('Какво вижда')),
                 const PopupMenuItem(value: 'test', child: Text('Пробно известие')),
