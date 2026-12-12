@@ -881,6 +881,9 @@ class AppState extends ChangeNotifier {
       final d = res.data is Map ? Map<String, dynamic>.from(res.data as Map) : <String, dynamic>{};
       final sent = (d['sent'] as num?)?.toInt() ?? 0;
       final stale = (d['stale'] as num?)?.toInt() ?? 0;
+      if (d['reason'] == 'only_self' || d['reason'] == 'no_recipients') {
+        return 'Няма получатели – известието не е изпратено.';
+      }
       if (d['reason'] == 'no_devices') {
         return 'Няма записан телефон – известия не могат да стигнат. Нека отвори приложението и разреши известията.';
       }

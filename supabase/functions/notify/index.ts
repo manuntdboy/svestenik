@@ -715,7 +715,8 @@ async function handle(req: Request): Promise<Response> {
   // Дневник без лични данни: вид, колко получатели, устройства и изпратени.
   const log = (o: Record<string, unknown>) => console.log("notify " + JSON.stringify({ type, ...o }));
   const before = recipients.length;
-  recipients = recipients.filter((r) => r && r !== caller.id);
+  // Пробното известие от създателя може да е и до самия него.
+  recipients = recipients.filter((r) => r && (r !== caller.id || type === "creator_test"));
   if (recipients.length === 0) {
     log({ recipients: 0, self: before > 0 });
     return json(200, { sent: 0, reason: before > 0 ? "only_self" : "no_recipients" });
