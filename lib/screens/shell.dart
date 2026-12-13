@@ -90,7 +90,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         if (!mounted) return;
       }
     }
-    if (!await tourSeen() && mounted) await openTour(context);
+    if (!await tourSeen() && mounted) {
+      // Досегашните (имат служби) виждат само „Нов изглед“; новите – цялата обиколка.
+      for (var k = 0; k < 20 && s.loading; k++) {
+        await Future.delayed(const Duration(milliseconds: 500));
+      }
+      if (!mounted) return;
+      await openTour(context, update: s.visibleEvents.isNotEmpty);
+    }
   }
 
   /// Докосване на уиджет → към календара (денят се избира в самия календар).

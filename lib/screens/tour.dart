@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/app_state.dart';
 import '../theme.dart';
 
-const _kTourSeen = 'tour_seen_v1';
+const _kTourSeen = 'tour_seen_v2';
 
 /// Посрещането се показва веднъж (и на сегашните потребители след обновяване).
 Future<bool> tourSeen() async {
@@ -22,7 +22,8 @@ Future<void> _markSeen() async {
 }
 
 /// Отваря посрещането (от началото или от „Помощ“ → „Повтори обиколката“).
-Future<void> openTour(BuildContext context) {
+/// [update] – кратките картички „Нов изглед“ за досегашните потребители.
+Future<void> openTour(BuildContext context, {bool update = false}) {
   final s = AppScope.read(context);
   final c = s.currentChurchId;
   final role = c == null
@@ -34,7 +35,7 @@ Future<void> openTour(BuildContext context) {
               : '';
   return Navigator.of(context).push(MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => TourScreen(role: role),
+    builder: (_) => TourScreen(role: role, update: update),
   ));
 }
 
@@ -48,7 +49,8 @@ class _Card {
 /// „Добре дошли“ – карти, които се плъзгат: 5 за всички и 1 според ролята.
 class TourScreen extends StatefulWidget {
   final String role; // 'chair' | 'cashier' | ''
-  const TourScreen({super.key, required this.role});
+  final bool update;
+  const TourScreen({super.key, required this.role, this.update = false});
 
   @override
   State<TourScreen> createState() => _TourScreenState();
@@ -58,7 +60,30 @@ class _TourScreenState extends State<TourScreen> {
   final _page = PageController();
   int _i = 0;
 
-  late final List<_Card> _cards = [
+  late final List<_Card> _cards = widget.update ? _updateCards : _tourCards;
+
+  static const _updateCards = [
+    _Card(
+        'Добре дошли в обновения Кайрос',
+        'Подредихме го по-просто и по-прегледно. Нищо не е изтрито – всичко си е тук, само се намира по-лесно.',
+        _artNewLook),
+    _Card(
+        'Пет раздела долу',
+        'Начало – какво е днес и какво чака Вас. Календар – службите. Храм – общото за храма. '
+            'Чат. Профил – Вашите настройки.',
+        _artNav),
+    _Card(
+        'Храм – всичко на едно място',
+        'Свещеници, дежурства, почивки, каса и склад, покана на колега, адрес и календар в Google. '
+            'Преди бяха из „Начало“ и „Календар“.',
+        _artHub),
+    _Card(
+        'Профил – само Вашето',
+        'Изглед и размер на буквите, известия, помощ. Обиколката можете да видите отново от „Помощ“.',
+        _artProfile),
+  ];
+
+  late final List<_Card> _tourCards = [
     const _Card(
         'Добре дошли',
         'Кайрос – Вашият верен помощник в храма. Службите, дежурствата, почивките и касата – '
@@ -160,10 +185,25 @@ class _TourScreenState extends State<TourScreen> {
                   onPressed: last
                       ? _close
                       : () => _page.nextPage(duration: const Duration(milliseconds: 280), curve: Curves.easeOut),
-                  child: Text(last ? 'Започнете' : 'Напред',
+                  child: Text(last ? (widget.update ? 'Разгледайте' : 'Започнете') : 'Напред',
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 ),
               ),
+              if (widget.update && last)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: TextButton(
+                    onPressed: () async {
+                      await _markSeen();
+                      if (!mounted) return;
+                      Navigator.of(context).pushReplacement(MaterialPageRoute(
+                        fullscreenDialog: true,
+                        builder: (_) => TourScreen(role: widget.role),
+                      ));
+                    },
+                    child: const Text('Покажи цялата обиколка'),
+                  ),
+                ),
             ]),
           ),
         ),
@@ -436,3 +476,131 @@ Widget _artCash(Palette p) => Stack(clipBehavior: Clip.none, children: [
       ),
       Positioned(right: -34, bottom: -22, child: Icon(Icons.lock_rounded, size: 72, color: p.primary)),
     ]);
+
+// ---------------------------------------------------------- „Нов изглед“
+
+Widget _tint(IconData icon, Color c, {double size = 30}) => Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: c.withValues(alpha: .2), borderRadius: BorderRadius.circular(size * .28)),
+      child: Icon(icon, size: size * .58, color: c),
+    );
+
+Widget _artNewLook(Palette p) => Stack(clipBehavior: Clip.none, children: [
+      _artWelcome(p),
+      Positioned(
+        right: 0,
+        top: 30,
+        child: _pill('Нов изглед', Palette.yellow, const Color(0xFF3A2A00), icon: Icons.auto_awesome_rounded),
+      ),
+    ]);
+
+Widget _artNav(Palette p) {
+  const items = [
+    (Icons.home_rounded, 'Начало', Color(0xFF4FD1C5)),
+    (Icons.calendar_month_rounded, 'Календар', Color(0xFF7AA7FF)),
+    (Icons.church_rounded, 'Храм', Color(0xFFE2B52F)),
+    (Icons.chat_bubble_rounded, 'Чат', Color(0xFFF08DB8)),
+    (Icons.person_rounded, 'Профил', Color(0xFFF5A55C)),
+  ];
+  return _box(p,
+      width: 320,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+      child: Row(children: [
+        for (final (icon, label, c) in items)
+          Expanded(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                width: 48,
+                height: 32,
+                decoration: BoxDecoration(color: c.withValues(alpha: .2), borderRadius: BorderRadius.circular(16)),
+                child: Icon(icon, size: 20, color: c),
+              ),
+              const SizedBox(height: 6),
+              Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.fade,
+                  softWrap: false,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c)),
+            ]),
+          ),
+      ]));
+}
+
+Widget _artHub(Palette p) {
+  const tiles = [
+    (Icons.groups_outlined, 'Свещеници', Color(0xFF7AA7FF)),
+    (Icons.shield_outlined, 'Дежурства', Color(0xFFF08DB8)),
+    (Icons.beach_access_outlined, 'Почивки', Color(0xFF4FD1C5)),
+    (Icons.payments_outlined, 'Каса', Color(0xFF5FD08A)),
+    (Icons.inventory_2_outlined, 'Склад', Color(0xFFF5A55C)),
+    (Icons.person_add_alt_1_outlined, 'Покани', Color(0xFF7AA7FF)),
+  ];
+  Widget tile((IconData, String, Color) t) => Container(
+        height: 50,
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: p.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Row(children: [
+          Container(width: 4, color: t.$3),
+          const SizedBox(width: 9),
+          _tint(t.$1, t.$3),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(t.$2,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          ),
+        ]),
+      );
+  return SizedBox(
+    width: 320,
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      for (var k = 0; k < tiles.length; k += 2)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(children: [
+            Expanded(child: tile(tiles[k])),
+            const SizedBox(width: 8),
+            Expanded(child: tile(tiles[k + 1])),
+          ]),
+        ),
+    ]),
+  );
+}
+
+Widget _artProfile(Palette p) {
+  const rows = [
+    (Icons.palette_outlined, 'Изглед', 'размер на буквите', Color(0xFF2BA3A3)),
+    (Icons.notifications_outlined, 'Известия и аларма', '', Color(0xFFE08A3C)),
+    (Icons.help_outline_rounded, 'Помощ', 'обиколката отново', Color(0xFF5B8DEF)),
+    (Icons.shield_outlined, 'Профил и сигурност', '', Color(0xFFD46A9A)),
+  ];
+  return _box(p,
+      width: 320,
+      padding: EdgeInsets.zero,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        for (var k = 0; k < rows.length; k++) ...[
+          if (k > 0) Divider(height: 1, color: p.border),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            child: Row(children: [
+              _tint(rows[k].$1, rows[k].$4),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(rows[k].$2, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                  if (rows[k].$3.isNotEmpty)
+                    Text(rows[k].$3, style: TextStyle(fontSize: 12, color: p.textMuted)),
+                ]),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 18, color: p.textMuted),
+            ]),
+          ),
+        ],
+      ]));
+}
