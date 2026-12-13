@@ -195,9 +195,12 @@ class _VoiceScreenState extends State<VoiceScreen> {
               if (_text.isEmpty && _error.isEmpty)
                 SurfaceCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Кажете подред:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 4),
-                    Text('вид • ден и час • за кого • „адрес“ … • „телефон“ …',
+                    const Text('Кажете вида, деня и часа, и за кого е.',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, height: 1.35)),
+                    const SizedBox(height: 6),
+                    Text(
+                        'Ключовите думи „адрес“ и „телефон“ помагат на Кайрос да разбере по-лесно – '
+                        'кажете ги преди самия адрес и номер.',
                         style: TextStyle(fontSize: 16, color: p.text, height: 1.4)),
                     const SizedBox(height: 10),
                     Text(
