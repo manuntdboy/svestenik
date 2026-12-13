@@ -15,15 +15,29 @@ Future<bool> tourSeen() async {
   }
 }
 
+const _kVoiceSeen = 'voice_intro_v1';
+
+/// Картата „Кажи на Кайрос“ – веднъж, и за тези, които вече са видели обиколката.
+Future<bool> voiceIntroSeen() async {
+  try {
+    return (await SharedPreferences.getInstance()).getBool(_kVoiceSeen) ?? false;
+  } catch (_) {
+    return true;
+  }
+}
+
 Future<void> _markSeen() async {
   try {
-    await (await SharedPreferences.getInstance()).setBool(_kTourSeen, true);
+    final sp = await SharedPreferences.getInstance();
+    await sp.setBool(_kTourSeen, true);
+    await sp.setBool(_kVoiceSeen, true);
   } catch (_) {}
 }
 
 /// Отваря посрещането (от началото или от „Помощ“ → „Повтори обиколката“).
 /// [update] – кратките картички „Нов изглед“ за досегашните потребители.
-Future<void> openTour(BuildContext context, {bool update = false}) {
+/// [voiceOnly] – само картата „Кажи на Кайрос“.
+Future<void> openTour(BuildContext context, {bool update = false, bool voiceOnly = false}) {
   final s = AppScope.read(context);
   final c = s.currentChurchId;
   final role = c == null
@@ -35,7 +49,7 @@ Future<void> openTour(BuildContext context, {bool update = false}) {
               : '';
   return Navigator.of(context).push(MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => TourScreen(role: role, update: update),
+    builder: (_) => TourScreen(role: role, update: update, voiceOnly: voiceOnly),
   ));
 }
 
@@ -50,7 +64,8 @@ class _Card {
 class TourScreen extends StatefulWidget {
   final String role; // 'chair' | 'cashier' | ''
   final bool update;
-  const TourScreen({super.key, required this.role, this.update = false});
+  final bool voiceOnly;
+  const TourScreen({super.key, required this.role, this.update = false, this.voiceOnly = false});
 
   @override
   State<TourScreen> createState() => _TourScreenState();
@@ -60,7 +75,19 @@ class _TourScreenState extends State<TourScreen> {
   final _page = PageController();
   int _i = 0;
 
-  late final List<_Card> _cards = widget.update ? _updateCards : _tourCards;
+  late final List<_Card> _cards = widget.voiceOnly
+      ? const [_voiceCard]
+      : widget.update
+          ? _updateCards
+          : _tourCards;
+
+  static const _voiceCard = _Card(
+      'Ново: Кажи на Кайрос',
+      'Натиснете микрофона до „Нова служба“ и кажете: вид, ден и час, за кого, адрес и телефон. '
+          'Кайрос попълва формата вместо Вас.\n\n'
+          'Функцията е нова и още се учи – може да сбърка цифра или име. Преди „Запази“ '
+          'прегледайте внимателно какво е разбрал. Засега работи на Android и в Chrome.',
+      _artVoice);
 
   static const _updateCards = [
     _Card(
@@ -77,6 +104,7 @@ class _TourScreenState extends State<TourScreen> {
         'Свещеници, дежурства, почивки, каса и склад, покана на колега, адрес и календар в Google. '
             'Преди бяха из „Начало“ и „Календар“.',
         _artHub),
+    _voiceCard,
     _Card(
         'Профил – само Вашето',
         'Изглед и размер на буквите, известия, помощ. Обиколката можете да видите отново от „Помощ“.',
@@ -95,6 +123,7 @@ class _TourScreenState extends State<TourScreen> {
             'натиснете деня, за да видите подробностите.',
         _artCalendar),
     const _Card('Начало', 'С един поглед: кой е дежурен тази седмица и коя е следващата Ви служба.', _artHome),
+    _voiceCard,
     const _Card(
         'Почивки и дежурства',
         'Ще отсъствате или искате да смените дежурство с колега? Подайте заявка от телефона – '
@@ -185,7 +214,14 @@ class _TourScreenState extends State<TourScreen> {
                   onPressed: last
                       ? _close
                       : () => _page.nextPage(duration: const Duration(milliseconds: 280), curve: Curves.easeOut),
-                  child: Text(last ? (widget.update ? 'Разгледайте' : 'Започнете') : 'Напред',
+                  child: Text(
+                      last
+                          ? (widget.voiceOnly
+                              ? 'Разбрах'
+                              : widget.update
+                                  ? 'Разгледайте'
+                                  : 'Започнете')
+                          : 'Напред',
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 ),
               ),
@@ -603,4 +639,52 @@ Widget _artProfile(Palette p) {
           ),
         ],
       ]));
+}
+
+// ---------------------------------------------------------- „Кажи на Кайрос“
+
+Widget _artVoice(Palette p) {
+  const red = Color(0xFFE5484D);
+  const green = Color(0xFF3A9D5D);
+  Widget row(String label, String? value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(children: [
+          Icon(value != null ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+              size: 18, color: value != null ? green : p.textMuted),
+          const SizedBox(width: 8),
+          SizedBox(
+              width: 62,
+              child: Text(label, style: TextStyle(fontSize: 13, color: value != null ? p.text : p.textMuted))),
+          Expanded(
+            child: Text(value ?? '…',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 13.5, fontWeight: FontWeight.w700, color: value != null ? p.text : p.textMuted)),
+          ),
+        ]),
+      );
+  return Column(mainAxisSize: MainAxisSize.min, children: [
+    Container(
+      width: 74,
+      height: 74,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: red,
+        boxShadow: [BoxShadow(color: red.withValues(alpha: .4), blurRadius: 22, spreadRadius: 4)],
+      ),
+      child: const Icon(Icons.mic_rounded, size: 38, color: Colors.white),
+    ),
+    const SizedBox(height: 16),
+    _box(p,
+        width: 280,
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          row('Вид', 'Кръщене'),
+          row('Ден', 'събота, 19 декември'),
+          row('Час', '11:30'),
+          row('За кого', 'Мария, 6 месеца'),
+          row('Телефон', null),
+        ])),
+  ]);
 }

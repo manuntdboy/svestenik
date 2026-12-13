@@ -97,6 +97,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       }
       if (!mounted) return;
       await openTour(context, update: s.visibleEvents.isNotEmpty);
+    } else if (!await voiceIntroSeen() && mounted) {
+      await openTour(context, voiceOnly: true);
     }
   }
 
