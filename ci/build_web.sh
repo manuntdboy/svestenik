@@ -43,6 +43,20 @@ fi
 # Номерът на версията – сайтът го проверява и предлага „Обнови“; а файловете
 # на приложението се теглят с номера, за да не остава старото в кеша.
 echo "$NUM" > build/web/version.txt
+# Екран за зареждане с логото (вместо бял/черен екран) + бележка при бавно стартиране.
+if [ -f "$HERE/web_loader/loader.html" ]; then
+  NUM="$NUM" LOADER="$HERE/web_loader/loader.html" python3 - <<'PY'
+import os
+p = 'build/web/index.html'
+s = open(p, encoding='utf-8').read()
+html = open(os.environ['LOADER'], encoding='utf-8').read()
+html = '<script>window.KAIROS_BUILD = "%s";</script>\n' % os.environ['NUM'] + html
+i = s.index('<body')
+j = s.index('>', i) + 1
+s = s[:j] + '\n' + html + s[j:]
+open(p, 'w', encoding='utf-8').write(s)
+PY
+fi
 sed -i "s#\"main\.dart\.js\"#\"main.dart.js?v=$NUM\"#g" build/web/flutter_bootstrap.js || true
 sed -i "s#flutter_bootstrap\.js\"#flutter_bootstrap.js?v=$NUM\"#g" build/web/index.html || true
 # Страницата „Свали Кайрос“ (QR кодът води тук)

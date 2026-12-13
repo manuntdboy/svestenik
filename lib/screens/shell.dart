@@ -5,8 +5,10 @@ import 'package:alarm/utils/alarm_set.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/app_state.dart';
+import '../data/error_report.dart';
 import '../data/models.dart';
 import '../data/notifier.dart';
 import '../theme.dart';
@@ -76,8 +78,21 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 
   /// Посрещането (веднъж) и покана в храма, дошла с ?kod= в сайта.
+  /// Сайтът (екранът за зареждане) е отбелязал бавно стартиране – пращаме го в „Грешки“.
+  Future<void> _reportSlowStart() async {
+    if (!kIsWeb) return;
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final v = sp.getString('kairos_slow_start');
+      if (v == null || v.isEmpty) return;
+      await sp.remove('kairos_slow_start');
+      ErrorReport.send('Бавно стартиране на сайта: $v', null);
+    } catch (_) {}
+  }
+
   Future<void> _welcome() async {
     if (!mounted) return;
+    unawaited(_reportSlowStart());
     final s = AppScope.read(context);
     final code = await peekPendingJoinCode();
     if (!mounted) return;

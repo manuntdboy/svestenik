@@ -1,0 +1,61 @@
+<style>
+  html, body { background: #12161C; }
+  #kairos-loading { position: fixed; inset: 0; z-index: 2147483647; background: #12161C; color: #E8EDF5;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; transition: opacity .25s; }
+  #kairos-loading img { width: 96px; height: 96px; border-radius: 24px; }
+  #kairos-loading .t { font-size: 17px; color: #9AA6BB; }
+  #kairos-loading button { display: none; margin-top: 6px; font-size: 17px; font-weight: 700; color: #0B1220;
+    background: #8AB4F8; border: 0; border-radius: 24px; padding: 13px 30px; }
+  #kairos-loading .h { display: none; font-size: 14px; color: #9AA6BB; max-width: 280px; text-align: center; line-height: 1.4; }
+</style>
+<div id="kairos-loading">
+  <img src="icons/Icon-192.png" alt="">
+  <div class="t">Зареждане…</div>
+  <button type="button" onclick="location.reload()">Презареди</button>
+  <div class="h">Ако Кайрос не тръгне, натиснете „Презареди“.</div>
+</div>
+<script>
+// Екран за зареждане: стои, докато Кайрос нарисува първия си екран.
+// Ако не тръгне до 8 с – бутон „Презареди“. Ако не тръгне до 15 с (или се затвори
+// преди това) – кратка бележка без лични данни, която Кайрос праща при следващото
+// стартиране в „Грешки“ (през shared_preferences: ключ flutter.kairos_slow_start).
+(function () {
+  var t0 = Date.now(), done = false, noted = false;
+  var box = document.getElementById('kairos-loading');
+  function hide() {
+    if (done) return;
+    done = true;
+    box.style.opacity = '0';
+    setTimeout(function () { box.remove(); }, 300);
+  }
+  window.addEventListener('flutter-first-frame', hide);
+  // Резерва: ако събитието липсва – махаме екрана малко след като Flutter се появи.
+  var mo = new MutationObserver(function () {
+    if (document.querySelector('flutter-view, flt-glass-pane')) { mo.disconnect(); setTimeout(hide, 4000); }
+  });
+  mo.observe(document.body, { childList: true, subtree: true });
+  function device() {
+    var ua = navigator.userAgent, m = ua.match(/OS (\d+[_\d]*) like Mac/);
+    var kind = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : 'компютър';
+    var home = (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) ? ', начален екран' : '';
+    return kind + (m ? ' iOS ' + m[1].replace(/_/g, '.') : '') + home;
+  }
+  function note(how) {
+    if (done || noted) return;
+    noted = true;
+    var s = Math.round((Date.now() - t0) / 1000);
+    try {
+      localStorage.setItem('flutter.kairos_slow_start',
+        JSON.stringify(device() + ' · ' + s + ' с · ' + how + ' · версия ' + (window.KAIROS_BUILD || '?')));
+    } catch (e) {}
+  }
+  setTimeout(function () {
+    if (done) return;
+    box.querySelector('button').style.display = 'block';
+    box.querySelector('.h').style.display = 'block';
+  }, 8000);
+  setTimeout(function () { note('не тръгна до 15 с'); }, 15000);
+  window.addEventListener('pagehide', function () { note('затворено преди старт'); });
+})();
+</script>
