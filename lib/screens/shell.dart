@@ -533,10 +533,18 @@ class _NavItem extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Badge(
-                isLabelVisible: badge > 0,
-                label: Text(badge > 99 ? '99+' : '$badge'),
-                child: Icon(icon, size: 26, color: color),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+                decoration: BoxDecoration(
+                  color: active ? p.primary.withValues(alpha: p.dark ? .22 : .16) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Badge(
+                  isLabelVisible: badge > 0,
+                  label: Text(badge > 99 ? '99+' : '$badge'),
+                  child: Icon(icon, size: 24, color: color),
+                ),
               ),
               const SizedBox(height: 4),
               Text(label,

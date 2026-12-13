@@ -52,7 +52,7 @@ class HomeScreen extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                                fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
                       ),
                     ],
                   ),
@@ -129,7 +129,7 @@ class _NextEventCard extends StatelessWidget {
           }
         },
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
           child: DefaultTextStyle.merge(
             style: const TextStyle(color: Colors.white),
             child: Column(
@@ -140,47 +140,46 @@ class _NextEventCard extends StatelessWidget {
                     Expanded(
                       child: Text('СЛЕДВАЩО СЪБИТИЕ',
                           style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                               color: p.heroMuted,
                               letterSpacing: 0.4)),
                     ),
                     if (until != null) YellowTag(until),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 if (e == null) ...[
                   const Text('Няма предстоящи събития',
                       style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   Text('Натиснете тук, за да добавите събитие.',
                       style: TextStyle(fontSize: 15, color: p.heroMuted)),
-                ] else ...[
+                ] else
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Text(fmtTime(e.startsAt),
                           style: const TextStyle(
-                              fontSize: 60,
-                              height: 1,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -2)),
+                              fontSize: 38, height: 1, fontWeight: FontWeight.w800, letterSpacing: -1)),
                       const SizedBox(width: 16),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: KindChip(e.kind, fontSize: 14),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(e.forWhom.isEmpty ? e.kind.label : '${e.kind.label} · ${e.forWhom}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                          Text(
+                              sameDay(e.startsAt, DateTime.now())
+                                  ? e.placeLabel
+                                  : '${fmtDayLong(e.startsAt)} · ${e.placeLabel}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 14, color: p.heroMuted)),
+                        ]),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  Text(e.forWhom.isEmpty ? e.kind.label : e.forWhom,
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-                  Text(
-                      sameDay(e.startsAt, DateTime.now())
-                          ? e.placeLabel
-                          : '${fmtDayLong(e.startsAt)} · ${e.placeLabel}',
-                      style: TextStyle(fontSize: 15, color: p.heroMuted)),
-                ],
               ],
             ),
           ),

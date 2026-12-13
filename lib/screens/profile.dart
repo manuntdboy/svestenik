@@ -43,13 +43,21 @@ class ProfileScreen extends StatelessWidget {
           onTap: onTap,
         );
 
+    final metroLabel = s.isMetropolitan ? 'Митрополитски изглед' : s.isAdmin ? 'Митрополия' : 'Епархия';
+    final metroRoles = s.myStaff
+        .map((e) => e.role == StaffRole.employee ? (e.title ?? e.role.label) : e.role.label)
+        .toSet()
+        .join(' · ');
     final rows = <Widget>[
-      row(Icons.palette_outlined, 'Изглед', 'Тема, размер на буквите, откъде започва', () => go(const _AppearanceScreen())),
+      if (s.myStaff.isNotEmpty && (s.hasDioceseView || s.isAdmin))
+        row(Icons.account_balance_outlined, metroLabel, metroRoles,
+            () => s.isAdmin ? s.setMetroMode(true) : go(const DioceseScreen())),
+      row(Icons.palette_outlined, 'Изглед', 'Тема и размер на буквите', () => go(const _AppearanceScreen())),
       row(Icons.notifications_outlined, 'Известия и аларма',
-          kIsWeb ? 'Известия на това устройство' : 'Проба, аларма, уиджети', () => go(const _NotifyScreen())),
+          kIsWeb ? 'На това устройство' : 'Проба и уиджети', () => go(const _NotifyScreen())),
       if (s.holdsAnyCash)
         row(Icons.lock_outline_rounded, 'Каса и склад', 'ПИН и напомняне', () => go(const _CashSettingsScreen())),
-      row(Icons.help_outline_rounded, 'Помощ', 'Как работи, обиколка, обратна връзка', () => go(const _HelpHubScreen())),
+      row(Icons.help_outline_rounded, 'Помощ', 'Как работи, обратна връзка', () => go(const _HelpHubScreen())),
       row(Icons.shield_outlined, 'Профил и сигурност', 'Парола, лични данни', () => go(const _SecurityScreen())),
       row(Icons.add_circle_outline_rounded, 'Добави още един храм', '',
           () => go(const ChurchConnectScreen(pushed: true))),
@@ -59,7 +67,7 @@ class ProfileScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
       children: [
         const Text('Профил',
-            style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
         const SizedBox(height: 12),
         Material(
           color: p.surface,
@@ -84,37 +92,6 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
         ),
-        if (s.myStaff.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          SurfaceCard(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('Митрополия', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 4),
-              for (final e in s.myStaff)
-                Text(
-                    [
-                      e.role == StaffRole.employee ? (e.title ?? e.role.label) : e.role.label,
-                      s.dioceseName(e.dioceseId) ?? '',
-                      if (e.vicariateId != null) s.vicariateName(e.vicariateId) ?? '',
-                    ].where((x) => x.isNotEmpty).join(' · '),
-                    style: TextStyle(fontSize: 15, color: p.textMuted)),
-              const SizedBox(height: 10),
-              if (s.hasDioceseView || s.isAdmin)
-                FilledButton.icon(
-                  style: s.isMetropolitan
-                      ? FilledButton.styleFrom(
-                          backgroundColor: Palette.metro.heroBg, foregroundColor: Palette.metro.primary)
-                      : s.isAdmin
-                          ? FilledButton.styleFrom(
-                              backgroundColor: Palette.admin.surfaceAlt, foregroundColor: Palette.admin.primary)
-                          : null,
-                  icon: const Icon(Icons.account_balance_outlined),
-                  label: Text(s.isMetropolitan ? 'Митрополитски изглед' : s.isAdmin ? 'Митрополия' : 'Епархия'),
-                  onPressed: () => s.isAdmin ? s.setMetroMode(true) : go(const DioceseScreen()),
-                ),
-            ]),
-          ),
-        ],
         const SizedBox(height: 12),
         SurfaceCard(
           padding: const EdgeInsets.symmetric(vertical: 4),

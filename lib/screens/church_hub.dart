@@ -53,18 +53,21 @@ class ChurchHubScreen extends StatelessWidget {
     final tiles = <Widget>[
       HubTile(
         icon: Icons.groups_outlined,
+        color: const Color(0xFF5B8DEF),
         title: 'Свещеници',
         subtitle: priests.length == 1 ? '1 в храма' : '${priests.length} в храма',
         onTap: () => open('priests', () => ChurchPriestsScreen(churchId: id)),
       ),
       HubTile(
         icon: Icons.shield_outlined,
+        color: const Color(0xFFD46A9A),
         title: 'Дежурства',
         subtitle: dutyText,
         onTap: () => open('duties', () => const DutyScreen()),
       ),
       HubTile(
         icon: Icons.beach_access_outlined,
+        color: const Color(0xFF2BA3A3),
         title: 'Почивки',
         subtitle: leavesWaiting > 0 ? '$leavesWaiting чака решение' : 'Заявка за почивка',
         warn: leavesWaiting > 0,
@@ -74,6 +77,7 @@ class ChurchHubScreen extends StatelessWidget {
       if (church.stockEnabled) _stockTile(context, s, id, holder, () => open('stock', () => const StockScreen())),
       HubTile(
         icon: Icons.person_add_alt_1_outlined,
+        color: const Color(0xFF6C8CF5),
         title: 'Покани колега',
         subtitle: 'по Viber · код ${church.joinCode}',
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => InviteScreen(churchId: id))),
@@ -102,23 +106,30 @@ class ChurchHubScreen extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
           children: [
-            const Text('Храм', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+            const Text('Храм', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
             const SizedBox(height: 12),
             const ChurchBanner(),
             const SizedBox(height: 12),
             ...rows,
             SurfaceCard(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(church.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                Text(church.place, style: TextStyle(fontSize: 15, color: p.textMuted)),
-                const SizedBox(height: 12),
-                ChurchAddressBlock(church, canEdit: s.isManagerOf(id)),
-              ]),
-            ),
-            const SizedBox(height: 12),
-            SurfaceCard(
               padding: EdgeInsets.zero,
               child: Column(children: [
+                ListTile(
+                  leading: const Icon(Icons.place_outlined),
+                  title: const Text('Адрес, Google Maps и Waze'),
+                  subtitle: Text(church.place, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => Scaffold(
+                                appBar: AppBar(title: Text(church.name)),
+                                body: ListView(padding: const EdgeInsets.all(20), children: [
+                                  ChurchAddressBlock(church, canEdit: s.isManagerOf(id)),
+                                ]),
+                              ))),
+                ),
+                Divider(height: 1, color: p.border),
                 ListTile(
                   leading: const Icon(Icons.qr_code_2_rounded),
                   title: Text('Код за присъединяване: ${church.joinCode}'),
@@ -144,13 +155,15 @@ class ChurchHubScreen extends StatelessWidget {
 
   Widget _cashTile(BuildContext context, AppState s, String id, bool holder, VoidCallback onTap) {
     if (!holder) {
-      return HubTile(icon: Icons.payments_outlined, title: 'Каса', subtitle: 'Предай приход', onTap: onTap);
+      return HubTile(
+          icon: Icons.payments_outlined, color: _green, title: 'Каса', subtitle: 'Предай приход', onTap: onTap);
     }
     final waiting = s.cashToDecide(id).length;
     final (cash, bank) = cashBalance(s.cashEntries(id));
     final negative = cash + bank < 0;
     return HubTile(
       icon: Icons.payments_outlined,
+      color: _green,
       title: 'Каса',
       subtitle: waiting > 0 ? '$waiting чака решение' : 'в брой ${fmtEur(cash)}',
       warn: waiting > 0,
@@ -163,7 +176,11 @@ class ChurchHubScreen extends StatelessWidget {
   Widget _stockTile(BuildContext context, AppState s, String id, bool holder, VoidCallback onTap) {
     if (!holder) {
       return const HubTile(
-          icon: Icons.inventory_2_outlined, title: 'Склад', subtitle: 'Председател и касиер', locked: true);
+          icon: Icons.inventory_2_outlined,
+          color: _orange,
+          title: 'Склад',
+          subtitle: 'Председател и касиер',
+          locked: true);
     }
     final low = s.lowStock(id);
     final bal = s.stockOf(id);
@@ -171,6 +188,7 @@ class ChurchHubScreen extends StatelessWidget {
     final waiting = s.stockToDecide(id).length;
     return HubTile(
       icon: Icons.inventory_2_outlined,
+      color: _orange,
       title: 'Склад',
       subtitle: waiting > 0
           ? '$waiting чака одобрение'
@@ -185,6 +203,9 @@ class ChurchHubScreen extends StatelessWidget {
   }
 }
 
+const _green = Color(0xFF3A9D5D);
+const _orange = Color(0xFFE08A3C);
+
 /// „до 21 дек.“
 String fmtDutyEnd(DateTime d) {
   const m = ['ян.', 'февр.', 'март', 'апр.', 'май', 'юни', 'юли', 'авг.', 'септ.', 'окт.', 'ноем.', 'дек.'];
@@ -194,6 +215,7 @@ String fmtDutyEnd(DateTime d) {
 /// Плочка в „Храм“: иконка горе, заглавие и един ред отдолу.
 class HubTile extends StatelessWidget {
   final IconData icon;
+  final Color? color;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
@@ -203,6 +225,7 @@ class HubTile extends StatelessWidget {
   const HubTile({
     super.key,
     required this.icon,
+    this.color,
     required this.title,
     required this.subtitle,
     this.onTap,
@@ -238,8 +261,10 @@ class HubTile extends StatelessWidget {
                   Container(
                     width: 40,
                     height: 40,
-                    decoration: BoxDecoration(color: p.chipBg, borderRadius: BorderRadius.circular(12)),
-                    child: Icon(icon, size: 22, color: p.chipText),
+                    decoration: BoxDecoration(
+                        color: color == null ? p.chipBg : color!.withValues(alpha: p.dark ? .22 : .15),
+                        borderRadius: BorderRadius.circular(12)),
+                    child: Icon(icon, size: 22, color: color ?? p.chipText),
                   ),
                   const Spacer(),
                   if (locked) Icon(Icons.lock_outline_rounded, size: 18, color: p.textMuted),
