@@ -264,6 +264,7 @@ VoiceParse parseVoice(String text, DateTime now) {
 
   // ---- час
   bool am = false, pm = false;
+  int? spoken; // часът, както е казан (за „в 2“ → 14:00)
   for (var i = 0; i < toks.length; i++) {
     final l = toks[i].low;
     if (l.startsWith('сутрин')) {
@@ -278,10 +279,12 @@ VoiceParse parseVoice(String text, DateTime now) {
     final t = toks[i];
     if (t.used) continue;
     final c = RegExp(r'^(\d{1,2})[:.](\d{2})$').firstMatch(t.low);
-    if (c != null && (t.low.contains(':') || _timePrep.contains(low(i - 1)))) {
+    // 12:45 винаги е час; 12.45 – час, ако след точката не е месец (или е казано „в“)
+    if (c != null && (t.low.contains(':') || int.parse(c[2]!) > 12 || _timePrep.contains(low(i - 1)))) {
       final h = int.parse(c[1]!), m = int.parse(c[2]!);
       if (h <= 23 && m <= 59) {
         r.hour = h;
+        spoken = h;
         r.minute = m;
         use(i);
         if (_timePrep.contains(low(i - 1))) use(i - 1);
@@ -292,9 +295,16 @@ VoiceParse parseVoice(String text, DateTime now) {
     if (t.n == null || t.ord || t.n! > 24) continue;
     final prep = _timePrep.contains(low(i - 1));
     final hours = low(i + 1).startsWith('час') || low(i + 1) == 'ч';
-    if (!prep && !hours) continue;
+    // „2 и 35“, „12 и половина“ – час и без „в“
+    final andMin = low(i + 1) == 'и' &&
+        i + 2 < toks.length &&
+        (toks[i + 2].low.startsWith('половин') ||
+            toks[i + 2].low.startsWith('четвърт') ||
+            (toks[i + 2].n != null && !toks[i + 2].ord && toks[i + 2].n! <= 59));
+    if (!prep && !hours && !andMin) continue;
     if (_monthOf(low(i + 1)) != null) continue;
     r.hour = t.n! == 24 ? 0 : t.n!;
+    spoken = t.n;
     use(i);
     if (prep) use(i - 1);
     var j = i + 1;
@@ -327,8 +337,10 @@ VoiceParse parseVoice(String text, DateTime now) {
         if (low(j + 2).startsWith('минут')) use(j + 2);
       }
     } else if (j < toks.length && toks[j].n != null && !toks[j].used && !toks[j].ord &&
-        toks[j].n! <= 59 && toks[j].n! % 5 == 0 && _monthOf(low(j + 1)) == null) {
-      r.minute = toks[j].n!; // „в 11 30“
+        toks[j].n! <= 59 && _monthOf(low(j + 1)) == null) {
+      r.minute = toks[j].n!; // „в 12 45“
+      use(j);
+      if (low(j + 1).startsWith('минут')) use(j + 1);
       use(j);
     }
   }
@@ -344,7 +356,7 @@ VoiceParse parseVoice(String text, DateTime now) {
   }
   if (r.hour != null) {
     if (pm && r.hour! < 12) r.hour = r.hour! + 12;
-    if (!am && !pm && r.hour! >= 1 && r.hour! <= 6) r.hour = r.hour! + 12;
+    if (!am && !pm && spoken != null && spoken >= 1 && spoken <= 6) r.hour = (r.hour! + 12) % 24;
   }
 
   // ---- място
