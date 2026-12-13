@@ -83,6 +83,15 @@ void main() {
     expect(t('кръщене в 1 без 20'), (12, 40));
   });
 
+  test('кръщене: име и възраст', () {
+    expect(parseVoice('кръщене Мария 6 месеца', now).forWhom, 'Мария, 6 месеца');
+    final r = parseVoice('Кръщене в събота в 11 Иванка на 2 години', now);
+    expect(r.forWhom, 'Иванка, 2 години');
+    expect(r.hour, 11);
+    expect(parseVoice('кръщене Петър една годинка', now).forWhom, 'Петър, една годинка');
+    expect(parseVoice('кръщене на Георги година и половина', now).forWhom, 'Георги, година и половина');
+  });
+
   test('нищо разбрано', () {
     expect(parseVoice('добър ден', now).isEmpty, true);
   });

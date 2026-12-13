@@ -395,6 +395,29 @@ VoiceParse parseVoice(String text, DateTime now) {
     break;
   }
 
+  // ---- възраст (при кръщене): „Мария 6 месеца“, „Иванка на 2 годинки“
+  var age = '';
+  bool isUnit(String l) =>
+      l.startsWith('месе') || l.startsWith('годин') || l.startsWith('годиш') || l.startsWith('седмиц');
+  for (var i = 0; i < toks.length && age.isEmpty; i++) {
+    final t = toks[i];
+    if (t.used || !isUnit(t.low)) continue;
+    final prev = i > 0 ? toks[i - 1] : null;
+    final hasNum = prev != null && !prev.used && (prev.n != null || prev.low == 'половин');
+    if (!hasNum && !t.low.startsWith('годин')) continue;
+    age = hasNum ? '${prev.orig} ${t.orig}' : t.orig;
+    use(i);
+    if (hasNum) {
+      use(i - 1);
+      if (const {'на', 'от'}.contains(low(i - 2))) use(i - 2);
+    }
+    if (low(i + 1) == 'и' && low(i + 2).startsWith('половин')) {
+      age += ' и ${toks[i + 2].orig}';
+      use(i + 1);
+      use(i + 2);
+    }
+  }
+
   // ---- за кого
   String takeNames(int j, List<String> into) {
     for (; j < toks.length && into.length < 4; j++) {
@@ -444,5 +467,6 @@ VoiceParse parseVoice(String text, DateTime now) {
       r.forWhom = takeNames(i, []);
     }
   }
+  if (age.isNotEmpty) r.forWhom = r.forWhom.isEmpty ? age : '${r.forWhom}, $age';
   return r;
 }
