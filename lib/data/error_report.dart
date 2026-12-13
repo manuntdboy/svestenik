@@ -31,6 +31,8 @@ class ErrorReport {
     // Грешки при липса на интернет не са грешки на приложението.
     final low = message.toLowerCase();
     if (low.contains('socketexception') || low.contains('failed host lookup') || low.contains('connection')) return;
+    // Браузърът (Safari) не дава копирания текст – ограничение на браузъра, не грешка.
+    if (low.contains('paste_fail') || low.contains('clipboard.getdata')) return;
     final key = message.length > 200 ? message.substring(0, 200) : message;
     if (_count >= 10 || !_sent.add(key)) return;
     _count++;
