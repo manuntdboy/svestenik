@@ -89,7 +89,16 @@ const _kinds = [
 ];
 
 const _phoneWords = {'телефон', 'телефона', 'тел', 'номер', 'номера', 'gsm', 'мобилен'};
-const _stop = {'телефон', 'телефона', 'тел', 'номер', 'номера', 'адрес', 'адреса', 'семейство', 'семейството', 'за', 'в', 'във', 'от', 'и'};
+const _streetWords = {'улица', 'ул', 'булевард', 'бул', 'квартал', 'кв', 'село', 'град', 'гр', 'жк', 'ж.к', 'площад', 'пл'};
+const _addrStop = {'телефон', 'телефона', 'тел', 'номер', 'номера', 'семейство', 'семейството', 'за', 'в', 'във', 'от', 'на'};
+const _placeWords = {
+  'зала', 'залата', 'ресторант', 'ресторанта', 'хотел', 'хотела', 'параклис', 'параклиса',
+  'манастир', 'манастира', 'болница', 'болницата', 'читалище', 'читалището', 'кметство', 'кметството',
+};
+const _placeAdj = {
+  'ритуална', 'ритуалната', 'траурна', 'траурната', 'нови', 'новите', 'стари', 'старите',
+  'централни', 'централните', 'голямата', 'малката', 'градските', 'селските',
+};
 const _timePrep = {'в', 'във', 'от', 'към', 'около'};
 const _whomLead = {
   'детето', 'бебето', 'починалия', 'починалата', 'покойния', 'покойната', 'младоженците',
@@ -362,8 +371,10 @@ VoiceParse parseVoice(String text, DateTime now) {
   // ---- място
   for (var i = 0; i < toks.length; i++) {
     final l = toks[i].low;
-    if (l == 'вкъщи' || l.startsWith('гробищ') || ((l == 'дома' || l == 'дом') && const {'в', 'у', 'на'}.contains(low(i - 1)))) {
+    if (l == 'вкъщи' || ((l == 'дома' || l == 'дом' || l == 'къщи') && const {'в', 'у', 'на'}.contains(low(i - 1)))) {
       r.outside = true;
+      use(i);
+      if (const {'в', 'у', 'на'}.contains(low(i - 1))) use(i - 1);
     } else if ((l == 'храма' || l == 'църквата') && r.outside == null) {
       r.outside = false;
       use(i);
@@ -371,29 +382,59 @@ VoiceParse parseVoice(String text, DateTime now) {
     }
   }
 
-  // ---- адрес
+  // ---- адрес: „адрес …“, „улица …“, „село …“
   for (var i = 0; i < toks.length; i++) {
     final l = toks[i].low;
     final isAddr = l.startsWith('адрес');
-    final isStreet = const {'улица', 'ул', 'булевард', 'бул', 'квартал', 'кв', 'село', 'град', 'жк', 'ж.к'}.contains(l);
-    if (!isAddr && !isStreet) continue;
+    if (!isAddr && !_streetWords.contains(l)) continue;
     final parts = <String>[];
     var j = isAddr ? i + 1 : i;
     if (isAddr && low(j) == 'е') j++;
-    for (; j < toks.length && parts.length < 8; j++) {
+    for (; j < toks.length && parts.length < 10; j++) {
       final t = toks[j];
-      if (t.used || (parts.isNotEmpty && _stop.contains(t.low) && t.low != 'и')) break;
+      if (t.used) break;
+      // „номер 12“ / „№ 12“ в адреса не е телефон
+      final houseNo = (t.low == 'номер' || t.low == '№') && j + 1 < toks.length && toks[j + 1].n != null;
+      if (parts.isNotEmpty && !houseNo && _addrStop.contains(t.low)) break;
       parts.add(t.orig);
       t.used = true;
     }
     if (parts.isNotEmpty) {
       use(i);
-      if (const {'на', 'в'}.contains(low(i - 1))) use(i - 1);
+      if (const {'на', 'в', 'във'}.contains(low(i - 1))) use(i - 1);
       r.address = parts.join(' ');
       r.outside = true;
     }
     break;
   }
+
+  // ---- място без улица: „на Нови гробища“, „в ритуалната зала“, „в зала Европа“
+  for (var i = 0; i < toks.length; i++) {
+    final t = toks[i];
+    if (t.used) continue;
+    final cemetery = t.low.startsWith('гробищ');
+    if (!cemetery && !_placeWords.contains(t.low)) continue;
+    r.outside = true;
+    if (r.address.isNotEmpty) break;
+    var start = i;
+    if (i > 0 && !toks[i - 1].used && _placeAdj.contains(toks[i - 1].low)) start = i - 1;
+    final parts = <String>[for (var k = start; k <= i; k++) toks[k].orig];
+    var j = i + 1;
+    // име на залата / ресторанта: „зала Европа“, „хотел Верея 2“
+    while (!cemetery && j < toks.length && parts.length < 6 && !toks[j].used &&
+        (_isUpper(toks[j].orig) || (toks[j].n != null && !toks[j].ord)) &&
+        _monthOf(toks[j].low) == null) {
+      parts.add(toks[j].orig);
+      j++;
+    }
+    for (var k = start; k < j; k++) {
+      use(k);
+    }
+    if (const {'на', 'в', 'във', 'до'}.contains(low(start - 1))) use(start - 1);
+    r.address = parts.join(' ');
+    break;
+  }
+  if (r.address.isNotEmpty) r.address = r.address[0].toUpperCase() + r.address.substring(1);
 
   // ---- възраст (при кръщене): „Мария 6 месеца“, „Иванка на 2 годинки“
   var age = '';

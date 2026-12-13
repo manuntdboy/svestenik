@@ -194,10 +194,20 @@ class _VoiceScreenState extends State<VoiceScreen> {
               const SizedBox(height: 16),
               if (_text.isEmpty && _error.isEmpty)
                 SurfaceCard(
-                  child: Text(
-                    'Например:\n„Кръщене в събота в 11 часа, семейство Петрови, телефон 0888 123 456“',
-                    style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.4),
-                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Кажете подред:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 4),
+                    Text('вид • ден и час • за кого • „адрес“ … • „телефон“ …',
+                        style: TextStyle(fontSize: 16, color: p.text, height: 1.4)),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Например:\n'
+                      '„Кръщене в събота в 11, Мария 6 месеца, телефон 0888 123 456“\n\n'
+                      '„Водосвет утре в 10, семейство Петрови, адрес улица Васил Левски 200, телефон 0888 123 456“\n\n'
+                      '„Опело в понеделник в 13 часа на Нови гробища“',
+                      style: TextStyle(fontSize: 15.5, color: p.textMuted, height: 1.4),
+                    ),
+                  ]),
                 ),
               if (_text.isNotEmpty)
                 SurfaceCard(

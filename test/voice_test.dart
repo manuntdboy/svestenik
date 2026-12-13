@@ -92,6 +92,39 @@ void main() {
     expect(parseVoice('кръщене на Георги година и половина', now).forWhom, 'Георги, година и половина');
   });
 
+  test('адреси и места', () {
+    var r = parseVoice('Опело на Нови гробища в 13 часа', now);
+    expect(r.kind, EventKind.pogrebenie);
+    expect(r.hour, 13);
+    expect(r.address, 'Нови гробища');
+    expect(r.outside, true);
+    expect(r.forWhom, '');
+
+    r = parseVoice('Водосвет на улица Васил Левски 200', now);
+    expect(r.address, 'Улица Васил Левски 200');
+    expect(r.forWhom, '');
+
+    r = parseVoice('Панихида в ритуалната зала утре в 10', now);
+    expect(r.address, 'Ритуалната зала');
+    expect(r.day, DateTime(2026, 12, 14));
+    expect(r.hour, 10);
+
+    r = parseVoice('Водосвет вкъщи адрес улица Раковски номер 12 семейство Петрови', now);
+    expect(r.outside, true);
+    expect(r.address, 'Улица Раковски номер 12');
+    expect(r.forWhom, 'семейство Петрови');
+    expect(r.phone, '');
+
+    r = parseVoice('Водосвет в събота в 10 Мария адрес улица Васил Левски 200 телефон 0888 123 456', now);
+    expect(r.forWhom, 'Мария');
+    expect(r.address, 'Улица Васил Левски 200');
+    expect(r.phone, '0888123456');
+    expect(r.hour, 10);
+
+    r = parseVoice('опело в 11 на гробищата', now);
+    expect(r.address, 'Гробищата');
+  });
+
   test('нищо разбрано', () {
     expect(parseVoice('добър ден', now).isEmpty, true);
   });
