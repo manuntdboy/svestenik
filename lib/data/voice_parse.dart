@@ -501,8 +501,8 @@ VoiceParse parseVoice(String text, DateTime now) {
     }
   }
   if (r.forWhom.isEmpty) {
-    // Имена, казани без „за“/„на“ (първата дума не се брои – тя е с главна винаги).
-    for (var i = 1; i < toks.length && r.forWhom.isEmpty; i++) {
+    // Имена, казани без „за“/„на“ – „Мария 6 месеца“.
+    for (var i = 0; i < toks.length && r.forWhom.isEmpty; i++) {
       if (toks[i].used || !_isUpper(toks[i].orig)) continue;
       if (_monthOf(toks[i].low) != null) continue;
       r.forWhom = takeNames(i, []);

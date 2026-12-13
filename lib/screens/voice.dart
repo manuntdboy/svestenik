@@ -140,11 +140,13 @@ class _VoiceScreenState extends State<VoiceScreen> {
     final w = r.recognizedWords.trim();
     // Закъснял краен резултат от вече запазено парче – да не се повтаря.
     if (w.isNotEmpty && w == _lastCommitted && _now.isEmpty) return;
+    // Празен междинен резултат (при пауза) не трие казаното.
+    if (w.isEmpty && !r.finalResult) return;
     setState(() {
       // Някои телефони след пауза започват ново парче в същото слушане и
       // забравят старото – тогава старото се запазва, преди да се смени.
       if (_now.isNotEmpty && w.isNotEmpty && _isNewPiece(_now, w)) _commit();
-      _now = w;
+      if (w.isNotEmpty) _now = w;
       if (w.isNotEmpty) {
         _lastSpeech = DateTime.now();
         _fails = 0;

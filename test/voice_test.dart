@@ -90,6 +90,8 @@ void main() {
     expect(r.hour, 11);
     expect(parseVoice('кръщене Петър една годинка', now).forWhom, 'Петър, една годинка');
     expect(parseVoice('кръщене на Георги година и половина', now).forWhom, 'Георги, година и половина');
+    expect(parseVoice('кръщене в събота в 12:30 Мария на шест месеца', now).forWhom, 'Мария, шест месеца');
+    expect(parseVoice('Мария на шест месеца', now).forWhom, 'Мария, шест месеца');
   });
 
   test('адреси и места', () {
