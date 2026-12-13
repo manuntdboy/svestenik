@@ -67,7 +67,7 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             const ChurchBanner(),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             // Нова версия – „Обнови“ с едно натискане (или напомняне от създателя).
             UpdateBanner(required: buildNumber > 0 && buildNumber < s.minBuild),
             // Чака мен: моля, потвърдете · отказани събития · заявки – най-отгоре.
@@ -75,16 +75,16 @@ class HomeScreen extends StatelessWidget {
             if (s.isManagerOf(s.currentChurchId!))
               for (final (u, _) in s.pendingRequests(s.currentChurchId!))
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: _PendingCard(churchId: s.currentChurchId!, user: u),
                 ),
             // Дежурен тази седмица – видимо за всички в храма.
             const DutyNowCard(compact: true),
             const SplitHere(),
             _NextEventCard(event: next),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               icon: const Icon(Icons.add_rounded),
               label: const Text('Нова служба', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               onPressed: () => Navigator.push(
@@ -111,7 +111,7 @@ class _NextEventCard extends StatelessWidget {
     return Material(
       color: p.heroBg,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: p.heroBorder),
       ),
       clipBehavior: Clip.antiAlias,
@@ -131,7 +131,7 @@ class _NextEventCard extends StatelessWidget {
         child: EdgeAccent(
           color: const Color(0xFF7AA7FF),
           child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+          padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
           child: DefaultTextStyle.merge(
             style: const TextStyle(color: Colors.white),
             child: Column(
@@ -163,7 +163,7 @@ class _NextEventCard extends StatelessWidget {
                     children: [
                       Text(fmtTime(e.startsAt),
                           style: const TextStyle(
-                              fontSize: 38, height: 1, fontWeight: FontWeight.w800, letterSpacing: -1)),
+                              fontSize: 32, height: 1, fontWeight: FontWeight.w800, letterSpacing: -1)),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

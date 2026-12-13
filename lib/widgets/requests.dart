@@ -581,40 +581,40 @@ List<Widget> requestCards(AppState s) {
   final stockOn = ch?.stockEnabled ?? true;
   return [
     for (final a in s.announcementsToAck(church))
-      Padding(padding: const EdgeInsets.only(bottom: 12), child: AnnouncementCard(key: ValueKey('an${a.id}'), item: a)),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: AnnouncementCard(key: ValueKey('an${a.id}'), item: a)),
     for (final l in s.leavesToAck(church))
-      Padding(padding: const EdgeInsets.only(bottom: 12), child: LeaveDecisionCard(key: ValueKey('la${l.id}'), leave: l)),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: LeaveDecisionCard(key: ValueKey('la${l.id}'), leave: l)),
     if (cashOn)
     for (final e in s.cashReturnsToAck(church))
-      Padding(padding: const EdgeInsets.only(bottom: 12), child: CashReturnedCard(key: ValueKey('cr${e.id}'), entry: e)),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: CashReturnedCard(key: ValueKey('cr${e.id}'), entry: e)),
     for (final c in s.chairOffers.where((c) => c.id == church))
-      Padding(padding: const EdgeInsets.only(bottom: 12), child: ChairOfferCard(key: ValueKey('ch${c.id}'), church: c)),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: ChairOfferCard(key: ValueKey('ch${c.id}'), church: c)),
     for (final e in s.archieraticToConfirm.where((e) => e.churchId == church))
-      Padding(padding: const EdgeInsets.only(bottom: 12), child: ArchieraticCard(key: ValueKey('ar${e.id}'), event: e)),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: ArchieraticCard(key: ValueKey('ar${e.id}'), event: e)),
     for (final e in s.awaitingMyConfirmation.where((e) => e.churchId == church))
-      Padding(padding: const EdgeInsets.only(bottom: 12), child: AwaitingCard(key: ValueKey('aw${e.id}'), event: e)),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: AwaitingCard(key: ValueKey('aw${e.id}'), event: e)),
     for (final e in s.declinedForReview(church))
       Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: 8),
           child: DeclinedReviewCard(key: ValueKey('dr${e.id}'), event: e)),
     if (stockOn && s.lowStock(church).isNotEmpty)
-      Padding(padding: const EdgeInsets.only(bottom: 12), child: LowStockCard(items: s.lowStock(church))),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: LowStockCard(items: s.lowStock(church))),
     if (stockOn)
     for (final mv in s.stockToDecide(church))
-      Padding(padding: const EdgeInsets.only(bottom: 12), child: StockReviewCard(key: ValueKey('st${mv.id}'), move: mv)),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: StockReviewCard(key: ValueKey('st${mv.id}'), move: mv)),
     if (cashOn)
     for (final per in s.closesToApprove(church))
       Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: 8),
           child: CloseMonthCard(key: ValueKey('cm${per.month}'), period: per)),
     if (cashOn)
     for (final c in s.cashToDecide(church))
-      Padding(padding: const EdgeInsets.only(bottom: 12), child: CashReviewCard(key: ValueKey('cs${c.id}'), entry: c)),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: CashReviewCard(key: ValueKey('cs${c.id}'), entry: c)),
     for (final w in [...s.swapsForMe(church), ...s.swapsForChair(church)])
-      Padding(padding: const EdgeInsets.only(bottom: 12), child: DutySwapCard(key: ValueKey('ds${w.id}'), swap: w)),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: DutySwapCard(key: ValueKey('ds${w.id}'), swap: w)),
     for (final l in s.pendingLeaves(church))
       Padding(
-          padding: const EdgeInsets.only(bottom: 12), child: LeaveReviewCard(key: ValueKey('lv${l.id}'), leave: l)),
+          padding: const EdgeInsets.only(bottom: 8), child: LeaveReviewCard(key: ValueKey('lv${l.id}'), leave: l)),
   ];
 }
 

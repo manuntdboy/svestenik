@@ -894,7 +894,7 @@ class _EventRow extends StatelessWidget {
     return Material(
       color: dark ? p.heroBg : p.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: dark ? p.heroBorder : p.border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -904,7 +904,7 @@ class _EventRow extends StatelessWidget {
         child: EdgeAccent(
           color: past || e.isCancelled ? priestColor.withValues(alpha: .35) : priestColor,
           child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: dark ? 14 : 12),
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: dark ? 12 : 9),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

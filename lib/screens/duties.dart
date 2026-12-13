@@ -56,11 +56,11 @@ class DutyNowCard extends StatelessWidget {
     final user = s.membersOf(church).where((m) => m.$1.id == d.userId).firstOrNull?.$1;
     final mine = d.userId == s.currentUser?.id;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: color.withValues(alpha: p.dark ? .22 : .13),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: color, width: 2),
         ),
         clipBehavior: Clip.antiAlias,
@@ -69,7 +69,7 @@ class DutyNowCard extends StatelessWidget {
               ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DutyScreen()))
               : null,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+            padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
             child: Row(children: [
               PriestBadge(name: s.priestName(d.userId), color: color, size: 42, userId: d.userId),
               const SizedBox(width: 12),

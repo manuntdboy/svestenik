@@ -171,18 +171,18 @@ class ChurchBanner extends StatelessWidget {
     return Material(
       color: role.color.withValues(alpha: p.dark ? .20 : .12),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: role.color, width: 2),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: many ? () => pickChurch(context) : null,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+          padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
           child: Row(children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(color: role.color, borderRadius: BorderRadius.circular(12)),
               child: Icon(Icons.church_rounded, color: role.onColor),
             ),

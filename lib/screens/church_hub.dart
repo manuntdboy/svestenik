@@ -84,15 +84,17 @@ class ChurchHubScreen extends StatelessWidget {
       ),
     ];
 
+    // Височината расте с размера на буквите, за да не се реже текстът.
+    final ts = MediaQuery.textScalerOf(context).scale(16) / 16;
     final rows = <Widget>[];
     for (var i = 0; i < tiles.length; i += 2) {
       rows.add(Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.only(bottom: 8),
         child: SizedBox(
-          height: 118,
+          height: 54 + 40 * ts,
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(child: tiles[i]),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             Expanded(child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox.shrink()),
           ]),
         ),
@@ -109,7 +111,7 @@ class ChurchHubScreen extends StatelessWidget {
             const Text('Храм', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
             const SizedBox(height: 12),
             const ChurchBanner(),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             ...rows,
             SurfaceCard(
               padding: EdgeInsets.zero,
@@ -245,7 +247,7 @@ class HubTile extends StatelessWidget {
       child: Material(
         color: p.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: edge, width: danger || warn ? 3 : 1),
         ),
         clipBehavior: Clip.antiAlias,
@@ -254,19 +256,19 @@ class HubTile extends StatelessWidget {
           child: EdgeAccent(
             color: danger || warn ? Colors.transparent : (color ?? p.border),
             child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+            padding: const EdgeInsets.fromLTRB(13, 10, 10, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Row(children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 32,
+                    height: 32,
                     decoration: BoxDecoration(
                         color: color == null ? p.chipBg : color!.withValues(alpha: p.dark ? .22 : .15),
-                        borderRadius: BorderRadius.circular(12)),
-                    child: Icon(icon, size: 22, color: color ?? p.chipText),
+                        borderRadius: BorderRadius.circular(9)),
+                    child: Icon(icon, size: 18, color: color ?? p.chipText),
                   ),
                   const Spacer(),
                   if (locked) Icon(Icons.lock_outline_rounded, size: 18, color: p.textMuted),

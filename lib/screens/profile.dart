@@ -78,7 +78,7 @@ class ProfileScreen extends StatelessWidget {
         const SizedBox(height: 12),
         Material(
           color: p.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: p.border)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: p.border)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => go(const MyProfileScreen()),

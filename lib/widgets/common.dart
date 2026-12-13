@@ -175,7 +175,7 @@ class SurfaceCard extends StatelessWidget {
   final EdgeInsets padding;
   final double radius;
   const SurfaceCard(
-      {super.key, required this.child, this.padding = const EdgeInsets.all(16), this.radius = 24});
+      {super.key, required this.child, this.padding = const EdgeInsets.all(14), this.radius = 18});
 
   @override
   Widget build(BuildContext context) {
