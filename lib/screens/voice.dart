@@ -92,6 +92,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
       _st = _St.listening;
       _done = '';
       _now = '';
+      _lastCommitted = '';
       _error = '';
       _parsed = null;
       _fails = 0;
@@ -126,10 +127,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
   void _again() {
     if (!_want || _restarting || !mounted) return;
     _restarting = true;
-    if (_now.trim().isNotEmpty) {
-      _done = _text;
-      _now = '';
-    }
+    _commit();
     Future.delayed(const Duration(milliseconds: 250), () async {
       _restarting = false;
       if (!_want || !mounted || _stt.isListening) return;
@@ -139,19 +137,39 @@ class _VoiceScreenState extends State<VoiceScreen> {
 
   void _onResult(SpeechRecognitionResult r) {
     if (!mounted) return;
-    final w = r.recognizedWords;
+    final w = r.recognizedWords.trim();
+    // Закъснял краен резултат от вече запазено парче – да не се повтаря.
+    if (w.isNotEmpty && w == _lastCommitted && _now.isEmpty) return;
     setState(() {
+      // Някои телефони след пауза започват ново парче в същото слушане и
+      // забравят старото – тогава старото се запазва, преди да се смени.
+      if (_now.isNotEmpty && w.isNotEmpty && _isNewPiece(_now, w)) _commit();
       _now = w;
-      if (w.trim().isNotEmpty) {
+      if (w.isNotEmpty) {
         _lastSpeech = DateTime.now();
         _fails = 0;
       }
-      if (r.finalResult) {
-        _done = _text;
-        _now = '';
-      }
+      if (r.finalResult) _commit();
     });
   }
+
+  String _lastCommitted = '';
+
+  void _commit() {
+    if (_now.trim().isEmpty) return;
+    _lastCommitted = _now.trim();
+    _done = _text;
+    _now = '';
+  }
+
+  static String _first(String x) {
+    final parts = x.toLowerCase().split(RegExp(r'\s+'));
+    return parts.isEmpty ? '' : parts.first;
+  }
+
+  /// Новото не е продължение на досегашното парче.
+  static bool _isNewPiece(String old, String w) =>
+      _first(old) != _first(w) || w.length < old.length ~/ 2;
 
   void _onStatus(String s) {
     if (!mounted) return;
