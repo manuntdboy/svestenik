@@ -126,23 +126,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
             // В кой храм съм и с каква роля (смяна при повече храмове).
             const ChurchBanner(),
             const SizedBox(height: 10),
-            // Търсене и почивки – малки, горе вдясно.
+            // Търсене – малко, горе вдясно (дежурствата и почивките са в „Храм“).
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 _RoundButton(Icons.search_rounded, 'Търсене',
                     () => Navigator.push(
                         context, MaterialPageRoute(builder: (_) => const SearchScreen())),
-                    size: 40),
-                const SizedBox(width: 8),
-                _RoundButton(Icons.event_repeat_rounded, 'График на дежурствата',
-                    () => Navigator.push(
-                        context, MaterialPageRoute(builder: (_) => const DutyScreen())),
-                    size: 40),
-                const SizedBox(width: 8),
-                _RoundButton(Icons.beach_access_outlined, 'Почивки',
-                    () => Navigator.push(
-                        context, MaterialPageRoute(builder: (_) => const LeavesScreen())),
                     size: 40),
               ],
             ),
@@ -233,14 +223,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       const SizedBox(width: 12),
                       _RoundButton(Icons.search_rounded, 'Търсене',
                           () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
-                          size: 40),
-                      const SizedBox(width: 8),
-                      _RoundButton(Icons.event_repeat_rounded, 'График на дежурствата',
-                          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DutyScreen())),
-                          size: 40),
-                      const SizedBox(width: 8),
-                      _RoundButton(Icons.beach_access_outlined, 'Почивки',
-                          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeavesScreen())),
                           size: 40),
                     ]),
                     const SizedBox(height: 12),

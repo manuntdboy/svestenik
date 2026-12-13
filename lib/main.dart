@@ -38,6 +38,8 @@ Future<void> main() async {
     await HomeWidgets.init();
   }
   WebUpdate.start();
+  // Покана в храма: сайтът е отворен с ?kod=… – пазим кода до регистрацията.
+  if (kIsWeb) await rememberJoinCodeFromUrl(Uri.base.queryParameters['kod']);
   if (!supabaseConfigured) {
     runApp(const _NotConfiguredApp());
     return;

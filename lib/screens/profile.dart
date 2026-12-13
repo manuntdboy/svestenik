@@ -7,21 +7,17 @@ import '../data/home_widgets.dart';
 import '../data/notifier.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme.dart';
-import '../widgets/church_address.dart';
 import 'diocese.dart';
 import '../widgets/cash_lock.dart';
 import '../widgets/common.dart';
-import 'church_code.dart';
 import 'church_connect.dart';
-import 'church_priests.dart';
 import 'change_password.dart';
 import 'creator.dart';
 import 'feedback.dart';
-import 'calendar_feed.dart';
 import 'help.dart';
-import 'invite.dart';
 import 'privacy.dart';
 import 'my_profile.dart';
+import 'tour.dart';
 import '../widgets/whats_new.dart' show buildNumber, isTestBuild;
 
 /// Viber на създателя за обратна връзка (само в тестовата версия).
@@ -35,12 +31,29 @@ class ProfileScreen extends StatelessWidget {
     final p = Palette.of(context);
     final s = AppScope.of(context);
     final u = s.currentUser!;
-    final church = s.currentChurch!;
 
-    Widget heading(String t) => Padding(
-          padding: const EdgeInsets.only(top: 20, bottom: 8),
-          child: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+    void go(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+
+    Widget row(IconData icon, String title, String subtitle, VoidCallback onTap) => ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          leading: Icon(icon, color: p.primary),
+          title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          subtitle: subtitle.isEmpty ? null : Text(subtitle, style: TextStyle(fontSize: 14, color: p.textMuted)),
+          trailing: Icon(Icons.chevron_right_rounded, color: p.textMuted),
+          onTap: onTap,
         );
+
+    final rows = <Widget>[
+      row(Icons.palette_outlined, 'Изглед', 'Тема, размер на буквите, откъде започва', () => go(const _AppearanceScreen())),
+      row(Icons.notifications_outlined, 'Известия и аларма',
+          kIsWeb ? 'Известия на това устройство' : 'Проба, аларма, уиджети', () => go(const _NotifyScreen())),
+      if (s.holdsAnyCash)
+        row(Icons.lock_outline_rounded, 'Каса и склад', 'ПИН и напомняне', () => go(const _CashSettingsScreen())),
+      row(Icons.help_outline_rounded, 'Помощ', 'Как работи, обиколка, обратна връзка', () => go(const _HelpHubScreen())),
+      row(Icons.shield_outlined, 'Профил и сигурност', 'Парола, лични данни', () => go(const _SecurityScreen())),
+      row(Icons.add_circle_outline_rounded, 'Добави още един храм', '',
+          () => go(const ChurchConnectScreen(pushed: true))),
+    ];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
@@ -48,29 +61,35 @@ class ProfileScreen extends StatelessWidget {
         const Text('Профил',
             style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
         const SizedBox(height: 12),
-        SurfaceCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(u.fullName, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-              Text('@${u.username}', style: TextStyle(fontSize: 16, color: p.textMuted)),
-              if (u.email.isNotEmpty)
-                Text(u.email, style: TextStyle(fontSize: 16, color: p.textMuted)),
-              const SizedBox(height: 10),
-              OutlinedButton(
-                onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const MyProfileScreen())),
-                child: const Text('Моят профил'),
-              ),
-            ],
+        Material(
+          color: p.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: p.border)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => go(const MyProfileScreen()),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(u.fullName, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                    Text('@${u.username}', style: TextStyle(fontSize: 15, color: p.textMuted)),
+                    if (u.email.isNotEmpty) Text(u.email, style: TextStyle(fontSize: 15, color: p.textMuted)),
+                    const SizedBox(height: 4),
+                    Text('Моят профил', style: TextStyle(fontSize: 15, color: p.primary, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+                Icon(Icons.chevron_right_rounded, color: p.textMuted),
+              ]),
+            ),
           ),
         ),
         if (s.myStaff.isNotEmpty) ...[
-          heading('Митрополия'),
+          const SizedBox(height: 12),
           SurfaceCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('Митрополия', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
               for (final e in s.myStaff)
                 Text(
                     [
@@ -81,179 +100,161 @@ class ProfileScreen extends StatelessWidget {
                     style: TextStyle(fontSize: 15, color: p.textMuted)),
               const SizedBox(height: 10),
               if (s.hasDioceseView || s.isAdmin)
-              FilledButton.icon(
-                style: s.isMetropolitan
-                    ? FilledButton.styleFrom(
-                        backgroundColor: Palette.metro.heroBg, foregroundColor: Palette.metro.primary)
-                    : s.isAdmin
-                        ? FilledButton.styleFrom(
-                            backgroundColor: Palette.admin.surfaceAlt, foregroundColor: Palette.admin.primary)
-                        : null,
-                icon: const Icon(Icons.account_balance_outlined),
-                label: Text(s.isMetropolitan ? 'Митрополитски изглед' : s.isAdmin ? 'Митрополия' : 'Епархия'),
-                onPressed: () => s.isAdmin
-                    ? s.setMetroMode(true)
-                    : Navigator.push(context, MaterialPageRoute(builder: (_) => const DioceseScreen())),
-              ),
+                FilledButton.icon(
+                  style: s.isMetropolitan
+                      ? FilledButton.styleFrom(
+                          backgroundColor: Palette.metro.heroBg, foregroundColor: Palette.metro.primary)
+                      : s.isAdmin
+                          ? FilledButton.styleFrom(
+                              backgroundColor: Palette.admin.surfaceAlt, foregroundColor: Palette.admin.primary)
+                          : null,
+                  icon: const Icon(Icons.account_balance_outlined),
+                  label: Text(s.isMetropolitan ? 'Митрополитски изглед' : s.isAdmin ? 'Митрополия' : 'Епархия'),
+                  onPressed: () => s.isAdmin ? s.setMetroMode(true) : go(const DioceseScreen()),
+                ),
             ]),
           ),
         ],
-        heading('Храм'),
+        const SizedBox(height: 12),
         SurfaceCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(church.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-              Text(church.place, style: TextStyle(fontSize: 15, color: p.textMuted)),
-              Text(s.isManagerOf(church.id) ? 'Вие сте председател' : 'Свещеник',
-                  style: TextStyle(fontSize: 15, color: p.textMuted)),
-              const SizedBox(height: 12),
-              ChurchAddressBlock(church, canEdit: s.isManagerOf(church.id)),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => ChurchCodeScreen(churchId: church.id))),
-                child: Text('Код за присъединяване: ${church.joinCode}'),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton(
-                onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => ChurchPriestsScreen(churchId: church.id))),
-                child: Text('Свещеници в храма (${s.priestsOf(church.id).length})'),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const ChurchConnectScreen(pushed: true))),
-                child: const Text('Добави още един храм'),
-              ),
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(children: [
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) Divider(height: 1, indent: 56, color: p.border),
+              rows[i],
             ],
+          ]),
+        ),
+        const SizedBox(height: 24),
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: () => s.logout(),
+          child: const Text('Изход'),
+        ),
+        const SizedBox(height: 14),
+        // За профила на създателя (решава сървърът) дълго натискане тук отваря „Кайрос в числа“.
+        GestureDetector(
+          onLongPress: s.isCreator ? () => go(const CreatorScreen()) : null,
+          onSecondaryTap: s.isCreator ? () => go(const CreatorScreen()) : null,
+          child: Text('Кайрос${buildNumber > 0 ? ' · версия $buildNumber' : ''} · данните са в ЕС (Франкфурт)',
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: p.textMuted)),
+        ),
+      ],
+    );
+  }
+}
+
+/// Общ вид на подекраните в „Профил“.
+class _Sub extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+  const _Sub(this.title, this.children);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: children),
           ),
         ),
-        heading('Тема'),
-        SegmentedButton<ThemeMode>(
-          showSelectedIcon: false,
-          style: SegmentedButton.styleFrom(
-            minimumSize: const Size(44, 52),
-            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          ),
-          segments: const [
-            ButtonSegment(value: ThemeMode.system, label: Text('Като телефона')),
-            ButtonSegment(value: ThemeMode.light, label: Text('Светла')),
-            ButtonSegment(value: ThemeMode.dark, label: Text('Тъмна')),
-          ],
-          selected: {s.themeMode},
-          onSelectionChanged: (v) => s.setThemeMode(v.first),
-        ),
-        heading('Размер на текста'),
-        SegmentedButton<double>(
-          showSelectedIcon: false,
-          style: SegmentedButton.styleFrom(
-            minimumSize: const Size(44, 52),
-            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          ),
-          segments: const [
-            ButtonSegment(value: 1.0, label: Text('Обичаен')),
-            ButtonSegment(value: 1.15, label: Text('Голям')),
-            ButtonSegment(value: 1.3, label: Text('Много голям')),
-          ],
-          selected: {s.textScale},
-          onSelectionChanged: (v) => s.setTextScale(v.first),
-        ),
-        if (s.isAdmin && s.myChurches.isNotEmpty) ...[
-          heading('Кайрос започва от'),
-          SegmentedButton<bool>(
-            showSelectedIcon: false,
-            style: SegmentedButton.styleFrom(
-              minimumSize: const Size(44, 52),
-              textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-            segments: const [
-              ButtonSegment(value: true, label: Text('Митрополия'), icon: Icon(Icons.account_balance_outlined)),
-              ButtonSegment(value: false, label: Text('Храм'), icon: Icon(Icons.church_outlined)),
-            ],
-            selected: {s.startsInMetro},
-            onSelectionChanged: (v) => s.setStartMetro(v.first),
-          ),
+      );
+}
+
+Widget _heading(String t) => Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 8),
+      child: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+    );
+
+ButtonStyle get _segStyle => SegmentedButton.styleFrom(
+      minimumSize: const Size(44, 52),
+      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+    );
+
+class _AppearanceScreen extends StatelessWidget {
+  const _AppearanceScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    return _Sub('Изглед', [
+      _heading('Тема'),
+      SegmentedButton<ThemeMode>(
+        showSelectedIcon: false,
+        style: _segStyle,
+        segments: const [
+          ButtonSegment(value: ThemeMode.system, label: Text('Като телефона')),
+          ButtonSegment(value: ThemeMode.light, label: Text('Светла')),
+          ButtonSegment(value: ThemeMode.dark, label: Text('Тъмна')),
         ],
-        heading('Кайрос се отваря в'),
+        selected: {s.themeMode},
+        onSelectionChanged: (v) => s.setThemeMode(v.first),
+      ),
+      _heading('Размер на текста'),
+      SegmentedButton<double>(
+        showSelectedIcon: false,
+        style: _segStyle,
+        segments: const [
+          ButtonSegment(value: 1.0, label: Text('Обичаен')),
+          ButtonSegment(value: 1.15, label: Text('Голям')),
+          ButtonSegment(value: 1.3, label: Text('Много голям')),
+        ],
+        selected: {s.textScale},
+        onSelectionChanged: (v) => s.setTextScale(v.first),
+      ),
+      // Само за хората, които са и в митрополията.
+      if (s.isAdmin && s.myChurches.isNotEmpty) ...[
+        _heading('Кайрос започва от'),
         SegmentedButton<bool>(
           showSelectedIcon: false,
-          style: SegmentedButton.styleFrom(
-            minimumSize: const Size(44, 52),
-            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          ),
+          style: _segStyle,
           segments: const [
-            ButtonSegment(value: false, label: Text('Календар'), icon: Icon(Icons.calendar_month_outlined)),
-            ButtonSegment(value: true, label: Text('Начало'), icon: Icon(Icons.home_outlined)),
+            ButtonSegment(value: true, label: Text('Митрополия'), icon: Icon(Icons.account_balance_outlined)),
+            ButtonSegment(value: false, label: Text('Храм'), icon: Icon(Icons.church_outlined)),
           ],
-          selected: {s.startHome},
-          onSelectionChanged: (v) => s.setStartHome(v.first),
+          selected: {s.startsInMetro},
+          onSelectionChanged: (v) => s.setStartMetro(v.first),
         ),
-        if (s.holdsAnyCash) ...[
-          heading('Каса и склад'),
-          SurfaceCard(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(s.cashPinSet ? Icons.lock_rounded : Icons.lock_open_rounded),
-                title: Text(s.cashPinSet ? 'ПИН за касата и склада: зададен' : 'ПИН за касата и склада'),
-                subtitle: const Text('На компютъра касата и складът питат за ПИН. След 5 минути без движение се заключват.'),
-                trailing: TextButton(
-                  onPressed: () => setCashPinDialog(context),
-                  child: Text(s.cashPinSet ? 'Смени' : 'Задай'),
-                ),
-              ),
-              if (s.cashPinSet)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(onPressed: () => resetCashPinDialog(context), child: const Text('Забравих ПИН-а')),
-                ),
-              if (!kIsWeb && s.cashPinSet)
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: s.cashPinOnPhone,
-                  title: const Text('Питай за ПИН и на телефона'),
-                  onChanged: s.setCashPinOnPhone,
-                ),
-              if (!kIsWeb)
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: s.cashCloseRemind,
-                  title: const Text('Напомняне „Приключете касата“'),
-                  subtitle: const Text('Последния ден от месеца в 18:00, ако месецът още не е приключен.'),
-                  onChanged: s.setCashCloseRemind,
-                ),
-            ]),
-          ),
+      ],
+      _heading('Кайрос се отваря в'),
+      SegmentedButton<bool>(
+        showSelectedIcon: false,
+        style: _segStyle,
+        segments: const [
+          ButtonSegment(value: false, label: Text('Календар'), icon: Icon(Icons.calendar_month_outlined)),
+          ButtonSegment(value: true, label: Text('Начало'), icon: Icon(Icons.home_outlined)),
         ],
-        if (HomeWidgets.supported) ...[
-          heading('Уиджети на началния екран'),
-          const _WidgetSettings(),
-        ],
-        if (kIsWeb && s.webPush != 'not-configured') ...[
-          heading('Известия на това устройство'),
+        selected: {s.startHome},
+        onSelectionChanged: (v) => s.setStartHome(v.first),
+      ),
+    ]);
+  }
+}
+
+class _NotifyScreen extends StatelessWidget {
+  const _NotifyScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final s = AppScope.of(context);
+    return _Sub('Известия и аларма', [
+      if (kIsWeb) ...[
+        if (s.webPush != 'not-configured') ...[
+          _heading('Известия на това устройство'),
           const _WebPushCard(),
         ],
-        heading('Напомняния'),
-        if (kIsWeb)
-          SurfaceCard(
-            child: Text('Напомнянията и алармата работят в приложението на телефона. На компютъра ги няма.',
-                style: TextStyle(fontSize: 15, color: p.textMuted)),
-          )
-        else
+        const SizedBox(height: 12),
+        Text('Напомнянията преди служба и алармата са в приложението за Android.',
+            style: TextStyle(fontSize: 14, color: p.textMuted)),
+      ] else ...[
+        _heading('Напомняния'),
         SurfaceCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                  'Напомнянията идват като известия на телефона, дори когато приложението е затворено.',
+              Text('Напомнянията идват като известия на телефона, дори когато приложението е затворено.',
                   style: TextStyle(fontSize: 15, color: p.textMuted)),
               const SizedBox(height: 12),
               OutlinedButton(
@@ -263,9 +264,7 @@ class ProfileScreen extends StatelessWidget {
                   if (!context.mounted) return;
                   if (on) {
                     await Notifier.test();
-                    if (context.mounted) {
-                      showMessage(context, 'След 10 секунди ще дойде пробно известие.');
-                    }
+                    if (context.mounted) showMessage(context, 'След 10 секунди ще дойде пробно известие.');
                   } else {
                     showMessage(context,
                         'Известията са изключени. Включете ги от Настройки → Приложения → Кайрос → Известия.');
@@ -298,112 +297,155 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 20),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen())),
-          icon: const Icon(Icons.key_rounded),
-          label: const Text('Смени паролата'),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpScreen())),
-          icon: const Icon(Icons.help_outline_rounded),
-          label: const Text('Как работи Кайрос'),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteScreen())),
-          icon: const Icon(Icons.qr_code_2_rounded),
-          label: const Text('Покани колега'),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarFeedScreen())),
-          icon: const Icon(Icons.event_available_rounded),
-          label: const Text('Календар в Google и iPhone'),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyScreen())),
-          icon: const Icon(Icons.privacy_tip_outlined),
-          label: const Text('Лични данни и поверителност'),
-        ),
-        const SizedBox(height: 20),
-        // „За приложението“ – създател и версия. За профила на създателя
-        // (решава сървърът) дълго натискане тук отваря „Кайрос в числа“.
-        GestureDetector(
-          onLongPress: s.isCreator
-              ? () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CreatorScreen()))
-              : null,
-          onSecondaryTap: s.isCreator
-              ? () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CreatorScreen()))
-              : null,
-          child: SurfaceCard(
-            child: Row(children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.asset('assets/logo-kairos.png', width: 52, height: 52),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('За приложението',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text('Кайрос${buildNumber > 0 ? ' · версия $buildNumber' : ''}',
-                      style: TextStyle(fontSize: 15, color: p.textMuted)),
-                  const SizedBox(height: 4),
-                  const Text('Димитър Костадинов (създател)',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                ]),
-              ),
-            ]),
-          ),
-        ),
-        // Обратна връзка: в приложението (до създателя), а в тестовата версия – и Viber.
-        const SizedBox(height: 12),
-        Material(
-          color: const Color(0xFF7360F2).withValues(alpha: .12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: Color(0xFF7360F2), width: 1.5),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => FeedbackScreen(viber: isTestBuild ? _feedbackViber : null))),
-            child: const Padding(
-              padding: EdgeInsets.fromLTRB(16, 14, 12, 14),
-              child: Row(children: [
-                Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF7360F2), size: 30),
-                SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Обратна връзка', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                    SizedBox(height: 2),
-                    Text('Грешка, идея или въпрос – пишете на създателя.', style: TextStyle(fontSize: 15)),
-                  ]),
-                ),
-                Icon(Icons.chevron_right_rounded),
-              ]),
+        if (HomeWidgets.supported) ...[
+          _heading('Уиджети на началния екран'),
+          const _WidgetSettings(),
+        ],
+      ],
+    ]);
+  }
+}
+
+class _CashSettingsScreen extends StatelessWidget {
+  const _CashSettingsScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    return _Sub('Каса и склад', [
+      const SizedBox(height: 8),
+      SurfaceCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(s.cashPinSet ? Icons.lock_rounded : Icons.lock_open_rounded),
+            title: Text(s.cashPinSet ? 'ПИН за касата и склада: зададен' : 'ПИН за касата и склада'),
+            subtitle: const Text('На компютъра касата и складът питат за ПИН. След 5 минути без движение се заключват.'),
+            trailing: TextButton(
+              onPressed: () => setCashPinDialog(context),
+              child: Text(s.cashPinSet ? 'Смени' : 'Задай'),
             ),
           ),
+          if (s.cashPinSet)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(onPressed: () => resetCashPinDialog(context), child: const Text('Забравих ПИН-а')),
+            ),
+          if (!kIsWeb && s.cashPinSet)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: s.cashPinOnPhone,
+              title: const Text('Питай за ПИН и на телефона'),
+              onChanged: s.setCashPinOnPhone,
+            ),
+          if (!kIsWeb)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: s.cashCloseRemind,
+              title: const Text('Напомняне „Приключете касата“'),
+              subtitle: const Text('Последния ден от месеца в 18:00, ако месецът още не е приключен.'),
+              onChanged: s.setCashCloseRemind,
+            ),
+        ]),
+      ),
+    ]);
+  }
+}
+
+class _HelpHubScreen extends StatelessWidget {
+  const _HelpHubScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final s = AppScope.of(context);
+    void go(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    return _Sub('Помощ', [
+      const SizedBox(height: 8),
+      SurfaceCard(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(children: [
+          ListTile(
+            leading: Icon(Icons.help_outline_rounded, color: p.primary),
+            title: const Text('Как работи Кайрос'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => go(const HelpScreen()),
+          ),
+          Divider(height: 1, indent: 56, color: p.border),
+          ListTile(
+            leading: Icon(Icons.slideshow_rounded, color: p.primary),
+            title: const Text('Повтори обиколката'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => openTour(context),
+          ),
+          Divider(height: 1, indent: 56, color: p.border),
+          ListTile(
+            leading: Icon(Icons.chat_bubble_outline_rounded, color: p.primary),
+            title: const Text('Обратна връзка'),
+            subtitle: const Text('Грешка, идея или въпрос – пишете на създателя.'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => go(FeedbackScreen(viber: isTestBuild ? _feedbackViber : null)),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      // „За приложението“ – създател и версия. За профила на създателя дълго натискане отваря „Кайрос в числа“.
+      GestureDetector(
+        onLongPress: s.isCreator ? () => go(const CreatorScreen()) : null,
+        onSecondaryTap: s.isCreator ? () => go(const CreatorScreen()) : null,
+        child: SurfaceCard(
+          child: Row(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset('assets/logo-kairos.png', width: 52, height: 52),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('За приложението', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text('Кайрос${buildNumber > 0 ? ' · версия $buildNumber' : ''}',
+                    style: TextStyle(fontSize: 15, color: p.textMuted)),
+                const SizedBox(height: 4),
+                const Text('Димитър Костадинов (създател)',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ]),
         ),
-        const SizedBox(height: 28),
-        FilledButton(
-          onPressed: () => s.logout(),
-          child: const Text('Изход'),
-        ),
-        const SizedBox(height: 16),
-        Text('Тестова версия · данните са на сървъра в ЕС (Франкфурт).',
-            textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: p.textMuted)),
-      ],
-    );
+      ),
+    ]);
+  }
+}
+
+class _SecurityScreen extends StatelessWidget {
+  const _SecurityScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    void go(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    return _Sub('Профил и сигурност', [
+      const SizedBox(height: 8),
+      SurfaceCard(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(children: [
+          ListTile(
+            leading: Icon(Icons.key_rounded, color: p.primary),
+            title: const Text('Смени паролата'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => go(const ChangePasswordScreen()),
+          ),
+          Divider(height: 1, indent: 56, color: p.border),
+          ListTile(
+            leading: Icon(Icons.privacy_tip_outlined, color: p.primary),
+            title: const Text('Лични данни и поверителност'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => go(const PrivacyScreen()),
+          ),
+        ]),
+      ),
+    ]);
   }
 }
 

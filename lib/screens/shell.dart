@@ -15,6 +15,8 @@ import '../widgets/layout.dart';
 import 'alarm_ring.dart';
 import 'calendar.dart';
 import 'cash.dart';
+import 'church_connect.dart';
+import 'church_hub.dart';
 import 'desk_priests.dart';
 import 'stock.dart';
 import 'event_detail.dart';
@@ -26,10 +28,11 @@ import 'invite.dart';
 import 'home.dart';
 import 'profile.dart';
 import 'program_draft.dart';
+import 'tour.dart';
 import 'diocese.dart' show metroTheme, adminTheme;
 import 'metro_chat.dart';
 
-/// Основната рамка с долната лента: Начало, Календар, Профил.
+/// Основната рамка с долната лента: Начало, Календар, Храм, Чат, Профил.
 class Shell extends StatefulWidget {
   const Shell({super.key});
 
@@ -38,7 +41,7 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
-  // 0 Календар (отваря се при стартиране), 1 Начало, 2 Профил.
+  // 0 Календар (отваря се при стартиране), 1 Начало, 2 Профил, 3 Чат, 4 Храм.
   int _tab = 0;
   Timer? _tick;
   StreamSubscription<AlarmSet>? _ringing;
@@ -69,6 +72,25 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     }
     calendarOpenDay.addListener(_openDay);
     if (calendarOpenDay.value != null) _openDay();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _welcome());
+  }
+
+  /// Посрещането (веднъж) и покана в храма, дошла с ?kod= в сайта.
+  Future<void> _welcome() async {
+    if (!mounted) return;
+    final s = AppScope.read(context);
+    final code = await peekPendingJoinCode();
+    if (!mounted) return;
+    if (code != null) {
+      if (s.myChurches.any((c) => c.joinCode == code)) {
+        await takePendingJoinCode(); // вече съм в този храм
+      } else {
+        await Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const ChurchConnectScreen(pushed: true)));
+        if (!mounted) return;
+      }
+    }
+    if (!await tourSeen() && mounted) await openTour(context);
   }
 
   /// Докосване на уиджет → към календара (денят се избира в самия календар).
@@ -200,6 +222,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         return HomeScreen(openCalendar: () => _go('calendar'));
       case 'chat':
         return const SizedBox.shrink(); // чатът е на две колони, без вътрешна навигация
+      case 'church':
+        return ChurchHubScreen(onOpen: _go);
       case 'priests':
         return const DeskPriestsScreen();
       case 'leaves':
@@ -221,10 +245,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     final p = Palette.of(context);
     final church = s.currentChurch;
     final items = <DeskNavItem>[
-      const DeskNavItem('calendar', Icons.calendar_month_outlined, 'Календар'),
       DeskNavItem('home', Icons.home_outlined, 'Начало', badge: church == null ? 0 : s.waitingIn(church.id)),
+      const DeskNavItem('calendar', Icons.calendar_month_outlined, 'Календар'),
       if (s.chatOn) DeskNavItem('chat', Icons.chat_bubble_outline_rounded, 'Чат', badge: s.chatUnreadAll()),
-      const DeskNavItem('priests', Icons.groups_outlined, 'Свещеници', section: 'Храм'),
+      const DeskNavItem('church', Icons.church_outlined, 'Храм', section: 'Храм'),
+      const DeskNavItem('priests', Icons.groups_outlined, 'Свещеници'),
       const DeskNavItem('leaves', Icons.beach_access_outlined, 'Почивки'),
       const DeskNavItem('duties', Icons.shield_outlined, 'Дежурства'),
       if (church?.cashEnabled != false) const DeskNavItem('cash', Icons.payments_outlined, 'Каса'),
@@ -306,7 +331,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         DeskMenuAction(Icons.help_outline_rounded, 'Как работи Кайрос',
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpScreen()))),
         DeskMenuAction(Icons.qr_code_2_rounded, 'Покани колега',
-            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteScreen()))),
+            () => Navigator.push(
+                context, MaterialPageRoute(builder: (_) => InviteScreen(churchId: s.currentChurchId)))),
         DeskMenuAction(Icons.refresh_rounded, 'Обнови', s.refresh),
         DeskMenuAction(Icons.logout_rounded, 'Изход', s.logout),
       ],
@@ -364,6 +390,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       ('calendar', Icons.calendar_month_outlined, 'Календар'),
       ('home', Icons.home_outlined, 'Начало'),
       ('chat', Icons.chat_bubble_outline_rounded, 'Чат'),
+      ('church', Icons.church_outlined, 'Храм'),
       ('leaves', Icons.beach_access_outlined, 'Почивки'),
       ('duties', Icons.shield_outlined, 'Дежурства'),
       ('cash', Icons.payments_outlined, 'Каса'),
@@ -420,6 +447,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       ),
       const ProfileScreen(),
       RefreshIndicator(onRefresh: s.refresh, child: const ChatListScreen()),
+      RefreshIndicator(onRefresh: s.refresh, child: const ChurchHubScreen()),
     ];
     final chat = s.chatOn;
     if (!chat && _tab == 3) _tab = 1;
@@ -465,9 +493,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             height: 72,
             child: Row(
               children: [
+                _NavItem(Icons.home_outlined, 'Начало', _tab == 1, () => setState(() => _tab = 1),
+                    badge: s.currentChurchId == null ? 0 : s.waitingIn(s.currentChurchId!)),
                 _NavItem(Icons.calendar_month_outlined, 'Календар', _tab == 0,
                     () => setState(() => _tab = 0)),
-                _NavItem(Icons.home_outlined, 'Начало', _tab == 1, () => setState(() => _tab = 1)),
+                _NavItem(Icons.church_outlined, 'Храм', _tab == 4, () => setState(() => _tab = 4)),
                 if (chat)
                   _NavItem(Icons.chat_bubble_outline_rounded, 'Чат', _tab == 3, () => setState(() => _tab = 3),
                       badge: unread),
@@ -511,7 +541,7 @@ class _NavItem extends StatelessWidget {
               const SizedBox(height: 4),
               Text(label,
                   style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 13,
                       color: color,
                       fontWeight: active ? FontWeight.w700 : FontWeight.w500)),
             ],

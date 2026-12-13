@@ -1,21 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'event_detail.dart';
-import 'church_priests.dart';
 import 'my_profile.dart';
 import '../widgets/requests.dart';
 import '../widgets/whats_new.dart';
 import '../widgets/church_banner.dart';
 import '../widgets/update_banner.dart';
 import 'event_form.dart';
-import 'cash.dart';
-import 'stock.dart';
 import 'duties.dart';
 import '../widgets/layout.dart';
+import 'invite.dart';
 
 /// Начален екран – табло, вариант Б.
 class HomeScreen extends StatelessWidget {
@@ -27,7 +26,6 @@ class HomeScreen extends StatelessWidget {
     final p = Palette.of(context);
     final s = AppScope.of(context);
     final now = DateTime.now();
-    final todayCount = s.eventsOn(now).where((e) => s.isMine(e) && !e.isCancelled).length;
     final next = s.nextEvent;
 
     return Stack(
@@ -72,12 +70,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 12),
             // Нова версия – „Обнови“ с едно натискане (или напомняне от създателя).
             UpdateBanner(required: buildNumber > 0 && buildNumber < s.minBuild),
-            // Дежурен тази седмица – видимо за всички в храма.
-            const DutyNowCard(compact: true),
-            _PriestsStrip(churchId: s.currentChurchId!),
-            const SizedBox(height: 12),
-            const SplitHere(),
-            // Моля, потвърдете · отказани събития · заявки за почивка
+            // Чака мен: моля, потвърдете · отказани събития · заявки – най-отгоре.
             ...requestCards(s),
             if (s.isManagerOf(s.currentChurchId!))
               for (final (u, _) in s.pendingRequests(s.currentChurchId!))
@@ -85,31 +78,20 @@ class HomeScreen extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: _PendingCard(churchId: s.currentChurchId!, user: u),
                 ),
+            // Дежурен тази седмица – видимо за всички в храма.
+            const DutyNowCard(compact: true),
+            const SplitHere(),
             _NextEventCard(event: next),
             const SizedBox(height: 14),
-            SizedBox(
-              height: 124 * 2 + 12,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: _CalendarTile(count: todayCount, onTap: openCalendar)),
-                  if (s.currentChurch!.cashEnabled || s.currentChurch!.stockEnabled) ...[
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Каса: председател и касиер – цялата; свещеник – предава приходи.
-                          if (s.currentChurch!.cashEnabled) Expanded(child: _CashTile(churchId: s.currentChurchId!)),
-                          if (s.currentChurch!.cashEnabled && s.currentChurch!.stockEnabled) const SizedBox(height: 12),
-                          if (s.currentChurch!.stockEnabled) Expanded(child: _StockTile(churchId: s.currentChurchId!)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Нова служба', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              onPressed: () => Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => EventFormScreen(draft: s.newEventDraft(DateTime.now())))),
             ),
+            const SizedBox(height: 14),
+            _AloneCard(churchId: s.currentChurchId!),
           ],
         ),
       ],
@@ -208,334 +190,6 @@ class _NextEventCard extends StatelessWidget {
   }
 }
 
-class _CalendarTile extends StatelessWidget {
-  final int count;
-  final VoidCallback onTap;
-  const _CalendarTile({required this.count, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    return Material(
-      color: p.calendarTile,
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: p.onCalendarTile.withValues(alpha: p.dark ? 0.12 : 0.18),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(Icons.calendar_month_outlined, size: 30, color: p.onCalendarTile),
-                ),
-                const Spacer(),
-                // Днешната дата като дд.мм. – в горния ъгъл на плочката.
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: p.onCalendarTile.withValues(alpha: p.dark ? 0.12 : 0.18),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                      '${DateTime.now().day.toString().padLeft(2, '0')}.${DateTime.now().month.toString().padLeft(2, '0')}.',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onCalendarTile)),
-                ),
-              ]),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('$count',
-                      style: TextStyle(
-                          fontSize: 44,
-                          height: 1,
-                          fontWeight: FontWeight.w800,
-                          color: p.onCalendarTile)),
-                  const SizedBox(height: 2),
-                  Text(count == 1 ? 'ваше събитие днес' : 'ваши събития днес',
-                      style: TextStyle(fontSize: 15, color: p.calendarTileMuted)),
-                  const SizedBox(height: 6),
-                  Text('Календар',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: p.onCalendarTile)),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CashTile extends StatelessWidget {
-  final String churchId;
-  const _CashTile({required this.churchId});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final s = AppScope.of(context);
-    final holder = s.canSeeCash(churchId);
-    final waiting = holder ? s.cashToDecide(churchId).length : 0;
-    final (cash, bank) = cashBalance(s.cashEntries(churchId));
-    final negative = holder && cash + bank < 0;
-    final pending = holder && s.cashEntries(churchId).any((e) => e.isPending);
-    return Material(
-      color: negative ? const Color(0xFFB23A3A).withValues(alpha: p.dark ? .30 : .14) : p.surface,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: BorderSide(
-              color: pending ? Palette.yellow : (negative ? const Color(0xFFB23A3A) : p.border),
-              width: pending || negative ? 3 : 1)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CashScreen())),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: p.chipBg, borderRadius: BorderRadius.circular(12)),
-                  child: Icon(Icons.payments_outlined, size: 22, color: p.chipText),
-                ),
-                const Spacer(),
-                if (waiting > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: Palette.yellow, borderRadius: BorderRadius.circular(11)),
-                    child: Text('$waiting чака',
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w700, color: Palette.onYellow)),
-                  ),
-              ]),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Каса', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                Text(holder ? 'в брой ${fmtEur(cash)}' : 'Предай приход',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 13,
-                        color: negative ? const Color(0xFFB23A3A) : p.textMuted,
-                        fontWeight: negative ? FontWeight.w800 : FontWeight.w400)),
-              ]),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StockTile extends StatelessWidget {
-  final String churchId;
-  const _StockTile({required this.churchId});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final s = AppScope.of(context);
-    final holder = s.canSeeCash(churchId);
-    if (!holder) return const _SoonTile(Icons.inventory_2_outlined, 'Склад', locked: true);
-    final low = s.lowStock(churchId);
-    final bal = s.stockOf(churchId);
-    final out = low.any((i) => bal[i]! <= 0);
-    final waiting = s.stockToDecide(churchId).length;
-    final warn = out ? const Color(0xFFB23A3A) : (low.isNotEmpty || waiting > 0 ? Palette.yellow : null);
-    return Material(
-      color: p.surface,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: BorderSide(color: warn ?? p.border, width: warn != null ? 3 : 1)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockScreen())),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: p.chipBg, borderRadius: BorderRadius.circular(12)),
-                child: Icon(Icons.inventory_2_outlined, size: 22, color: p.chipText),
-              ),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Склад', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                Text(
-                    waiting > 0
-                        ? '$waiting чака одобрение'
-                        : low.isEmpty
-                            ? 'Всичко е налично'
-                            : 'Заредете: ${low.length} ${low.length == 1 ? 'вид' : 'вида'}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 13,
-                        color: out ? const Color(0xFFB23A3A) : p.textMuted,
-                        fontWeight: low.isEmpty && waiting == 0 ? FontWeight.w400 : FontWeight.w700)),
-              ]),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SoonTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool locked;
-  const _SoonTile(this.icon, this.label, {this.locked = false});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    return Semantics(
-      label: locked ? '$label, само за председател и касиер' : '$label, скоро',
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: p.surface,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: p.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration:
-                      BoxDecoration(color: p.chipBg, borderRadius: BorderRadius.circular(12)),
-                  child: Icon(icon, size: 22, color: p.chipText),
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration:
-                      BoxDecoration(color: p.chipBg, borderRadius: BorderRadius.circular(11)),
-                  child: locked
-                      ? Icon(Icons.lock_outline_rounded, size: 16, color: p.chipText)
-                      : Text('Скоро',
-                          style: TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w600, color: p.chipText)),
-                ),
-              ],
-            ),
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-              if (locked)
-                Text('Председател и касиер',
-                    style: TextStyle(fontSize: 13, color: p.textMuted)),
-            ]),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Ред с цветните знаци на свещениците в храма; отваря списъка им.
-class _PriestsStrip extends StatelessWidget {
-  final String churchId;
-  const _PriestsStrip({required this.churchId});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final s = AppScope.of(context);
-    final priests = s.priestsOf(churchId);
-    final myColor = p.priest(s.priestIndex(churchId, s.currentUser!.id));
-    return Material(
-      color: p.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: p.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => Navigator.push(
-            context, MaterialPageRoute(builder: (_) => ChurchPriestsScreen(churchId: churchId))),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Свещеници в храма',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                    Builder(builder: (context) {
-                      final now = DateTime.now();
-                      final resting = s
-                          .leavesOn(churchId, now)
-                          .where((l) => l.status == LeaveStatus.approved)
-                          .map((l) => s.priestName(l.userId))
-                          .toList();
-                      if (resting.isEmpty) return const SizedBox.shrink();
-                      return Row(children: [
-                        Icon(Icons.beach_access_rounded, size: 16, color: p.textMuted),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text('Днес почива: ${resting.join(', ')}',
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.textMuted)),
-                        ),
-                      ]);
-                    }),
-                    Row(children: [
-                      Text('Вашият цвят ', style: TextStyle(fontSize: 14, color: p.textMuted)),
-                      Container(
-                        width: 12,
-                        height: 12,
-                        decoration: BoxDecoration(color: myColor, shape: BoxShape.circle),
-                      ),
-                    ]),
-                  ],
-                ),
-              ),
-              for (final (u, _) in priests.take(5))
-                Padding(
-                  padding: const EdgeInsets.only(left: 4),
-                  child: PriestBadge(
-                      name: u.fullName, color: p.priest(s.priestIndex(churchId, u.id)), size: 34, userId: u.id),
-                ),
-              if (priests.length > 5)
-                Padding(
-                  padding: const EdgeInsets.only(left: 6),
-                  child: Text('+${priests.length - 5}',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.textMuted)),
-                ),
-              Icon(Icons.chevron_right_rounded, color: p.textMuted),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// „Чакат одобрение“: свещеник, въвел кода на храма (вижда го председателят).
 class _PendingCard extends StatefulWidget {
   final String churchId;
@@ -615,6 +269,69 @@ class _PendingCardState extends State<_PendingCard> {
           ]),
         ],
       ),
+    );
+  }
+}
+
+/// „Сами сте в храма“ – докато в храма няма друг; „Само аз служа тук“ я скрива.
+class _AloneCard extends StatefulWidget {
+  final String churchId;
+  const _AloneCard({required this.churchId});
+
+  @override
+  State<_AloneCard> createState() => _AloneCardState();
+}
+
+class _AloneCardState extends State<_AloneCard> {
+  bool? _hidden;
+
+  String get _key => 'alone_ok_${widget.churchId}';
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => _hidden = p.getBool(_key) ?? false);
+    }).catchError((_) {
+      if (mounted) setState(() => _hidden = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final p = Palette.of(context);
+    if (_hidden != false || s.membersOf(widget.churchId).length > 1) return const SizedBox.shrink();
+    return SurfaceCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(Icons.groups_outlined, color: p.primary, size: 28),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Text('Поканете колегите си', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Text('Кайрос е най-полезен, когато целият храм е вътре. Поканете колегите си с едно докосване.',
+            style: TextStyle(fontSize: 15, color: p.textMuted, height: 1.4)),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+          icon: const Icon(Icons.person_add_alt_1_rounded),
+          label: const Text('Покани'),
+          onPressed: () => Navigator.push(
+              context, MaterialPageRoute(builder: (_) => InviteScreen(churchId: widget.churchId))),
+        ),
+        TextButton(
+          onPressed: () async {
+            setState(() => _hidden = true);
+            try {
+              (await SharedPreferences.getInstance()).setBool(_key, true);
+            } catch (_) {}
+          },
+          child: const Text('Само аз служа тук'),
+        ),
+      ]),
     );
   }
 }

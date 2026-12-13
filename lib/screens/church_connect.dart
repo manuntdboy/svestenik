@@ -1,10 +1,46 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'church_code.dart';
+import 'invite.dart' show joinCodeFrom;
+
+const _kPendingJoin = 'pending_join_code';
+
+/// Кодът от поканата (?kod=…) – пази се, докато човекът се регистрира и влезе.
+Future<void> rememberJoinCodeFromUrl(String? kod) async {
+  final code = joinCodeFrom(kod);
+  if (code == null) return;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kPendingJoin, code);
+  } catch (_) {}
+}
+
+/// Запазеният код от покана, без да се изтрива.
+Future<String?> peekPendingJoinCode() async {
+  try {
+    return (await SharedPreferences.getInstance()).getString(_kPendingJoin);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Взима (и изтрива) запазения код от покана, ако има.
+Future<String?> takePendingJoinCode() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final code = prefs.getString(_kPendingJoin);
+    if (code != null) await prefs.remove(_kPendingJoin);
+    return code;
+  } catch (_) {
+    return null;
+  }
+}
 
 /// „Свържете се с храм“: присъединяване с код или създаване на нов храм.
 /// [pushed] = отворен от профила (за добавяне на още един храм).
@@ -24,6 +60,35 @@ class _ChurchConnectScreenState extends State<ChurchConnectScreen> {
   String? _codeError;
   String? _createError;
   String? _vic; // духовна околия (или епархийският център)
+
+  @override
+  void initState() {
+    super.initState();
+    // Дошъл по покана в сайта – попълваме кода и изпращаме заявката сами.
+    takePendingJoinCode().then((code) {
+      if (code == null || !mounted) return;
+      _code.text = code;
+      _join();
+    });
+  }
+
+  /// „Постави кода от поканата“ – от копираното съобщение по Viber.
+  Future<void> _paste() async {
+    String? text;
+    try {
+      text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    } catch (_) {}
+    final code = joinCodeFrom(text);
+    if (!mounted) return;
+    if (code == null) {
+      setState(() => _codeError = 'Не намерих код. Копирайте поканата от Viber и опитайте пак.');
+      return;
+    }
+    setState(() {
+      _code.text = code;
+      _codeError = null;
+    });
+  }
 
   @override
   void dispose() {
@@ -165,7 +230,12 @@ class _ChurchConnectScreenState extends State<ChurchConnectScreen> {
                       errorText: _codeError,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  TextButton.icon(
+                    onPressed: _paste,
+                    icon: const Icon(Icons.content_paste_rounded),
+                    label: const Text('Постави кода от поканата'),
+                  ),
+                  const SizedBox(height: 4),
                   FilledButton(onPressed: _join, child: const Text('Присъедини се')),
                 ],
               ),
