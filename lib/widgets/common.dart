@@ -151,6 +151,25 @@ class YellowTag extends StatelessWidget {
 }
 
 /// Бяла карта с рамка, както в макетите.
+/// Цветно крайче отляво на карта. Слага се вътре в изрязана (clip) карта.
+class EdgeAccent extends StatelessWidget {
+  final Color color;
+  final Widget child;
+  final double width;
+  const EdgeAccent({super.key, required this.color, required this.child, this.width = 4});
+
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.passthrough, children: [
+        child,
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          child: IgnorePointer(child: Container(width: width, color: color)),
+        ),
+      ]);
+}
+
 class SurfaceCard extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;

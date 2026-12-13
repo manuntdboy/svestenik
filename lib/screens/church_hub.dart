@@ -251,8 +251,10 @@ class HubTile extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
+          child: EdgeAccent(
+            color: danger || warn ? Colors.transparent : (color ?? p.border),
+            child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -284,6 +286,7 @@ class HubTile extends StatelessWidget {
                 ]),
               ],
             ),
+          ),
           ),
         ),
       ),

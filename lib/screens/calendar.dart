@@ -901,7 +901,9 @@ class _EventRow extends StatelessWidget {
       child: InkWell(
         onTap: () => Navigator.push(context,
             MaterialPageRoute(builder: (_) => EventDetailScreen(eventId: e.id))),
-        child: Padding(
+        child: EdgeAccent(
+          color: past || e.isCancelled ? priestColor.withValues(alpha: .35) : priestColor,
+          child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: dark ? 14 : 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -964,6 +966,7 @@ class _EventRow extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

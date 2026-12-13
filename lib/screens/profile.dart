@@ -34,9 +34,16 @@ class ProfileScreen extends StatelessWidget {
 
     void go(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
 
-    Widget row(IconData icon, String title, String subtitle, VoidCallback onTap) => ListTile(
+    Widget row(IconData icon, String title, String subtitle, VoidCallback onTap, [Color? c]) => ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          leading: Icon(icon, color: p.primary),
+          leading: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+                color: (c ?? p.primary).withValues(alpha: p.dark ? .22 : .15),
+                borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, size: 20, color: c ?? p.primary),
+          ),
           title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           subtitle: subtitle.isEmpty ? null : Text(subtitle, style: TextStyle(fontSize: 14, color: p.textMuted)),
           trailing: Icon(Icons.chevron_right_rounded, color: p.textMuted),
@@ -52,15 +59,15 @@ class ProfileScreen extends StatelessWidget {
       if (s.myStaff.isNotEmpty && (s.hasDioceseView || s.isAdmin))
         row(Icons.account_balance_outlined, metroLabel, metroRoles,
             () => s.isAdmin ? s.setMetroMode(true) : go(const DioceseScreen())),
-      row(Icons.palette_outlined, 'Изглед', 'Тема и размер на буквите', () => go(const _AppearanceScreen())),
+      row(Icons.palette_outlined, 'Изглед', 'Тема и размер на буквите', () => go(const _AppearanceScreen()), const Color(0xFF2BA3A3)),
       row(Icons.notifications_outlined, 'Известия и аларма',
-          kIsWeb ? 'На това устройство' : 'Проба и уиджети', () => go(const _NotifyScreen())),
+          kIsWeb ? 'На това устройство' : 'Проба и уиджети', () => go(const _NotifyScreen()), const Color(0xFFE08A3C)),
       if (s.holdsAnyCash)
-        row(Icons.lock_outline_rounded, 'Каса и склад', 'ПИН и напомняне', () => go(const _CashSettingsScreen())),
-      row(Icons.help_outline_rounded, 'Помощ', 'Как работи, обратна връзка', () => go(const _HelpHubScreen())),
-      row(Icons.shield_outlined, 'Профил и сигурност', 'Парола, лични данни', () => go(const _SecurityScreen())),
+        row(Icons.lock_outline_rounded, 'Каса и склад', 'ПИН и напомняне', () => go(const _CashSettingsScreen()), const Color(0xFF3A9D5D)),
+      row(Icons.help_outline_rounded, 'Помощ', 'Как работи, обратна връзка', () => go(const _HelpHubScreen()), const Color(0xFF5B8DEF)),
+      row(Icons.shield_outlined, 'Профил и сигурност', 'Парола, лични данни', () => go(const _SecurityScreen()), const Color(0xFFD46A9A)),
       row(Icons.add_circle_outline_rounded, 'Добави още един храм', '',
-          () => go(const ChurchConnectScreen(pushed: true))),
+          () => go(const ChurchConnectScreen(pushed: true)), const Color(0xFF6C8CF5)),
     ];
 
     return ListView(

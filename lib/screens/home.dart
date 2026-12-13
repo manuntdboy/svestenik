@@ -128,7 +128,9 @@ class _NextEventCard extends StatelessWidget {
                     builder: (_) => EventFormScreen(draft: s.newEventDraft(DateTime.now()))));
           }
         },
-        child: Padding(
+        child: EdgeAccent(
+          color: const Color(0xFF7AA7FF),
+          child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
           child: DefaultTextStyle.merge(
             style: const TextStyle(color: Colors.white),
@@ -183,6 +185,7 @@ class _NextEventCard extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
       ),
     );
