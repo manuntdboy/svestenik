@@ -5,6 +5,7 @@ import '../data/notifier.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'voice.dart';
 
 /// Един и същ формуляр за ново събитие и за редакция.
 class EventFormScreen extends StatefulWidget {
@@ -437,7 +438,15 @@ class _EventFormScreenState extends State<EventFormScreen> {
               ? 'Редакция'
               : widget.copying
                   ? 'Копие на събитие'
-                  : 'Ново събитие')),
+                  : 'Ново събитие'),
+          actions: [
+            if (!widget.editing && !widget.copying)
+              IconButton(
+                tooltip: 'Кажи на Кайрос',
+                icon: const Icon(Icons.mic_rounded),
+                onPressed: () => openVoice(context, widget.draft, replace: true),
+              ),
+          ]),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),

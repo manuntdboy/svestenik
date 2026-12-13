@@ -1,0 +1,69 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kairos/data/models.dart';
+import 'package:kairos/data/voice_parse.dart';
+
+void main() {
+  // Неделя, 13 декември 2026, 15:00
+  final now = DateTime(2026, 12, 13, 15);
+
+  test('кръщене в събота, семейство, телефон', () {
+    final r = parseVoice('Кръщене в събота в 11 часа семейство Петрови телефон 0888 123 456', now);
+    expect(r.kind, EventKind.krashtene);
+    expect(r.day, DateTime(2026, 12, 19));
+    expect(r.hour, 11);
+    expect(r.minute, 0);
+    expect(r.forWhom, 'семейство Петрови');
+    expect(r.phone, '0888123456');
+  });
+
+  test('опело утре в 2 и половина', () {
+    final r = parseVoice('опело утре в 2 и половина на Иван Георгиев', now);
+    expect(r.kind, EventKind.pogrebenie);
+    expect(r.day, DateTime(2026, 12, 14));
+    expect(r.hour, 14);
+    expect(r.minute, 30);
+    expect(r.forWhom, 'Иван Георгиев');
+  });
+
+  test('водосвет с дата, час и адрес', () {
+    final r = parseVoice('Водосвет на 20 декември в 10:30 адрес улица Раковски 12', now);
+    expect(r.kind, EventKind.vodosvet);
+    expect(r.day, DateTime(2026, 12, 20));
+    expect(r.hour, 10);
+    expect(r.minute, 30);
+    expect(r.address, contains('Раковски 12'));
+    expect(r.outside, true);
+  });
+
+  test('думи вместо цифри, без четвърт, следващата година', () {
+    final r = parseVoice(
+        'панихида на 5 януари в единайсет без четвърт телефон нула осем осем осем едно две три четири пет шест', now);
+    expect(r.kind, EventKind.panihida);
+    expect(r.day, DateTime(2027, 1, 5));
+    expect(r.hour, 10);
+    expect(r.minute, 45);
+    expect(r.phone, '0888123456');
+  });
+
+  test('литургия в неделя сутринта', () {
+    final r = parseVoice('Литургия в неделя в 8 сутринта', now);
+    expect(r.kind, EventKind.sluzhba);
+    expect(r.day, DateTime(2026, 12, 20));
+    expect(r.hour, 8);
+  });
+
+  test('попълва черновата', () {
+    final e = ChurchEvent(id: 'x', ownerId: 'a', churchId: 'c', kind: EventKind.krashtene, startsAt: DateTime(2026, 12, 13, 16));
+    parseVoice('Водосвет утре в 9 за семейство Иванови 0899 111 222', now).applyTo(e);
+    expect(e.kind, EventKind.vodosvet);
+    expect(e.startsAt, DateTime(2026, 12, 14, 9));
+    expect(e.durationMinutes, EventKind.vodosvet.defaultMinutes);
+    expect(e.outsideChurch, true);
+    expect(e.forWhom, 'семейство Иванови');
+    expect(e.phone, '0899111222');
+  });
+
+  test('нищо разбрано', () {
+    expect(parseVoice('добър ден', now).isEmpty, true);
+  });
+}

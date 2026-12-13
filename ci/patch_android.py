@@ -19,6 +19,7 @@ m = re.sub(r'android:label="[^"]*"', 'android:label="Кайрос"', m, count=1)
 
 permissions = """
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
@@ -66,6 +67,9 @@ if 'android:scheme="viber"' not in m:
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
         </intent>
         <package android:name="com.viber.voip"/>
         <package android:name="com.whatsapp"/>

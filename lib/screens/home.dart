@@ -12,6 +12,7 @@ import '../widgets/whats_new.dart';
 import '../widgets/church_banner.dart';
 import '../widgets/update_banner.dart';
 import 'event_form.dart';
+import 'voice.dart';
 import 'duties.dart';
 import '../widgets/layout.dart';
 import 'invite.dart';
@@ -83,13 +84,26 @@ class HomeScreen extends StatelessWidget {
             const SplitHere(),
             _NextEventCard(event: next),
             const SizedBox(height: 10),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Нова служба', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              onPressed: () => Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => EventFormScreen(draft: s.newEventDraft(DateTime.now())))),
-            ),
+            Row(children: [
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Нова служба', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  onPressed: () => Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => EventFormScreen(draft: s.newEventDraft(DateTime.now())))),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: 'Кажи на Кайрос',
+                child: FilledButton.tonal(
+                  style: FilledButton.styleFrom(minimumSize: const Size(58, 50), padding: EdgeInsets.zero),
+                  onPressed: () => openVoice(context, s.newEventDraft(DateTime.now())),
+                  child: const Icon(Icons.mic_rounded, size: 26),
+                ),
+              ),
+            ]),
             const SizedBox(height: 14),
             _AloneCard(churchId: s.currentChurchId!),
           ],
