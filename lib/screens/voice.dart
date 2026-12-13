@@ -1,5 +1,7 @@
 // „Кажи на Кайрос“: свещеникът казва службата на глас, Кайрос попълва
 // формата, а той проверява и записва. Нищо не се записва само.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
@@ -40,9 +42,20 @@ enum _St { starting, listening, done, unavailable }
 class _VoiceScreenState extends State<VoiceScreen> {
   final _stt = SpeechToText();
   _St _st = _St.starting;
-  String _text = '';
+  String _done = ''; // казаното в предишните „парчета“ (Android спира при всяка пауза)
+  String _now = ''; // текущото парче
   String _error = '';
   VoiceParse? _parsed;
+  bool _want = false; // свещеникът още говори – пускаме слушането отново след пауза
+  bool _restarting = false;
+  int _fails = 0;
+  DateTime _lastSpeech = DateTime.now();
+  Timer? _silence;
+
+  // Пълна тишина толкова време → спираме сами.
+  static const _maxSilence = Duration(seconds: 8);
+
+  String get _text => [_done, _now].where((x) => x.trim().isNotEmpty).join(' ').trim();
 
   @override
   void initState() {
@@ -52,6 +65,8 @@ class _VoiceScreenState extends State<VoiceScreen> {
 
   @override
   void dispose() {
+    _want = false;
+    _silence?.cancel();
     _stt.cancel();
     super.dispose();
   }
@@ -71,64 +86,129 @@ class _VoiceScreenState extends State<VoiceScreen> {
     _listen();
   }
 
-  Future<void> _listen() async {
+  /// Ново слушане от нулата („Кажи отново“ или първото).
+  void _listen() {
     setState(() {
       _st = _St.listening;
-      _text = '';
+      _done = '';
+      _now = '';
       _error = '';
       _parsed = null;
+      _fails = 0;
     });
+    _want = true;
+    _lastSpeech = DateTime.now();
+    _silence?.cancel();
+    _silence = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_want && DateTime.now().difference(_lastSpeech) > _maxSilence) _finish();
+    });
+    _session();
+  }
+
+  Future<void> _session() async {
+    if (!_want || !mounted) return;
     try {
       await _stt.listen(
         onResult: _onResult,
         localeId: 'bg_BG',
-        listenFor: const Duration(seconds: 45),
-        pauseFor: const Duration(seconds: 4),
+        listenFor: const Duration(seconds: 60),
+        pauseFor: _maxSilence,
         // ignore: deprecated_member_use
         partialResults: true,
       );
     } catch (_) {
-      if (mounted) setState(() => _st = _St.unavailable);
+      _fails++;
+      if (_fails > 3 && mounted) _stopWith('Нещо прекъсна слушането. Опитайте пак.');
     }
+  }
+
+  /// Android спря сам (пауза за въздух) – пускаме го пак, текстът се пази.
+  void _again() {
+    if (!_want || _restarting || !mounted) return;
+    _restarting = true;
+    if (_now.trim().isNotEmpty) {
+      _done = _text;
+      _now = '';
+    }
+    Future.delayed(const Duration(milliseconds: 250), () async {
+      _restarting = false;
+      if (!_want || !mounted || _stt.isListening) return;
+      await _session();
+    });
   }
 
   void _onResult(SpeechRecognitionResult r) {
     if (!mounted) return;
-    setState(() => _text = r.recognizedWords);
-    if (r.finalResult) _finish();
+    final w = r.recognizedWords;
+    setState(() {
+      _now = w;
+      if (w.trim().isNotEmpty) {
+        _lastSpeech = DateTime.now();
+        _fails = 0;
+      }
+      if (r.finalResult) {
+        _done = _text;
+        _now = '';
+      }
+    });
   }
 
   void _onStatus(String s) {
     if (!mounted) return;
-    if ((s == 'done' || s == 'notListening') && _st == _St.listening) _finish();
+    if ((s == 'done' || s == 'notListening') && _want) _again();
   }
 
   void _onError(SpeechRecognitionError e) {
     if (!mounted) return;
     final msg = e.errorMsg;
+    if (msg.contains('permission')) {
+      _stopWith('Кайрос няма разрешение за микрофона. Разрешете го от настройките на телефона.');
+      return;
+    }
+    // „Не чух нищо“ при пауза е нормално – продължаваме да слушаме.
+    if (msg.contains('no_match') || msg.contains('speech_timeout')) {
+      _again();
+      return;
+    }
+    _fails++;
+    if (_fails > 3) {
+      _stopWith('Нещо прекъсна слушането. Опитайте пак.');
+    } else {
+      _again();
+    }
+  }
+
+  void _stopWith(String error) {
+    _want = false;
+    _silence?.cancel();
+    _stt.cancel();
     setState(() {
-      _error = msg.contains('no_match') || msg.contains('speech_timeout')
-          ? 'Не чух нищо. Натиснете микрофона и опитайте пак.'
-          : msg.contains('permission')
-              ? 'Кайрос няма разрешение за микрофона. Разрешете го от настройките на телефона.'
-              : 'Нещо прекъсна слушането. Опитайте пак.';
+      _error = error;
+      _done = _text;
+      _now = '';
       _st = _St.done;
+      _parsed = _done.isEmpty ? null : parseVoice(_done, DateTime.now());
     });
   }
 
   void _finish() {
     if (_st != _St.listening) return;
+    _want = false;
+    _silence?.cancel();
     _stt.stop();
     setState(() {
+      _done = _text;
+      _now = '';
       _st = _St.done;
-      _parsed = _text.trim().isEmpty ? null : parseVoice(_text, DateTime.now());
+      if (_done.isEmpty) _error = 'Не чух нищо. Натиснете микрофона и опитайте пак.';
+      _parsed = _done.isEmpty ? null : parseVoice(_done, DateTime.now());
     });
   }
 
   void _continue() {
     final e = widget.draft;
     _parsed?.applyTo(e);
-    if (_text.trim().isNotEmpty && e.note.trim().isEmpty) e.note = 'Казано: „${_text.trim()}“';
+    if (_text.isNotEmpty && e.note.trim().isEmpty) e.note = 'Казано: „$_text“';
     Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => EventFormScreen(draft: e)));
   }
 
@@ -184,7 +264,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
               const SizedBox(height: 14),
               Text(
                 listening
-                    ? 'Слушам… Кажете службата.'
+                    ? 'Слушам… Може с паузи. Натиснете, когато сте готови.'
                     : _st == _St.starting
                         ? 'Включвам микрофона…'
                         : 'Натиснете микрофона, за да кажете пак.',
@@ -192,30 +272,24 @@ class _VoiceScreenState extends State<VoiceScreen> {
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: listening ? _red : p.text),
               ),
               const SizedBox(height: 16),
-              if (_text.isEmpty && _error.isEmpty)
-                SurfaceCard(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Кажете вида, деня и часа, и за кого е.',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, height: 1.35)),
-                    const SizedBox(height: 6),
-                    Text(
-                        'Ключовите думи „адрес“ и „телефон“ помагат на Кайрос да разбере по-лесно – '
-                        'кажете ги преди самия адрес и номер.',
-                        style: TextStyle(fontSize: 16, color: p.text, height: 1.4)),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Например:\n'
-                      '„Кръщене в събота в 11, Мария 6 месеца, телефон 0888 123 456“\n\n'
-                      '„Водосвет утре в 10, семейство Петрови, адрес улица Васил Левски 200, телефон 0888 123 456“\n\n'
-                      '„Опело в понеделник в 13 часа на Нови гробища“',
-                      style: TextStyle(fontSize: 15.5, color: p.textMuted, height: 1.4),
-                    ),
-                  ]),
+              if (_text.isEmpty && _error.isEmpty && _st != _St.done)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    'Ключовите думи „адрес“ и „телефон“ помагат на Кайрос да разбере по-лесно – '
+                    'кажете ги преди самия адрес и номер.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 15.5, color: p.textMuted, height: 1.4),
+                  ),
                 ),
               if (_text.isNotEmpty)
                 SurfaceCard(
                   child: Text('„$_text“', style: const TextStyle(fontSize: 19, height: 1.35)),
                 ),
+              if (_st == _St.listening || _st == _St.starting) ...[
+                const SizedBox(height: 12),
+                _checklist(p, _text.isEmpty ? VoiceParse() : parseVoice(_text, DateTime.now())),
+              ],
               if (_error.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Text(_error,
@@ -224,7 +298,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
               ],
               if (_st == _St.done) ...[
                 const SizedBox(height: 14),
-                if (_parsed != null && !_parsed!.isEmpty) _summary(p, _parsed!),
+                if (_parsed != null && !_parsed!.isEmpty) _checklist(p, _parsed!),
                 if (_parsed != null && _parsed!.isEmpty)
                   Text('Не разбрах подробностите – ще ги попълните във формата.',
                       textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: p.textMuted)),
@@ -253,7 +327,8 @@ class _VoiceScreenState extends State<VoiceScreen> {
     );
   }
 
-  Widget _summary(Palette p, VoiceParse v) {
+  /// Какво е разбрано досега: зелено ✓ с разбраното, сиво – какво още може да се каже.
+  Widget _checklist(Palette p, VoiceParse v) {
     final e = ChurchEvent(
       id: '',
       ownerId: widget.draft.ownerId,
@@ -262,29 +337,38 @@ class _VoiceScreenState extends State<VoiceScreen> {
       startsAt: widget.draft.startsAt,
     );
     v.applyTo(e);
-    Widget row(IconData icon, String label, String value, {bool big = false}) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            Icon(icon, size: 22, color: p.primary),
-            const SizedBox(width: 12),
-            SizedBox(width: 86, child: Text(label, style: TextStyle(fontSize: 15, color: p.textMuted))),
-            Expanded(
-              child: Text(value,
-                  style: TextStyle(
-                      fontSize: big ? 26 : 17, fontWeight: big ? FontWeight.w800 : FontWeight.w700, letterSpacing: big ? 1 : 0)),
-            ),
-          ]),
-        );
+    const green = Color(0xFF3A9D5D);
+    Widget row(String label, String? value, String hint, {bool big = false}) {
+      final ok = value != null && value.isNotEmpty;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Icon(ok ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+              size: 24, color: ok ? green : p.textMuted.withValues(alpha: .6)),
+          const SizedBox(width: 10),
+          SizedBox(
+              width: 78,
+              child: Text(label,
+                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: ok ? p.text : p.textMuted))),
+          Expanded(
+            child: Text(ok ? (value ?? '') : hint,
+                style: ok
+                    ? TextStyle(fontSize: big ? 24 : 17, fontWeight: FontWeight.w800, letterSpacing: big ? 1 : 0)
+                    : TextStyle(fontSize: 14.5, color: p.textMuted.withValues(alpha: .85))),
+          ),
+        ]),
+      );
+    }
+
     return SurfaceCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Разбрах:', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 4),
-        row(Icons.church_outlined, 'Вид', v.kind?.label ?? '—'),
-        row(Icons.event_outlined, 'Кога',
-            '${v.day != null ? fmtDayLong(e.startsAt) : 'ден – не разбрах'}${v.hour != null ? ', ${fmtTime(e.startsAt)}' : ''}'),
-        if (v.forWhom.isNotEmpty) row(Icons.person_outline_rounded, 'За кого', v.forWhom),
-        if (v.phone.isNotEmpty) row(Icons.phone_outlined, 'Телефон', fmtPhoneGroups(v.phone), big: true),
-        if (v.address.isNotEmpty) row(Icons.place_outlined, 'Адрес', v.address),
+        row('Вид', v.kind?.label, 'кръщене, водосвет, опело…'),
+        row('Ден', v.day == null ? null : fmtDayLong(e.startsAt), 'утре, в събота, на 20 декември'),
+        row('Час', v.hour == null ? null : fmtTime(e.startsAt), 'в 10, в 12 и 45'),
+        row('За кого', v.forWhom, 'име, „семейство …“, възраст'),
+        row('Адрес', v.address.isNotEmpty ? v.address : (v.outside == true ? 'извън храма' : null),
+            '„адрес …“ – ако е извън храма'),
+        row('Телефон', v.phone.isEmpty ? null : fmtPhoneGroups(v.phone), '„телефон …“', big: true),
       ]),
     );
   }
