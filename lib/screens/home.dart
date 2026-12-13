@@ -16,6 +16,7 @@ import 'voice.dart';
 import 'duties.dart';
 import '../widgets/layout.dart';
 import 'invite.dart';
+import '../widgets/church_address.dart';
 
 /// Начален екран – табло, вариант Б.
 class HomeScreen extends StatelessWidget {
@@ -79,6 +80,8 @@ class HomeScreen extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _PendingCard(churchId: s.currentChurchId!, user: u),
                 ),
+            // Първи стъпки – само за председателя, докато храмът се нагласи.
+            if (s.isManagerOf(s.currentChurchId!)) _FirstStepsCard(churchId: s.currentChurchId!),
             // Дежурен тази седмица – видимо за всички в храма.
             const DutyNowCard(compact: true),
             const SplitHere(),
@@ -105,7 +108,8 @@ class HomeScreen extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 14),
-            _AloneCard(churchId: s.currentChurchId!),
+            // При председателя поканата е в „Първи стъпки“.
+            if (!s.isManagerOf(s.currentChurchId!)) _AloneCard(churchId: s.currentChurchId!),
           ],
         ),
       ],
@@ -348,6 +352,156 @@ class _AloneCardState extends State<_AloneCard> {
           child: const Text('Само аз служа тук'),
         ),
       ]),
+    );
+  }
+}
+
+/// „Първи стъпки“ за председателя: отмятат се сами, картата изчезва, когато всичко е готово.
+class _FirstStepsCard extends StatefulWidget {
+  final String churchId;
+  const _FirstStepsCard({required this.churchId});
+
+  @override
+  State<_FirstStepsCard> createState() => _FirstStepsCardState();
+}
+
+class _FirstStepsCardState extends State<_FirstStepsCard> {
+  bool? _hidden;
+
+  String get _key => 'first_steps_hidden_${widget.churchId}';
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => _hidden = p.getBool(_key) ?? false);
+    }).catchError((_) {
+      if (mounted) setState(() => _hidden = true);
+    });
+  }
+
+  Future<void> _hide() async {
+    setState(() => _hidden = true);
+    try {
+      (await SharedPreferences.getInstance()).setBool(_key, true);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final p = Palette.of(context);
+    if (_hidden != false) return const SizedBox.shrink();
+    final id = widget.churchId;
+    final church = s.currentChurch;
+    void go(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+    final steps = <(String, String, bool, VoidCallback)>[
+      (
+        'Поканете колегите',
+        'Изпратете поканата по Вайбър',
+        s.membersOf(id).length > 1,
+        () => go(InviteScreen(churchId: id)),
+      ),
+      (
+        'Направете графика на дежурствата',
+        'Кой е дежурен коя седмица',
+        s.dutiesOf(id).isNotEmpty,
+        () => go(const DutyScreen()),
+      ),
+      (
+        'Добавете адреса на храма',
+        'За Google Maps и Waze',
+        (church?.address ?? '').trim().isNotEmpty,
+        () {
+          if (church == null) return;
+          go(Scaffold(
+            appBar: AppBar(title: Text(church.name)),
+            body: ListView(padding: const EdgeInsets.all(20), children: [
+              ChurchAddressBlock(church, canEdit: true),
+            ]),
+          ));
+        },
+      ),
+      (
+        'Запишете първата служба',
+        'Или натиснете микрофона и я кажете',
+        s.visibleEvents.any((e) => e.churchId == id),
+        () => go(EventFormScreen(draft: s.newEventDraft(DateTime.now()))),
+      ),
+    ];
+    final done = steps.where((x) => x.$3).length;
+    if (done == steps.length) return const SizedBox.shrink();
+    const green = Color(0xFF3A9D5D);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: p.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: p.border),
+        ),
+        child: EdgeAccent(
+          color: green,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 6),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                const Expanded(
+                  child: Text('Първи стъпки', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                ),
+                Text('$done от ${steps.length}',
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: green)),
+                const SizedBox(width: 8),
+              ]),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: done / steps.length,
+                    minHeight: 6,
+                    color: green,
+                    backgroundColor: p.border,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              for (final (title, sub, ok, tap) in steps)
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: ok ? null : tap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(children: [
+                      Icon(ok ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                          size: 24, color: ok ? green : p.textMuted),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(title,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: ok ? p.textMuted : p.text,
+                                decoration: ok ? TextDecoration.lineThrough : null,
+                              )),
+                          if (!ok) Text(sub, style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                        ]),
+                      ),
+                      if (!ok) Icon(Icons.chevron_right_rounded, color: p.textMuted),
+                    ]),
+                  ),
+                ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(onPressed: _hide, child: const Text('Скрий')),
+              ),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }
