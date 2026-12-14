@@ -15,6 +15,7 @@ import 'change_password.dart';
 import 'creator.dart';
 import 'feedback.dart';
 import 'help.dart';
+import 'invite.dart';
 import 'privacy.dart';
 import 'my_profile.dart';
 import 'tour.dart';
@@ -361,6 +362,14 @@ class _HelpHubScreen extends StatelessWidget {
             title: const Text('Повтори обиколката'),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => openTour(context),
+          ),
+          Divider(height: 1, indent: 56, color: p.border),
+          ListTile(
+            leading: Icon(Icons.share_outlined, color: p.primary),
+            title: const Text('Препоръчай Кайрос'),
+            subtitle: const Text('На свещеници от други храмове – по Viber или с QR код.'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => go(const InviteScreen()),
           ),
           Divider(height: 1, indent: 56, color: p.border),
           ListTile(

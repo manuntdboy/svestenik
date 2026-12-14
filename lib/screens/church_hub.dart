@@ -82,6 +82,14 @@ class ChurchHubScreen extends StatelessWidget {
         subtitle: 'по Viber · код ${church.joinCode}',
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => InviteScreen(churchId: id))),
       ),
+      // Обща препоръка – без кода на храма, за свещеници от други храмове.
+      HubTile(
+        icon: Icons.share_outlined,
+        color: const Color(0xFF3FA7D6),
+        title: 'Препоръчай Кайрос',
+        subtitle: 'на свещеници от други храмове',
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteScreen())),
+      ),
     ];
 
     // Височината расте с размера на буквите, за да не се реже текстът.

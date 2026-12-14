@@ -22,7 +22,8 @@ String? joinCodeFrom(String? text) {
 
 /// „Покани колега“: QR код и връзка към страницата за сваляне.
 /// С [churchId] поканата носи и кода на храма – колегата влиза направо в него
-/// (председателят само одобрява).
+/// (председателят само одобрява). Без [churchId] е „Препоръчай Кайрос“ – обща
+/// препоръка към свещеници от други храмове, без код.
 class InviteScreen extends StatelessWidget {
   final String? churchId;
   const InviteScreen({super.key, this.churchId});
@@ -32,9 +33,12 @@ class InviteScreen extends StatelessWidget {
     if (c == null) {
       return (
         kDownloadPage,
-        'Кайрос – приложението за свещеници: календар, дежурства, почивки, каса, склад и чат на храма.\n'
-            'На Android се сваля, на iPhone се отваря в браузъра – от тази страница:\n\n'
-            '$kDownloadPage'
+        'Кайрос – Вашият верен помощник в храма.\n\n'
+            'Службите, дежурствата, почивките, касата и складът на храма – подредени на едно място, '
+            'плюс чат с колегите.\n\n'
+            'На Android се изтегля като приложение, на iPhone се отваря в браузъра – оттук:\n'
+            '$kDownloadPage\n\n'
+            'След регистрацията изберете своя храм и председателят ще Ви одобри.'
       );
     }
     final link = '$kDownloadPage?kod=${c.joinCode}';
@@ -65,7 +69,7 @@ class InviteScreen extends StatelessWidget {
     final (link, message) = _invite(s);
     final withCode = link != kDownloadPage;
     return Scaffold(
-      appBar: AppBar(title: Text(withCode ? 'Покани в храма' : 'Покани колега')),
+      appBar: AppBar(title: Text(withCode ? 'Покани в храма' : 'Препоръчай Кайрос')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
@@ -74,8 +78,9 @@ class InviteScreen extends StatelessWidget {
                 withCode
                     ? 'Колегата получава връзка за изтегляне и кода на храма. След регистрацията '
                         'заявката към храма тръгва сама – вие само одобрявате.'
-                    : 'Колегата сканира кода с камерата на телефона си. Отваря се страницата „Свали Кайрос“ – '
-                        'на Android сваля приложението, на iPhone отваря сайта.',
+                    : 'Препоръчайте Кайрос на свещеници от други храмове. Те сканират кода с камерата или '
+                        'отварят връзката – на Android свалят приложението, на iPhone отварят сайта. '
+                        'След регистрацията сами избират своя храм.',
                 style: TextStyle(fontSize: 16, color: p.textMuted)),
             const SizedBox(height: 20),
             Center(
@@ -101,10 +106,10 @@ class InviteScreen extends StatelessWidget {
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               icon: const Icon(Icons.copy_rounded),
-              label: const Text('Копирай поканата'),
+              label: Text(withCode ? 'Копирай поканата' : 'Копирай съобщението'),
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: message));
-                if (context.mounted) showMessage(context, 'Поканата е копирана.');
+                if (context.mounted) showMessage(context, withCode ? 'Поканата е копирана.' : 'Съобщението е копирано.');
               },
             ),
             const SizedBox(height: 18),
