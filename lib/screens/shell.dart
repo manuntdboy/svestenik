@@ -114,6 +114,17 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       await openTour(context, update: s.visibleEvents.isNotEmpty);
     } else if (!await voiceIntroSeen() && mounted) {
       await openTour(context, voiceOnly: true);
+    } else {
+      // Картичките за касата – веднъж, щом храмът има касиер (за председателя и касиера).
+      final cid = s.currentChurchId;
+      if (cid != null &&
+          (s.currentChurch?.cashEnabled ?? false) &&
+          s.cashierOf(cid) != null &&
+          s.canSeeCash(cid) &&
+          !await cashIntroSeen(cid) &&
+          mounted) {
+        await openCashIntro(context, cid);
+      }
     }
   }
 

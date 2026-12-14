@@ -9,6 +9,7 @@ import '../widgets/cash_lock.dart';
 import '../widgets/common.dart';
 import '../widgets/desk_chrome.dart';
 import 'cash_more.dart';
+import 'cash_guide.dart';
 import '../widgets/church_banner.dart';
 import '../widgets/layout.dart';
 
@@ -78,6 +79,12 @@ class _CashScreenState extends State<CashScreen> {
       appBar: AppBar(
         title: const Text('Каса'),
         actions: [
+          if (holder)
+            IconButton(
+              tooltip: 'Ръководство за касата',
+              icon: const Icon(Icons.help_outline_rounded),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CashGuideScreen())),
+            ),
           if (s.isManagerOf(church))
             IconButton(
               tooltip: 'Настройки на касата',

@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'event_detail.dart';
 import 'my_profile.dart';
+import 'tour.dart';
 
 /// Профил на свещеник в храма: име, роля, цвят и предстоящите му събития.
 /// По-късно тук идват рожден ден, имен ден, ръкоположение и снимка.
@@ -211,6 +212,10 @@ class PriestProfileScreen extends StatelessWidget {
                       if (context.mounted) {
                         showMessage(context,
                             v ? '${u.fullName} вече е касиер.' : '${u.fullName} вече не е касиер.');
+                      }
+                      // Председателят вижда картичките за касата веднага след назначаването.
+                      if (v && s.isManagerOf(churchId) && !await cashIntroSeen(churchId) && context.mounted) {
+                        await openCashIntro(context, churchId);
                       }
                     } on AppError catch (e) {
                       if (context.mounted) showMessage(context, e.message);

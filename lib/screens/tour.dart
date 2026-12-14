@@ -53,6 +53,27 @@ Future<void> openTour(BuildContext context, {bool update = false, bool voiceOnly
   ));
 }
 
+// ---------------------------------------------------------- Каса
+
+String _cashKey(String churchId) => 'cash_intro_$churchId';
+
+/// Картичките за касата – веднъж за храма, на председателя и на касиера.
+Future<bool> cashIntroSeen(String churchId) async {
+  try {
+    return (await SharedPreferences.getInstance()).getBool(_cashKey(churchId)) ?? false;
+  } catch (_) {
+    return true;
+  }
+}
+
+Future<void> openCashIntro(BuildContext context, String churchId) {
+  final s = AppScope.read(context);
+  return Navigator.of(context).push(MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => TourScreen(role: s.isManagerOf(churchId) ? 'chair' : 'cashier', cashChurch: churchId),
+  ));
+}
+
 class _Card {
   final String title;
   final String text;
@@ -65,7 +86,9 @@ class TourScreen extends StatefulWidget {
   final String role; // 'chair' | 'cashier' | ''
   final bool update;
   final bool voiceOnly;
-  const TourScreen({super.key, required this.role, this.update = false, this.voiceOnly = false});
+  final String? cashChurch; // картичките за касата
+  const TourScreen(
+      {super.key, required this.role, this.update = false, this.voiceOnly = false, this.cashChurch});
 
   @override
   State<TourScreen> createState() => _TourScreenState();
@@ -75,7 +98,9 @@ class _TourScreenState extends State<TourScreen> {
   final _page = PageController();
   int _i = 0;
 
-  late final List<_Card> _cards = widget.voiceOnly
+  late final List<_Card> _cards = widget.cashChurch != null
+      ? _cashCards(widget.role == 'chair')
+      : widget.voiceOnly
       ? const [_voiceCard]
       : widget.update
           ? _updateCards
@@ -155,7 +180,13 @@ class _TourScreenState extends State<TourScreen> {
   }
 
   Future<void> _close() async {
-    await _markSeen();
+    if (widget.cashChurch != null) {
+      try {
+        await (await SharedPreferences.getInstance()).setBool(_cashKey(widget.cashChurch!), true);
+      } catch (_) {}
+    } else {
+      await _markSeen();
+    }
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -216,7 +247,7 @@ class _TourScreenState extends State<TourScreen> {
                       : () => _page.nextPage(duration: const Duration(milliseconds: 280), curve: Curves.easeOut),
                   child: Text(
                       last
-                          ? (widget.voiceOnly
+                          ? (widget.voiceOnly || widget.cashChurch != null
                               ? 'Разбрах'
                               : widget.update
                                   ? 'Разгледайте'
@@ -688,3 +719,267 @@ Widget _artVoice(Palette p) {
         ])),
   ]);
 }
+
+// ---------------------------------------------------------- Картички за касата
+
+const _cGreen = Color(0xFF3A9D5D);
+const _cRed = Color(0xFFE5484D);
+const _cOrange = Color(0xFFE08A3C);
+const _cBlue = Color(0xFF5B8DEF);
+
+List<_Card> _cashCards(bool chair) => [
+      chair
+          ? const _Card(
+              'Касиерът е назначен',
+              'Касата и складът са само за Вас и касиера. Влизате от „Храм“ → „Каса“ или „Склад“. Ето накратко как работят.',
+              _artCashStart)
+          : const _Card(
+              'Вие сте касиер на храма',
+              'Касата и складът са само за Вас и председателя. Влизате от „Храм“ → „Каса“ или „Склад“.',
+              _artCashStart),
+      const _Card(
+          'Приход и разход',
+          'Натиснете „Нов запис“, изберете приход или разход, в брой или в банка, сума и вид (свещи, треби, ток…). '
+              'Всеки запис получава номер и дата.',
+          _artCashRows),
+      const _Card(
+          'Разходи над 100 €',
+          'Разход до 100 € на ден влиза направо. По-голям чака одобрение от другия от двамата – той получава известие.',
+          _artCashApprove),
+      const _Card(
+          'Сгрешен запис',
+          'Не се трие. Отворете го и натиснете „Сторнирай“: сумата се връща, а следата остава. После въведете вярната сума.',
+          _artCashReverse),
+      const _Card(
+          'Склад',
+          'Свещите (в килограми) и ценните книжа (в брой): „Зареди“ и „Изпиши“. Изписването чака одобрение, както в касата. '
+              'Наличността се смята сама, а под минимума Кайрос предупреждава.',
+          _artCashStock),
+      const _Card(
+          'В края на месеца',
+          'Последния ден от месеца в 18:00 идва напомняне. Касиерът приключва месеца, председателят одобрява. '
+              'От „Справки“ печатате или сваляте Excel. Касата може да се заключи с ПИН от „Профил“ → „Каса и склад“.',
+          _artCashMonth),
+      const _Card(
+          'Ръководство за касата',
+          'Забравили сте нещо? Натиснете „?“ горе вдясно в касата. Там е всичко подробно: начално салдо, приходна и '
+              'разходна книга, банка, одобрения, сторно, приключване на месеца, справки и склад.',
+          _artCashGuide),
+      const _Card(
+          'Скоро: касови ордери',
+          'Предстои в Кайрос да бъдат добавени и бланки за касови ордери – приходни и разходни. '
+              'Ще Ви уведомим, когато са готови.',
+          _artCashOrders),
+    ];
+
+Widget _tintIcon(IconData i, Color c, {double size = 34}) => Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: c.withValues(alpha: .2), borderRadius: BorderRadius.circular(size * .28)),
+      child: Icon(i, size: size * .56, color: c),
+    );
+
+Widget _rows(Palette p, List<Widget> rows) => _box(p,
+    width: 290,
+    padding: EdgeInsets.zero,
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      for (var k = 0; k < rows.length; k++) ...[
+        if (k > 0) Divider(height: 1, color: p.border),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10), child: rows[k]),
+      ],
+    ]));
+
+Widget _amt(Palette p, String amt, String what, Color c, {bool struck = false}) => Opacity(
+      opacity: struck ? .55 : 1,
+      child: Row(children: [
+        SizedBox(
+          width: 104,
+          child: Text(amt,
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: struck ? p.text : c,
+                  decoration: struck ? TextDecoration.lineThrough : null)),
+        ),
+        Expanded(
+            child: Text(what,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: p.textMuted))),
+      ]),
+    );
+
+Widget _artCashStart(Palette p) => Stack(clipBehavior: Clip.none, children: [
+      _tintIcon(Icons.payments_outlined, _cGreen, size: 120),
+      Positioned(
+        right: -16,
+        bottom: -12,
+        child: Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(color: p.bg, shape: BoxShape.circle),
+          child: _tintIcon(Icons.lock_outline_rounded, _cBlue, size: 42),
+        ),
+      ),
+    ]);
+
+Widget _artCashRows(Palette p) => Stack(clipBehavior: Clip.none, children: [
+      _rows(p, [
+        _amt(p, '+ 120,00 €', 'Свещи · в брой', _cGreen),
+        _amt(p, '+ 50,00 €', 'Треби · в брой', _cGreen),
+        _amt(p, '− 45,00 €', 'Ток · банка', _cRed),
+      ]),
+      Positioned(
+        right: -8,
+        bottom: -26,
+        child: _pill('Нов запис', p.primary, p.onPrimary, icon: Icons.add_rounded),
+      ),
+    ]);
+
+Widget _artCashApprove(Palette p) => _box(p,
+    width: 290,
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Row(children: [
+        const Expanded(
+            child: Text('− 230,00 €', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _cRed))),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(color: _cOrange.withValues(alpha: .2), borderRadius: BorderRadius.circular(10)),
+          child: const Text('Чака одобрение',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _cOrange)),
+        ),
+      ]),
+      const SizedBox(height: 4),
+      Text('Ремонти и поддръжка · банка', style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(child: _pill('Одобри', _cGreen, Colors.white)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            alignment: Alignment.center,
+            decoration:
+                BoxDecoration(border: Border.all(color: p.border), borderRadius: BorderRadius.circular(20)),
+            child: const Text('Върни', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          ),
+        ),
+      ]),
+    ]));
+
+Widget _artCashReverse(Palette p) => _rows(p, [
+      _amt(p, '− 80,00 €', '№ 13 · сгрешена сума', _cRed, struck: true),
+      _amt(p, '+ 80,00 €', '№ 14 · сторно на № 13', _cGreen),
+      _amt(p, '− 8,00 €', '№ 15 · вярната сума', _cRed),
+    ]);
+
+Widget _artCashStock(Palette p) {
+  Widget row(String name, String qty, {bool low = false}) => Row(children: [
+        _tintIcon(Icons.inventory_2_outlined, _cOrange, size: 30),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+            if (low)
+              const Text('под минимума',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _cRed)),
+          ]),
+        ),
+        Text(qty,
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: low ? _cRed : p.text)),
+      ]);
+  return _rows(p, [
+    row('Свещи 0,50 €', '14 кг'),
+    row('Свещи 1 €', '2 кг', low: true),
+    row('Кръщелни свидетелства', '25 бр'),
+  ]);
+}
+
+Widget _artCashMonth(Palette p) => SizedBox(
+      width: 290,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        _box(p,
+            width: 290,
+            padding: const EdgeInsets.all(12),
+            child: Row(children: [
+              _tintIcon(Icons.notifications_outlined, _cOrange, size: 38),
+              const SizedBox(width: 12),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Приключете касата', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                Text('31 декември · 18:00', style: TextStyle(fontSize: 13, color: p.textMuted)),
+              ]),
+            ])),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+              child: _box(p,
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: const Center(child: Text('Печат', style: TextStyle(fontWeight: FontWeight.w700))))),
+          const SizedBox(width: 8),
+          Expanded(
+              child: _box(p,
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: const Center(child: Text('Excel', style: TextStyle(fontWeight: FontWeight.w700))))),
+          const SizedBox(width: 8),
+          _box(p,
+              width: 52,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Icon(Icons.lock_outline_rounded, color: p.primary)),
+        ]),
+      ]),
+    );
+
+Widget _artCashGuide(Palette p) => SizedBox(
+      width: 290,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        _box(p,
+            width: 290,
+            padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+            child: Row(children: [
+              const Expanded(
+                  child: Text('Каса на храма', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                    border: Border.all(color: p.primary, width: 2), borderRadius: BorderRadius.circular(13)),
+                child: _tintIcon(Icons.help_outline_rounded, p.primary, size: 36),
+              ),
+            ])),
+        const SizedBox(height: 10),
+        _rows(p, [
+          for (final (i, t, c) in const [
+            (Icons.groups_outlined, 'Кой води касата', _cBlue),
+            (Icons.add_rounded, 'Приходна книга', _cGreen),
+            (Icons.flag_outlined, 'Приключване на месеца…', Color(0xFFD46A9A)),
+          ])
+            Row(children: [
+              _tintIcon(i, c, size: 28),
+              const SizedBox(width: 10),
+              Text(t, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            ]),
+        ]),
+      ]),
+    );
+
+Widget _artCashOrders(Palette p) => Stack(clipBehavior: Clip.none, children: [
+      Container(
+        width: 200,
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF4EFE3),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFD8CFBB)),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Center(
+            child: Text('КАСОВ ОРДЕР',
+                style: TextStyle(
+                    fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: .5, color: Color(0xFF2A2A2A))),
+          ),
+          const SizedBox(height: 10),
+          Container(height: 1, color: const Color(0xFFC9BFA8)),
+          for (final w in const [140.0, 105.0, 125.0, 80.0]) ...[
+            const SizedBox(height: 9),
+            _bar(const Color(0xFFD9D0BC), w),
+          ],
+        ]),
+      ),
+      Positioned(right: -26, top: -14, child: _pill('Скоро', Palette.yellow, const Color(0xFF3A2A00))),
+    ]);
