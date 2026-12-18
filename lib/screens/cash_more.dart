@@ -443,15 +443,20 @@ class _CashReportScreenState extends State<CashReportScreen> {
       const Text('Начално салдо', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6),
       for (final o in ops)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Row(children: [
-            Expanded(
-              child: Text('${o.account == 'bank' ? 'Банка' : 'Брой'} · ${o.ref} · ${_dShort.format(o.date)}',
-                  style: TextStyle(fontSize: 15, color: p.textMuted)),
-            ),
-            Text(fmtEur(o.amount), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-          ]),
+        InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => showCashEntry(context, o),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(children: [
+              Expanded(
+                child: Text('${o.account == 'bank' ? 'Банка' : 'Брой'} · ${o.ref} · ${_dShort.format(o.date)}',
+                    style: TextStyle(fontSize: 15, color: p.textMuted)),
+              ),
+              Text(fmtEur(o.amount), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              Icon(Icons.chevron_right_rounded, size: 20, color: p.textMuted),
+            ]),
+          ),
         ),
     ];
   }

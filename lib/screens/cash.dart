@@ -224,7 +224,35 @@ class _CashScreenState extends State<CashScreen> {
             ]),
           ]),
         ),
-        // Началното салдо – само докато не е въведено; после е в „Справки“.
+        // Въведеното начално салдо – ред, който се натиска (оттам е „Сторно“, ако е сгрешено).
+        for (final acc in const ['cash', 'bank'])
+          if (s.openingFor(church, acc) case final o? when o.isApproved)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Material(
+                color: p.surface,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14), side: BorderSide(color: p.border)),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => showCashEntry(context, o),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+                    child: Row(children: [
+                      Icon(Icons.flag_outlined, size: 20, color: p.textMuted),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text('Начално салдо · ${acc == 'bank' ? 'банка' : 'брой'}',
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                      ),
+                      Text(fmtEur(o.amount), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                      Icon(Icons.chevron_right_rounded, color: p.textMuted),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+        // Началното салдо – бутон, докато не е въведено.
         if (s.openingAccountsLeft(church).isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 10),
@@ -1027,8 +1055,9 @@ class _CashEntryFormState extends State<CashEntryForm> {
     if (_book == CashBook.opening) {
       final ok = await confirm(
           context,
-          'Началното салдо е еднократно',
-          '${fmtEur(amount)} ${_account == 'bank' ? 'в банката' : 'в брой'}. След като влезе, не може да се променя.',
+          'Запиши началното салдо?',
+          '${fmtEur(amount)} ${_account == 'bank' ? 'в банката' : 'в брой'}. '
+              'Ако е сгрешено, после се поправя със „Сторно“ и ново салдо.',
           'Запиши');
       if (!ok || !mounted) return;
     }
@@ -1144,8 +1173,9 @@ class _CashEntryFormState extends State<CashEntryForm> {
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Text(
                     'Колко пари има касата в деня, от който започвате да я водите в Кайрос. '
-                    'Въвежда се само веднъж${st.hasBank ? ' за брой и веднъж за банката' : ''} и после '
-                    'не може да се променя. Не се брои като приход.',
+                    'Въвежда се веднъж${st.hasBank ? ' за брой и веднъж за банката' : ''}. '
+                    'Ако е сгрешено: натиснете го в касата → „Сторно“ с причина → въведете ново. '
+                    'Не се брои като приход.',
                     style: TextStyle(fontSize: 15, color: p.textMuted)),
               ),
             if (_book != CashBook.transfer && _book != CashBook.opening) ...[
