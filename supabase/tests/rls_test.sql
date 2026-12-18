@@ -592,9 +592,27 @@ select t.fails(format($$select public.cash_add(%L,'opening',5,'Начално с
 select t.as_user(:'B');
 select t.ok((select number from public.cash_decide(:'o1', true, null)) = 1, 'касиерът потвърждава началното салдо – Н-1');
 select t.as_user(:'D');
-select t.fails(format($$select public.cash_reverse(%L, 'смяна')$$, :'o1'), 'началното салдо не се сторнира', 'not_reversible');
 select t.fails(format($$select public.cash_add(%L,'opening',5,'Начално салдо',null,null,'cash',null,null,null)$$, :'cid2'),
                'началното салдо е еднократно', 'opening_exists');
+-- Грешно салдо: сторно, после ново (18.12.2026).
+select t.fails(format($$select public.cash_reverse(%L, '')$$, :'o1'), 'сторно на салдото иска причина', 'reason_required');
+select id as ro1 from public.cash_reverse(:'o1', 'грешна сума') \gset
+select t.ok((select amount = -1000 and book = 'opening' and status = 'pending' from cash_entries where id = :'ro1'),
+            'сторното на салдото е обратен запис и чака касиера');
+select t.fails(format($$select public.cash_add(%L,'opening',5,'Начално салдо',null,null,'cash',null,null,null)$$, :'cid2'),
+               'докато сторното чака, ново салдо не се въвежда', 'opening_exists');
+select t.as_user(:'B');
+select public.cash_decide(:'ro1', true, null) \g /dev/null
+select t.ok((select reversed_by is not null from cash_entries where id = :'o1'), 'салдото е сторнирано');
+select t.as_user(:'D');
+select id as o2 from public.cash_add(:'cid2','opening',900,'Начално салдо',null,null,'cash',null,null,null) \gset
+select t.ok((select status from cash_entries where id = :'o2') = 'pending', 'след сторното се въвежда ново салдо');
+select t.as_user(:'B');
+select public.cash_decide(:'o2', true, null) \g /dev/null
+select t.ok((select coalesce(sum(amount), 0) from cash_entries
+              where church_id = :'cid2' and book = 'opening' and status = 'approved') = 900,
+            'действащото салдо е новото (1000 − 1000 + 900)');
+select t.as_user(:'D');
 -- Приключване на месец и задна дата
 select (date_trunc('month', current_date) - interval '1 month')::date as prev \gset
 select t.as_user(:'D');
