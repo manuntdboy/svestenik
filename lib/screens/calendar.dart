@@ -12,6 +12,8 @@ import 'duties.dart';
 import 'search.dart';
 import '../widgets/requests.dart';
 import '../widgets/church_banner.dart';
+import '../widgets/update_banner.dart';
+import '../widgets/whats_new.dart' show buildNumber;
 import '../widgets/layout.dart';
 
 enum CalView { day, week, month }
@@ -125,6 +127,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
             // В кой храм съм и с каква роля (смяна при повече храмове).
             const ChurchBanner(),
             const SizedBox(height: 10),
+            // Нова версия – тънка лента и тук: повечето отварят направо календара.
+            UpdateBanner(compact: true, required: buildNumber > 0 && buildNumber < s.minBuild),
             // Търсене – малко, горе вдясно (дежурствата и почивките са в „Храм“).
             Row(
               mainAxisAlignment: MainAxisAlignment.end,

@@ -7,7 +7,9 @@ import '../theme.dart';
 class UpdateBanner extends StatelessWidget {
   /// true – създателят е задал минимална версия и тази е по-стара.
   final bool required;
-  const UpdateBanner({super.key, this.required = false});
+  /// Тънка лента на един ред – за календара, където мястото е ценно.
+  final bool compact;
+  const UpdateBanner({super.key, this.required = false, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
@@ -17,6 +19,7 @@ class UpdateBanner extends StatelessWidget {
         final u = Updater.i;
         if (!u.available && !required) return const SizedBox.shrink();
         final busy = u.progress != null;
+        if (compact) return _compact(u, busy);
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Container(
@@ -58,6 +61,45 @@ class UpdateBanner extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _compact(Updater u, bool busy) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+        decoration: BoxDecoration(color: Palette.yellow, borderRadius: BorderRadius.circular(14)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.system_update_rounded, color: Palette.onYellow, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(u.available ? 'Нова версия на Кайрос' : 'Нова версия – отворете App Tester',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Palette.onYellow)),
+            ),
+            if (u.available)
+              FilledButton(
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    backgroundColor: Palette.onYellow,
+                    foregroundColor: Palette.yellow),
+                onPressed: busy ? null : u.install,
+                child: Text(busy ? '${u.progress}%' : 'Обнови'),
+              )
+            else
+              const SizedBox(height: 38),
+          ]),
+          if (u.error != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0, 4, 6, 4),
+              child: Text(u.error!, style: const TextStyle(fontSize: 13, color: Palette.onYellow)),
+            ),
+        ]),
+      ),
     );
   }
 }

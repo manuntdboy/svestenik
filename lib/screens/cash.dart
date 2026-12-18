@@ -748,8 +748,7 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
       final canReverse = s.canSeeCash(e.churchId) &&
           e.isApproved &&
           !e.isReversal &&
-          e.reversedBy == null &&
-          e.book != CashBook.opening;
+          e.reversedBy == null;
       final ev = e.eventId == null ? null : s.eventById(e.eventId!);
       return SafeArea(
         child: SingleChildScrollView(

@@ -52,7 +52,23 @@ const _cardinal = {
   'седемнадесет': 17, 'седемнайсет': 17, 'осемнадесет': 18, 'осемнайсет': 18,
   'деветнадесет': 19, 'деветнайсет': 19, 'двадесет': 20, 'двайсет': 20,
   'тридесет': 30, 'трийсет': 30, 'четиридесет': 40, 'четирийсет': 40, 'петдесет': 50,
+  // За телефона: „нула осемстотин осемдесет и осем…“
+  'шестдесет': 60, 'шейсет': 60, 'седемдесет': 70, 'осемдесет': 80, 'деветдесет': 90,
+  'сто': 100, 'двеста': 200, 'триста': 300, 'четиристотин': 400, 'петстотин': 500,
+  'шестстотин': 600, 'седемстотин': 700, 'осемстотин': 800, 'деветстотин': 900,
 };
+
+/// Слива ли се числото [b] с групата [a], както се казва на глас:
+/// „осемстотин | осемдесет“ → 880, „осемдесет и | осем“ → 88, „сто | двайсет и три“ → 123.
+/// Цифри с водеща нула („0888“) и дълги числа остават както са.
+bool _phoneJoins(String a, String b, bool viaI) {
+  bool literal(String x) => x.startsWith('0') || x.startsWith('+') || x.length > 3;
+  if (literal(a) || literal(b)) return false;
+  final x = int.parse(a), y = int.parse(b);
+  if (x >= 100 && x % 100 == 0 && y < 100) return true;
+  if (viaI && x % 10 == 0 && x % 100 >= 20 && y >= 1 && y <= 9) return true;
+  return false;
+}
 
 const _ordinal = {
   'първи': 1, 'втори': 2, 'трети': 3, 'четвърти': 4, 'пети': 5, 'шести': 6,
@@ -176,16 +192,32 @@ VoiceParse parseVoice(String text, DateTime now) {
     final plus = t.low.startsWith('+') || t.low.startsWith('359');
     if (!(t.low.startsWith('0') || plus || afterWord)) continue;
     final want = plus ? 13 : 10;
-    var s = '';
-    var j = i;
-    while (j < toks.length && toks[j].digits && s.length < want) {
-      s += toks[j].low;
-      j++;
+    // Числата се събират по групи, както се казват; „80 и 8“ е 88, не „80“ и край.
+    final groups = <String>[];
+    var j = i, end = i; // end – първото невзето парче
+    while (j < toks.length) {
+      var k = j;
+      var viaI = false;
+      if (toks[j].low == 'и' && groups.isNotEmpty && j + 1 < toks.length && toks[j + 1].digits) {
+        viaI = true;
+        k = j + 1;
+      }
+      if (!toks[k].digits) break;
+      final x = toks[k].low;
+      if (groups.isNotEmpty && _phoneJoins(groups.last, x, viaI)) {
+        groups[groups.length - 1] = '${int.parse(groups.last) + int.parse(x)}';
+      } else {
+        if (viaI || groups.join().length >= want) break;
+        groups.add(x);
+      }
+      j = k + 1;
+      end = j;
     }
+    final s = groups.join();
     final len = s.replaceAll('+', '').length;
     if (len >= 9) {
       r.phone = s;
-      for (var k = i; k < j; k++) {
+      for (var k = i; k < end; k++) {
         use(k);
       }
       if (afterWord) use(i - 1);

@@ -433,7 +433,10 @@ class _CashReportScreenState extends State<CashReportScreen> {
 
   List<Widget> _openings(BuildContext context, List<CashEntry> all) {
     final p = Palette.of(context);
-    final ops = all.where((e) => e.book == CashBook.opening && e.isApproved).toList();
+    // Само действащото салдо – сторнираното и сторното му се виждат в книгата.
+    final ops = all
+        .where((e) => e.book == CashBook.opening && e.isApproved && !e.isReversal && e.reversedBy == null)
+        .toList();
     if (ops.isEmpty) return [];
     return [
       const SizedBox(height: 18),

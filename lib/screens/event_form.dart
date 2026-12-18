@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show TickerCanceled;
 
 import '../data/app_state.dart';
 import '../data/notifier.dart';
@@ -12,14 +13,24 @@ class EventFormScreen extends StatefulWidget {
   final ChurchEvent draft;
   final bool editing;
   final bool copying;
+  /// Телефонът е попълнен от „Кажи на Кайрос“ – полето светва, за да се провери.
+  final bool phoneFromVoice;
   const EventFormScreen(
-      {super.key, required this.draft, this.editing = false, this.copying = false});
+      {super.key,
+      required this.draft,
+      this.editing = false,
+      this.copying = false,
+      this.phoneFromVoice = false});
 
   @override
   State<EventFormScreen> createState() => _EventFormScreenState();
 }
 
-class _EventFormScreenState extends State<EventFormScreen> {
+class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProviderStateMixin {
+  // След диктовка: червено – номерът не е пълен, жълто – пълен, но да се провери.
+  // Рамката примигва 3 пъти и остава оцветена, докато отецът не докосне полето.
+  late bool _checkPhone = widget.phoneFromVoice && widget.draft.phone.trim().isNotEmpty;
+  late final _blink = AnimationController(vsync: this, duration: const Duration(milliseconds: 600));
   late EventKind _kind = widget.draft.kind;
   late DateTime _start = widget.draft.startsAt;
   late int _duration = widget.draft.durationMinutes;
@@ -44,7 +55,84 @@ class _EventFormScreenState extends State<EventFormScreen> {
   late final _note = TextEditingController(text: widget.draft.note);
 
   @override
+  void initState() {
+    super.initState();
+    if (_checkPhone) _blinkThree();
+  }
+
+  Future<void> _blinkThree() async {
+    try {
+      for (var i = 0; i < 3 && mounted; i++) {
+        await _blink.forward(from: 0).orCancel;
+        await _blink.reverse().orCancel;
+      }
+    } on TickerCanceled {
+      // Отецът докосна полето – миганието спира.
+    }
+  }
+
+  /// Пълен ли е номерът: 10 цифри, или +359 и още 9.
+  static bool phoneComplete(String phone) {
+    final t = phone.trim();
+    final d = t.replaceAll(RegExp(r'\D'), '');
+    if (t.startsWith('+') || d.startsWith('359')) return d.length == 12;
+    return d.length == 10;
+  }
+
+  void _phoneSeen() {
+    if (!_checkPhone) return;
+    _blink.stop();
+    setState(() => _checkPhone = false);
+  }
+
+  // Едно и също дърво и при проверка, и без – иначе полето губи фокуса при докосване.
+  Widget _phoneField(TextStyle style) {
+    final ok = phoneComplete(_phone.text);
+    final c = ok ? Palette.yellow : const Color(0xFFE5534B);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      AnimatedBuilder(
+        animation: _blink,
+        builder: (context, child) => DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: _checkPhone
+                ? [BoxShadow(color: c.withValues(alpha: .15 + .35 * _blink.value), spreadRadius: 4)]
+                : const [],
+          ),
+          child: child,
+        ),
+        child: TextField(
+          controller: _phone,
+          keyboardType: TextInputType.phone,
+          style: style,
+          onTap: _phoneSeen,
+          onChanged: (_) => _phoneSeen(),
+          decoration: _checkPhone
+              ? InputDecoration(
+                  fillColor: c.withValues(alpha: .12),
+                  enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: c, width: 2)),
+                )
+              : const InputDecoration(),
+        ),
+      ),
+      if (_checkPhone) ...[
+        const SizedBox(height: 6),
+        Row(children: [
+          Icon(ok ? Icons.info_outline_rounded : Icons.warning_amber_rounded, size: 18, color: c),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(ok ? 'Проверете номера.' : 'Номерът изглежда непълен – проверете го.',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c)),
+          ),
+        ]),
+      ],
+    ]);
+  }
+
+  @override
   void dispose() {
+    _blink.dispose();
     for (final c in [_forWhom, _phone, _address, _note]) {
       c.dispose();
     }
@@ -574,14 +662,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
                 },
               ),
             ),
-            _section(
-              'Телефон за връзка',
-              TextField(
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                style: fieldStyle,
-              ),
-            ),
+            _section('Телефон за връзка', _phoneField(fieldStyle)),
             _section(
                 'Къде',
                 _twoWay('В храма', 'Извън храма', _outside, (v) => setState(() {

@@ -229,7 +229,10 @@ class _VoiceScreenState extends State<VoiceScreen> {
     final e = widget.draft;
     _parsed?.applyTo(e);
     if (_text.isNotEmpty && e.note.trim().isEmpty) e.note = 'Казано: „$_text“';
-    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => EventFormScreen(draft: e)));
+    Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+            builder: (_) => EventFormScreen(draft: e, phoneFromVoice: (_parsed?.phone ?? '').isNotEmpty)));
   }
 
   @override

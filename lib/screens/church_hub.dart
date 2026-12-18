@@ -82,14 +82,6 @@ class ChurchHubScreen extends StatelessWidget {
         subtitle: 'по Viber · код ${church.joinCode}',
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => InviteScreen(churchId: id))),
       ),
-      // Обща препоръка – без кода на храма, за свещеници от други храмове.
-      HubTile(
-        icon: Icons.share_outlined,
-        color: const Color(0xFF3FA7D6),
-        title: 'Препоръчай Кайрос',
-        subtitle: 'на свещеници от други храмове',
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteScreen())),
-      ),
     ];
 
     // Височината расте с размера на буквите, за да не се реже текстът.
@@ -121,6 +113,18 @@ class ChurchHubScreen extends StatelessWidget {
             const ChurchBanner(),
             const SizedBox(height: 8),
             ...rows,
+            // Обща препоръка – без кода на храма, за свещеници от други храмове.
+            // На цялата ширина: не е част от храма, а препоръка навън.
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: WideHubTile(
+                icon: Icons.share_outlined,
+                color: const Color(0xFF3FA7D6),
+                title: 'Препоръчай Кайрос',
+                subtitle: 'на свещеници от други храмове',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteScreen())),
+              ),
+            ),
             SurfaceCard(
               padding: EdgeInsets.zero,
               child: Column(children: [
@@ -297,6 +301,66 @@ class HubTile extends StatelessWidget {
               ],
             ),
           ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Плочка на цялата ширина – иконка, заглавие и подзаглавие на един ред, стрелка вдясно.
+class WideHubTile extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  const WideHubTile({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Semantics(
+      button: true,
+      label: '$title, $subtitle',
+      child: Material(
+        color: p.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: p.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: EdgeAccent(
+            color: color,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(15, 12, 10, 12),
+              child: Row(children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                      color: color.withValues(alpha: p.dark ? .22 : .15), borderRadius: BorderRadius.circular(10)),
+                  child: Icon(icon, size: 21, color: color),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    Text(subtitle, style: TextStyle(fontSize: 13, color: p.textMuted)),
+                  ]),
+                ),
+                Icon(Icons.chevron_right_rounded, color: p.textMuted),
+              ]),
+            ),
           ),
         ),
       ),

@@ -133,12 +133,15 @@ Future<bool> editChurchVicariate(BuildContext context,
   final s = AppScope.read(context);
   if (s.dioceses.isEmpty) await s.loadPlaces();
   if (!context.mounted) return false;
-  final all = s.isCreator;
-  final options = <(String, String)>[
-    for (final d in all ? s.dioceses : s.dioceses.where((d) => d.id == dioceseId))
-      for (final v in s.vicariatesOf(d.id))
-        (v.id, '${all ? '${d.name} · ' : ''}${v.name}${v.isCenter ? ' (епархийски център)' : ''}'),
-  ];
+  // Създателят може да премести храм и в друга епархия, но по подразбиране
+  // вижда само околиите на епархията на храма – иначе списъкът е объркващ.
+  final canAll = s.isCreator;
+  var showAll = canAll && dioceseId == null;
+  List<(String, String)> optionsFor(bool all) => [
+        for (final d in all ? s.dioceses : s.dioceses.where((d) => d.id == dioceseId))
+          for (final v in s.vicariatesOf(d.id))
+            (v.id, '${all ? '${d.name} · ' : ''}${v.name}${v.isCenter ? ' (епархийски център)' : ''}'),
+      ];
   String? pick = vicariateId;
   final saved = await showDialog<bool>(
     context: context,
@@ -146,12 +149,15 @@ Future<bool> editChurchVicariate(BuildContext context,
       String? err;
       var busy = false;
       return StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
+        builder: (ctx, set) {
+          final options = optionsFor(showAll);
+          return AlertDialog(
           title: const Text('Духовна околия'),
           content: SizedBox(
             width: 460,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               DropdownButtonFormField<String>(
+                key: ValueKey(showAll),
                 initialValue: options.any((o) => o.$1 == pick) ? pick : null,
                 isExpanded: true,
                 hint: const Text('Изберете'),
@@ -161,6 +167,17 @@ Future<bool> editChurchVicariate(BuildContext context,
                 ],
                 onChanged: (v) => set(() => pick = v),
               ),
+              if (canAll && dioceseId != null)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Покажи всички епархии'),
+                  value: showAll,
+                  onChanged: (v) => set(() {
+                    showAll = v ?? false;
+                    if (!optionsFor(showAll).any((o) => o.$1 == pick)) pick = null;
+                  }),
+                ),
               if (err != null) ...[
                 const SizedBox(height: 8),
                 Text(err!, style: TextStyle(color: Theme.of(ctx).colorScheme.error, fontWeight: FontWeight.w600)),
@@ -187,7 +204,8 @@ Future<bool> editChurchVicariate(BuildContext context,
               child: const Text('Запази'),
             ),
           ],
-        ),
+        );
+        },
       );
     },
   );

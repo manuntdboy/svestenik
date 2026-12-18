@@ -2528,7 +2528,12 @@ class AppState extends ChangeNotifier {
   /// Въведеното начално салдо за сметката (чакащо или влязло) или null.
   CashEntry? openingFor(String churchId, String account) => _cash
       .where((e) =>
-          e.churchId == churchId && e.book == CashBook.opening && e.account == account && !e.isReturned)
+          e.churchId == churchId &&
+          e.book == CashBook.opening &&
+          e.account == account &&
+          !e.isReturned &&
+          !e.isReversal &&
+          e.reversedBy == null)
       .firstOrNull;
 
   /// За кои сметки още може да се въведе начално салдо (еднократно).
