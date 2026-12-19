@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="/svestenik/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Кайрос – календар, дежурства, каса и чат за храма">
+
+  <!--
+    Uncomment the tag below to lay the app out underneath the parts of the
+    screen that the device obstructs, such as a display cutout, the rounded
+    corners of the screen, or a home indicator.
+
+    Without it, the browser keeps the app clear of them, and `SafeArea` and
+    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
+    screen, and it is up to the app to keep its own content out of the way,
+    which is what `SafeArea` is for.
+  -->
+  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Кайрос">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Кайрос</title>
+  <link rel="manifest" href="manifest.json">
+  <meta property="og:title" content="Кайрос">
+  <meta property="og:description" content="Кайрос – календар, дежурства, каса и чат за храма">
+  <meta property="og:image" content="https://manuntdboy.github.io/svestenik/icons/Icon-512.png">
+  <meta property="og:type" content="website">
+  <script src="kairos_push_config.js?v=270"></script>
+  <script src="kairos_push.js?v=270"></script>
+</head>
+<body>
+<script>window.KAIROS_BUILD = "270";</script>
+<style>
+  html, body { background: #12161C; }
+  #kairos-loading { position: fixed; inset: 0; z-index: 2147483647; background: #12161C; color: #E8EDF5;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; transition: opacity .25s; }
+  #kairos-loading img { width: 96px; height: 96px; border-radius: 24px; }
+  #kairos-loading .t { font-size: 17px; color: #9AA6BB; }
+  #kairos-loading button { display: none; margin-top: 6px; font-size: 17px; font-weight: 700; color: #0B1220;
+    background: #8AB4F8; border: 0; border-radius: 24px; padding: 13px 30px; }
+  #kairos-loading .h { display: none; font-size: 14px; color: #9AA6BB; max-width: 280px; text-align: center; line-height: 1.4; }
+</style>
+<div id="kairos-loading">
+  <img src="icons/Icon-192.png" alt="">
+  <div class="t">Зареждане…</div>
+  <button type="button" onclick="location.reload()">Презареди</button>
+  <div class="h">Ако Кайрос не тръгне, натиснете „Презареди“.</div>
+</div>
+<script>
+// Екран за зареждане: стои, докато Кайрос нарисува първия си екран.
+// Ако не тръгне до 8 с – бутон „Презареди“. Ако не тръгне до 15 с (или се затвори
+// преди това) – кратка бележка без лични данни, която Кайрос праща при следващото
+// стартиране в „Грешки“ (през shared_preferences: ключ flutter.kairos_slow_start).
+(function () {
+  var t0 = Date.now(), done = false, noted = false;
+  var box = document.getElementById('kairos-loading');
+  function hide() {
+    if (done) return;
+    done = true;
+    box.style.opacity = '0';
+    setTimeout(function () { box.remove(); }, 300);
+  }
+  window.addEventListener('flutter-first-frame', hide);
+  // Резерва: ако събитието липсва – махаме екрана малко след като Flutter се появи.
+  var mo = new MutationObserver(function () {
+    if (document.querySelector('flutter-view, flt-glass-pane')) { mo.disconnect(); setTimeout(hide, 4000); }
+  });
+  mo.observe(document.body, { childList: true, subtree: true });
+  function device() {
+    var ua = navigator.userAgent, m = ua.match(/OS (\d+[_\d]*) like Mac/);
+    var kind = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : 'компютър';
+    var home = (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) ? ', начален екран' : '';
+    return kind + (m ? ' iOS ' + m[1].replace(/_/g, '.') : '') + home;
+  }
+  function note(how) {
+    if (done || noted) return;
+    noted = true;
+    var s = Math.round((Date.now() - t0) / 1000);
+    try {
+      localStorage.setItem('flutter.kairos_slow_start',
+        JSON.stringify(device() + ' · ' + s + ' с · ' + how + ' · версия ' + (window.KAIROS_BUILD || '?')));
+    } catch (e) {}
+  }
+  setTimeout(function () {
+    if (done) return;
+    box.querySelector('button').style.display = 'block';
+    box.querySelector('.h').style.display = 'block';
+  }, 8000);
+  setTimeout(function () { note('не тръгна до 15 с'); }, 15000);
+  window.addEventListener('pagehide', function () { note('затворено преди старт'); });
+})();
+</script>
+
+  <!--
+    You can customize the "flutter_bootstrap.js?v=270" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script src="flutter_bootstrap.js?v=270" async></script>
+</body>
+</html>
