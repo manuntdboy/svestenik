@@ -31,7 +31,9 @@ class UpdateBanner extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                      u.available
+                      busy
+                          ? 'Сваля се… не затваряйте Кайрос.'
+                          : u.available
                           ? 'Има нова версия на Кайрос${u.latestBuild > 0 ? ' (${u.latestBuild})' : ''}.'
                           : 'Има нова версия на Кайрос. Отворете App Tester и натиснете „Обнови“.',
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.onYellow)),
@@ -43,7 +45,10 @@ class UpdateBanner extends StatelessWidget {
                         minimumSize: const Size(0, 44),
                         padding: const EdgeInsets.symmetric(horizontal: 18),
                         backgroundColor: Palette.onYellow,
-                        foregroundColor: Palette.yellow),
+                        foregroundColor: Palette.yellow,
+                        // Докато се сваля, процентите остават ясни (не бледи).
+                        disabledBackgroundColor: Palette.onYellow,
+                        disabledForegroundColor: Palette.yellow),
                     onPressed: busy ? null : u.install,
                     child: Text(busy ? '${u.progress}%' : 'Обнови'),
                   ),
@@ -75,7 +80,12 @@ class UpdateBanner extends StatelessWidget {
             const Icon(Icons.system_update_rounded, color: Palette.onYellow, size: 22),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(u.available ? 'Нова версия на Кайрос' : 'Нова версия – отворете App Tester',
+              child: Text(
+                  busy
+                      ? 'Сваля се… не затваряйте Кайрос'
+                      : u.available
+                          ? 'Нова версия на Кайрос'
+                          : 'Нова версия – отворете App Tester',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Palette.onYellow)),
@@ -86,13 +96,21 @@ class UpdateBanner extends StatelessWidget {
                     minimumSize: const Size(0, 38),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     backgroundColor: Palette.onYellow,
-                    foregroundColor: Palette.yellow),
+                    foregroundColor: Palette.yellow,
+                    disabledBackgroundColor: Palette.onYellow,
+                    disabledForegroundColor: Palette.yellow),
                 onPressed: busy ? null : u.install,
                 child: Text(busy ? '${u.progress}%' : 'Обнови'),
               )
             else
               const SizedBox(height: 38),
           ]),
+          if (busy)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0, 6, 6, 2),
+              child: LinearProgressIndicator(
+                  value: (u.progress ?? 0) / 100, color: Palette.onYellow, backgroundColor: Colors.white54),
+            ),
           if (u.error != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(0, 4, 6, 4),
