@@ -8,7 +8,7 @@ import '../theme.dart';
 import '../widgets/church_banner.dart';
 import '../widgets/church_address.dart';
 import '../widgets/common.dart';
-import '../widgets/whats_new.dart' show buildNumber;
+import '../widgets/whats_new.dart' show buildNumber, WhatsNew;
 import 'diocese.dart';
 import 'priest_profile.dart' show showTempPassword;
 
@@ -370,6 +370,12 @@ class _Overview extends StatelessWidget {
                       }
                     },
               child: Text('Искай версия $buildNumber'),
+            ),
+            // Тънко напомняне до всички – само когато създателят реши (не при всяко пускане).
+            OutlinedButton.icon(
+              onPressed: () => _versionReminder(context),
+              icon: const Icon(Icons.campaign_outlined, size: 20),
+              label: const Text('Напомни за новата версия'),
             ),
             if (_n(ex, 'min_build') > 0)
               TextButton(
@@ -2318,5 +2324,77 @@ class _DemoCardState extends State<_DemoCard> {
         ]),
       ]),
     );
+  }
+}
+
+/// „Напомни за новата версия“: push до всички, с текст, който създателят може да промени.
+/// Най-много веднъж на 24 часа (сървърът пази и сам).
+Future<void> _versionReminder(BuildContext context) async {
+  final s = AppScope.read(context);
+  final hm = DateFormat('d MMMM, HH:mm', 'bg');
+  ({int devices, DateTime? lastAt}) inf;
+  String first = '';
+  try {
+    inf = await s.creatorVersionReminderInfo();
+    final wn = await WhatsNew.load();
+    if (wn.releases.isNotEmpty && wn.releases.first.added.isNotEmpty) first = wn.releases.first.added.first;
+  } on AppError catch (e) {
+    if (context.mounted) showMessage(context, e.message);
+    return;
+  }
+  if (!context.mounted) return;
+  final last = inf.lastAt;
+  if (last != null && DateTime.now().difference(last) < const Duration(hours: 24)) {
+    await info(context, 'Напомнянето вече е изпратено',
+        'Последното беше на ${hm.format(last)}. Следващото може след ${hm.format(last.add(const Duration(hours: 24)))}.');
+    return;
+  }
+  final title = TextEditingController(text: 'Кайрос има нова версия');
+  final body = TextEditingController(
+      text: 'В „Начало“ натиснете жълтото „Обнови“.${first.isEmpty ? '' : '\nНово: $first'}');
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Напомни за новата версия'),
+      content: SizedBox(
+        width: 460,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            TextField(controller: title, decoration: const InputDecoration(labelText: 'Заглавие')),
+            const SizedBox(height: 10),
+            TextField(
+              controller: body,
+              minLines: 3,
+              maxLines: 6,
+              decoration: const InputDecoration(labelText: 'Текст'),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Отива до всички – ${inf.devices} ${inf.devices == 1 ? 'устройство' : 'устройства'} с разрешени известия. '
+              'Може веднъж на 24 часа.',
+              style: TextStyle(fontSize: 14, color: Palette.of(ctx).textMuted),
+            ),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отказ')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Изпрати')),
+      ],
+    ),
+  );
+  final t = title.text.trim(), b = body.text.trim();
+  title.dispose();
+  body.dispose();
+  if (go != true || !context.mounted) return;
+  if (b.isEmpty) {
+    showMessage(context, 'Текстът е празен – нищо не е изпратено.');
+    return;
+  }
+  try {
+    final m = await s.creatorSendVersionReminder(t, b);
+    if (context.mounted) await info(context, 'Напомняне за новата версия', m);
+  } on AppError catch (e) {
+    if (context.mounted) showMessage(context, e.message);
   }
 }

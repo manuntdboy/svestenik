@@ -356,6 +356,27 @@ async function handle(req: Request): Promise<Response> {
     const { data: cs } = await admin.from("app_creators").select("user_id");
     recipients = (cs ?? []).map((c) => c.user_id);
     data = { type: "creator", kind };
+  } else if (type === "version_reminder") {
+    // Напомняне за нова версия → до всички. Само по решение на създателя
+    // (бутон в „Кайрос в числа“), най-много веднъж на 24 часа.
+    const { data: creator } = await admin.from("app_creators").select("user_id").eq("user_id", caller.id).maybeSingle();
+    if (!creator) return json(403, { error: "forbidden" });
+    const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const { data: prev } = await admin.from("notify_log").select("at,info")
+      .eq("type", "version_reminder").eq("status", 200).gte("at", dayAgo).order("at", { ascending: false });
+    const last = (prev ?? []).find((r) => Number((r.info as Record<string, unknown> | null)?.sent ?? 0) > 0);
+    if (body.dry_run) {
+      const { count } = await admin.from("device_tokens").select("token", { count: "exact", head: true })
+        .neq("user_id", caller.id);
+      return json(200, { sent: 0, dry_run: true, devices: count ?? 0, last_at: last?.at ?? null });
+    }
+    if (last) return json(429, { error: "too_soon", last_at: last.at });
+    title = String(body.title ?? "").trim().slice(0, 80) || "Кайрос има нова версия";
+    text = String(body.body ?? "").trim().slice(0, 300);
+    if (!text) return json(400, { error: "bad_request" });
+    const { data: ps } = await admin.from("profiles").select("id");
+    recipients = (ps ?? []).map((x) => x.id);
+    data = { type: "version" };
   } else if (type === "creator_test") {
     // Пробно известие от създателя до един човек – проверка дали телефонът получава.
     const { data: creator } = await admin.from("app_creators").select("user_id").eq("user_id", caller.id).maybeSingle();

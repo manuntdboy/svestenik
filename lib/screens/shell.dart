@@ -207,6 +207,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           builder: (_) => (s.isMetropolitan ? metroTheme : adminTheme)(MetroThreadScreen(
               thread: thread,
               title: thread == 'c' ? 'Администрация' : withRank(ClergyRank.fromCode(x?['rank']), '${x?['name'] ?? ''}')))));
+    } else if (type == 'version') {
+      // Напомняне за нова версия → „Начало“ (раздел 1), където е голямото „Обнови“.
+      setState(() => _tab = 1);
     } else if (type.startsWith('duty')) {
       nav.push(MaterialPageRoute(builder: (_) => const DutyScreen()));
     } else if (type.startsWith('leave_')) {

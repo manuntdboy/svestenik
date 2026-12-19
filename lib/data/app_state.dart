@@ -898,6 +898,36 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Напомняне за нова версия: до колко устройства ще стигне и кога е пратено последно.
+  Future<({int devices, DateTime? lastAt})> creatorVersionReminderInfo() async {
+    try {
+      final res = await _db.functions.invoke('notify', body: {'type': 'version_reminder', 'dry_run': true});
+      final d = res.data is Map ? Map<String, dynamic>.from(res.data as Map) : <String, dynamic>{};
+      final last = d['last_at'] as String?;
+      return (devices: (d['devices'] as num?)?.toInt() ?? 0, lastAt: last == null ? null : DateTime.parse(last).toLocal());
+    } catch (e) {
+      throw AppError(_friendly(e));
+    }
+  }
+
+  /// Праща напомнянето до всички. Връща текст за резултата.
+  Future<String> creatorSendVersionReminder(String title, String body) async {
+    try {
+      final res = await _db.functions
+          .invoke('notify', body: {'type': 'version_reminder', 'title': title, 'body': body});
+      final d = res.data is Map ? Map<String, dynamic>.from(res.data as Map) : <String, dynamic>{};
+      final sent = (d['sent'] as num?)?.toInt() ?? 0;
+      if (sent > 0) return 'Изпратено до $sent ${sent == 1 ? 'устройство' : 'устройства'}.';
+      if (d['reason'] == 'no_devices') return 'Няма записани устройства – известието не е изпратено.';
+      return 'Известието не тръгна (грешка при Google). Опитайте след малко.';
+    } on FunctionException catch (e) {
+      if (e.status == 429) return 'Вече е изпратено през последните 24 часа.';
+      throw AppError(_friendly(e));
+    } catch (e) {
+      throw AppError(_friendly(e));
+    }
+  }
+
   /// Примерният храм: създава профилите (с [password] – първия път) и
   /// пълни данни около днешната дата. Връща потребителските имена.
   Future<List<String>> creatorDemo({String? password}) async {
