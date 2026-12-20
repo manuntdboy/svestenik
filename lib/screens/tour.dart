@@ -1021,9 +1021,9 @@ Widget _artCashOrders(Palette p) => Stack(clipBehavior: Clip.none, children: [
 
 Widget _artBank(Palette p) => Stack(clipBehavior: Clip.none, children: [
       _rows(p, [
-        _amt(p, '+ 2 000,00 €', 'Други постъпления · банка', _cGreen),
-        _amt(p, '− 250,00 €', 'Други плащания · банка', _cRed),
-        _amt(p, '5 650,00 €', 'Наличност в края – съвпада', _cBlue),
+        _amt(p, '+ 2 000,00 €', 'Други постъпления', _cGreen),
+        _amt(p, '− 250,00 €', 'Други плащания', _cRed),
+        _amt(p, '5 650,00 €', 'Наличност · съвпада', _cBlue),
       ]),
       Positioned(
         right: -8,

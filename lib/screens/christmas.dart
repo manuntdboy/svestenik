@@ -201,19 +201,31 @@ class _NightPainter extends CustomPainter {
 /// Малката бяло-синя звезда (до името и в лентата).
 class FestiveStar extends StatelessWidget {
   final double size;
-  const FestiveStar({super.key, this.size = 30});
+  final bool onDark; // вече стои върху тъмен фон (лентата)
+  const FestiveStar({super.key, this.size = 30, this.onDark = false});
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(dimension: size, child: const CustomPaint(painter: _SmallStar()));
+  // На светла тема бялата звезда стои върху тъмносин кръг (като в лентата), иначе не се вижда.
+  Widget build(BuildContext context) => SizedBox.square(
+      dimension: size, child: CustomPaint(painter: _SmallStar(backing: !onDark && !Palette.of(context).dark)));
 }
 
 class _SmallStar extends CustomPainter {
-  const _SmallStar();
+  final bool backing;
+  const _SmallStar({this.backing = false});
 
   @override
   void paint(Canvas canvas, Size size) {
     final r = size.shortestSide / 2;
     final c = size.center(Offset.zero);
+    if (backing) {
+      canvas.drawCircle(
+          c,
+          r,
+          Paint()
+            ..shader = const RadialGradient(colors: [Color(0xFF2A3A5E), Color(0xFF0D1424)])
+                .createShader(Rect.fromCircle(center: c, radius: r)));
+    }
     canvas.drawCircle(
         c,
         r,
@@ -246,7 +258,7 @@ class _SmallStar extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _SmallStar oldDelegate) => oldDelegate.backing != backing;
 }
 
 /// Лентата „Христос се роди!“ в „Начало“.
@@ -276,7 +288,7 @@ class ChristmasBanner extends StatelessWidget {
               shape: BoxShape.circle,
               color: p.dark ? const Color(0xFF0F1A2C) : const Color(0xFF1B2C4A),
             ),
-            child: const Center(child: FestiveStar(size: 36)),
+            child: const Center(child: FestiveStar(size: 36, onDark: true)),
           ),
           const SizedBox(width: 12),
           Expanded(

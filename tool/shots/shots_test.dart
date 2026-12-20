@@ -38,6 +38,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final r = Directory(fonts).listSync().whereType<File>().map((f) => f.path).toList();
     await _font('Roboto', r.where((p) => p.contains('Roboto')).toList());
+    await _font('FlutterTest', r.where((p) => p.contains('Roboto-Medium') || p.contains('Roboto-Bold')).toList());
     await _font('MaterialIcons', r.where((p) => p.contains('MaterialIcons')).toList());
   });
 
