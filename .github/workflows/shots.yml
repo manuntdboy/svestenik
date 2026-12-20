@@ -1,0 +1,23 @@
+name: Снимки
+on: workflow_dispatch
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.0
+          cache: true
+      - run: flutter pub get
+      - name: Снимки
+        run: |
+          export FONTS_DIR="$(dirname $(which flutter))/cache/artifacts/material_fonts"
+          ls "$FONTS_DIR"
+          mkdir -p test/shots && cp tool/shots/shots_test.dart test/shots/
+          flutter test test/shots/shots_test.dart --update-goldens
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: test/shots/out/
