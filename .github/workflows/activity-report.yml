@@ -1,0 +1,86 @@
+name: Активност на тестерите
+
+# Ръчно: Actions → „Активност на тестерите“ → Run workflow.
+# Общи числа за последните N дни – БЕЗ имена (логовете в GitHub са публични).
+# Не се броят създателят и профилите от примерния храм.
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "За колко дни назад"
+        default: "7"
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      DAYS: ${{ github.event.inputs.days }}
+    steps:
+      - name: Справка
+        run: |
+          if [ -n "$SUPABASE_DB_URL" ]; then
+            url="$SUPABASE_DB_URL"
+          else
+            pw=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"],safe=""))')
+            url=""
+            for host in aws-1-eu-central-1.pooler.supabase.com aws-0-eu-central-1.pooler.supabase.com; do
+              try="postgresql://postgres.${SUPABASE_PROJECT_REF}:${pw}@${host}:5432/postgres?sslmode=require"
+              if psql "$try" -tAc 'select 1' >/dev/null 2>&1; then url="$try"; break; fi
+            done
+          fi
+          [ -n "$url" ] || { echo "::error::Няма връзка с базата"; exit 1; }
+          echo "::add-mask::$url"
+          d=$(python3 -c 'import os;print(int(float(os.environ.get("DAYS") or 7)))')
+          T="with t as (
+                select p.id from public.profiles p
+                 where p.id not in (select user_id from public.app_creators)
+                   and p.id not in (select m.user_id from public.church_members m
+                                      join public.churches c on c.id = m.church_id where c.is_demo)),
+              seen as (
+                select t.id, greatest(u.last_sign_in_at,
+                         (select max(s.updated_at) from auth.sessions s where s.user_id = t.id),
+                         (select max(x.updated_at) from public.device_tokens x where x.user_id = t.id),
+                         (select v.seen_at from public.app_versions v where v.user_id = t.id)) as at
+                  from t join auth.users u on u.id = t.id)"
+          echo "== Обобщение за $d дни (без създателя и примерния храм) =="
+          psql "$url" -P pager=off -c "$T
+            select (select count(*) from t) as тестери,
+                   (select count(*) from seen where at >= now() - interval '$d days') as отваряли,
+                   (select count(*) from seen where at is null or at < now() - interval '$d days') as не_са_отваряли,
+                   (select count(*) from auth.users u join t on t.id = u.id where u.created_at >= now() - interval '$d days') as нови,
+                   (select count(*) from public.events e join t on t.id = e.owner_id where e.created_at >= now() - interval '$d days') as събития,
+                   (select count(*) from public.chat_messages m join t on t.id = m.sender_id where m.created_at >= now() - interval '$d days') as съобщения,
+                   (select count(*) from public.cash_entries x join t on t.id = x.created_by where x.created_at >= now() - interval '$d days') as каса,
+                   (select count(*) from public.stock_moves x join t on t.id = x.created_by where x.created_at >= now() - interval '$d days') as склад,
+                   (select count(*) from public.activity_log a join t on t.id = a.actor_id where a.at >= now() - interval '$d days') as действия;"
+          echo "== По дни: колко души са действали и колко действия =="
+          psql "$url" -P pager=off -c "$T
+            select to_char(a.at at time zone 'Europe/Sofia', 'DD.MM (Dy)') as ден,
+                   count(distinct a.actor_id) as души, count(*) as действия
+              from public.activity_log a join t on t.id = a.actor_id
+             where a.at >= now() - interval '$d days'
+             group by 1, date_trunc('day', a.at at time zone 'Europe/Sofia') order by date_trunc('day', a.at at time zone 'Europe/Sofia');"
+          echo "== Последно отваряне – колко души кога (без имена) =="
+          psql "$url" -P pager=off -c "$T
+            select case when at >= now() - interval '1 day' then '1 · последното денонощие'
+                        when at >= now() - interval '3 days' then '2 · преди 1–3 дни'
+                        when at >= now() - interval '7 days' then '3 · преди 3–7 дни'
+                        when at >= now() - interval '30 days' then '4 · преди 1–4 седмици'
+                        when at is not null then '5 · преди повече от месец'
+                        else '6 · никога след регистрацията' end as кога,
+                   count(*) as души
+              from seen group by 1 order by 1;"
+          echo "== Действия по вид (без имена) =="
+          psql "$url" -P pager=off -c "$T
+            select a.action as действие, count(*) as брой, count(distinct a.actor_id) as души
+              from public.activity_log a join t on t.id = a.actor_id
+             where a.at >= now() - interval '$d days'
+             group by 1 order by 2 desc limit 30;"
+          echo "== Версии на приложението при тестерите =="
+          psql "$url" -P pager=off -c "$T
+            select coalesce(v.build::text, '—') as версия, count(*) as души
+              from t left join public.app_versions v on v.user_id = t.id
+             group by 1 order by 1 desc;"
