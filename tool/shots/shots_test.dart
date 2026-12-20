@@ -28,9 +28,21 @@ Widget _app(Palette pal, Widget home) => MaterialApp(
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: buildTheme(pal),
+      theme: _t(pal),
       home: home,
     );
+
+// В тестовете бутоните иначе са с тестовия шрифт (квадратчета).
+ThemeData _t(Palette pal) {
+  final t = buildTheme(pal);
+  WidgetStatePropertyAll<TextStyle> f(double sz) =>
+      WidgetStatePropertyAll(TextStyle(fontFamily: 'Roboto', fontSize: sz, fontWeight: FontWeight.w700));
+  return t.copyWith(
+    filledButtonTheme: FilledButtonThemeData(style: t.filledButtonTheme.style!.copyWith(textStyle: f(18))),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: t.outlinedButtonTheme.style!.copyWith(textStyle: f(17))),
+    textButtonTheme: TextButtonThemeData(style: t.textButtonTheme.style!.copyWith(textStyle: f(16))),
+  );
+}
 
 void main() {
   final fonts = Platform.environment['FONTS_DIR']!;
