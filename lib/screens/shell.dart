@@ -31,6 +31,7 @@ import 'home.dart';
 import 'profile.dart';
 import 'program_draft.dart';
 import 'tour.dart';
+import 'christmas.dart';
 import 'diocese.dart' show metroTheme, adminTheme;
 import 'metro_chat.dart';
 
@@ -105,12 +106,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         if (!mounted) return;
       }
     }
+    var tourNow = false;
     if (!await tourSeen() && mounted) {
       // Досегашните (имат служби) виждат само „Нов изглед“; новите – цялата обиколка.
       for (var k = 0; k < 20 && s.loading; k++) {
         await Future.delayed(const Duration(milliseconds: 500));
       }
       if (!mounted) return;
+      tourNow = true;
       await openTour(context, update: s.visibleEvents.isNotEmpty);
     } else if (!await voiceIntroSeen() && mounted) {
       await openTour(context, voiceOnly: true);
@@ -125,6 +128,20 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           mounted) {
         await openCashIntro(context, cid);
       }
+    }
+    if (!mounted) return;
+    // „Ново в касата: банково извлечение“ – веднъж, за всички (новите, току-що видели
+    // обиколката, не я получават отделно). После – рождественската картичка.
+    if (!await bankIntroSeen()) {
+      if (tourNow) {
+        await markBankIntroSeen();
+      } else if (mounted) {
+        await openTour(context, bankOnly: true);
+      }
+    }
+    if (!mounted) return;
+    if (isChristmasSeason() && !await christmasCardSeen() && mounted) {
+      await openChristmasCard(context);
     }
   }
 

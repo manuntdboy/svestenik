@@ -12,6 +12,7 @@ import '../widgets/whats_new.dart';
 import '../widgets/church_banner.dart';
 import '../widgets/update_banner.dart';
 import 'event_form.dart';
+import 'christmas.dart';
 import 'voice.dart';
 import 'duties.dart';
 import '../widgets/layout.dart';
@@ -29,6 +30,7 @@ class HomeScreen extends StatelessWidget {
     final s = AppScope.of(context);
     final now = DateTime.now();
     final next = s.nextEvent;
+    final xmas = isChristmasSeason(now); // 24 декември – 6 януари
 
     return Stack(
       children: [
@@ -46,16 +48,21 @@ class HomeScreen extends StatelessWidget {
                           style: TextStyle(
                               fontSize: 15, color: p.textMuted, fontWeight: FontWeight.w500)),
                       const SizedBox(height: 2),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: () => Navigator.push(context,
-                            MaterialPageRoute(builder: (_) => const MyProfileScreen())),
-                        child: Text(s.currentUser!.fullName,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
-                      ),
+                      Row(children: [
+                        Flexible(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () => Navigator.push(context,
+                                MaterialPageRoute(builder: (_) => const MyProfileScreen())),
+                            child: Text(s.currentUser!.fullName,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                          ),
+                        ),
+                        if (xmas) ...[const SizedBox(width: 6), const FestiveStar(size: 30)],
+                      ]),
                     ],
                   ),
                 ),
@@ -70,6 +77,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 12),
             const ChurchBanner(),
             const SizedBox(height: 8),
+            if (xmas) const ChristmasBanner(),
             // Нова версия – „Обнови“ с едно натискане (или напомняне от създателя).
             UpdateBanner(required: buildNumber > 0 && buildNumber < s.minBuild),
             // Чака мен: моля, потвърдете · отказани събития · заявки – най-отгоре.
@@ -112,6 +120,8 @@ class HomeScreen extends StatelessWidget {
             if (!s.isManagerOf(s.currentChurchId!)) _AloneCard(churchId: s.currentChurchId!),
           ],
         ),
+        // Рождество: няколко бавни снежинки горе (не пречат на натискането).
+        if (xmas) const Positioned(top: 0, left: 0, right: 0, child: SnowOverlay()),
       ],
     );
   }

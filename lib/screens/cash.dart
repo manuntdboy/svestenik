@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/cash_lock.dart';
 import '../widgets/common.dart';
 import '../widgets/desk_chrome.dart';
+import 'cash_bank.dart';
 import 'cash_more.dart';
 import 'cash_guide.dart';
 import '../widgets/church_banner.dart';
@@ -412,6 +413,11 @@ class _CashScreenState extends State<CashScreen> {
             ]),
           ),
         const SizedBox(height: 10),
+        // „Банка“: банковото извлечение за месеца – бутон и въведените извлечения.
+        if (_tab == CashBook.transfer && !_ret && st.hasBank) ...[
+          BankStatementSection(churchId: church),
+          const SizedBox(height: 14),
+        ],
         if (shown.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 20),
@@ -773,10 +779,12 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
               Expanded(child: Text(b, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
             ]),
           );
+      final fromStatement = s.isStatementEntry(e.id);
       final canReverse = s.canSeeCash(e.churchId) &&
           e.isApproved &&
           !e.isReversal &&
-          e.reversedBy == null;
+          e.reversedBy == null &&
+          !fromStatement;
       final ev = e.eventId == null ? null : s.eventById(e.eventId!);
       return SafeArea(
         child: SingleChildScrollView(
@@ -819,6 +827,12 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
                                     ? 'В книгата, под лимита'
                                     : 'Одобрен от ${s.priestName(e.decidedBy ?? '')}'),
             if (e.reversedBy != null) row('Сторно', 'Записът е сторниран'),
+            if (fromStatement && s.canSeeCash(e.churchId)) ...[
+              const SizedBox(height: 10),
+              Text('Записът е от банковото извлечение. Ако е грешно, сторнира се цялото извлечение – '
+                  'от „Банка“ → редът на извлечението.',
+                  style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+            ],
             if (canReverse) ...[
               const SizedBox(height: 14),
               OutlinedButton.icon(
@@ -890,6 +904,10 @@ List<Widget> _history(BuildContext context, AppState s, CashEntry e) {
       ),
   ];
 }
+
+/// Пита за причина (сторно, връщане). Празно/отказ → null.
+Future<String?> askCashReason(BuildContext context, String title, String hint) =>
+    _askReason(context, title, hint);
 
 Future<String?> _askReason(BuildContext context, String title, String hint) async {
   final ctrl = TextEditingController();

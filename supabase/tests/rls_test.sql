@@ -1192,6 +1192,60 @@ select t.as_user(:'B');
 select t.ok(not (public.cash_pin_status()->>'set')::boolean, 'ПИН-ът е личен');
 reset role;
 select t.ok((select count(*) from public.cash_pins where pin_hash like '%4321%') = 0, 'пази се само хеш');
+\echo '== Банково извлечение'
+set role authenticated;
+select t.as_user(:'A');
+select id as bcid from public.create_church('Банка', 'Казанлък', 'Казанлък') \gset
+select public.cash_save_settings(:'bcid', 100, true) \g /dev/null
+select (date_trunc('month', current_date) - interval '3 months')::date as bm0,
+       (date_trunc('month', current_date) - interval '2 months')::date as bm1,
+       (date_trunc('month', current_date) - interval '1 month')::date as bm2 \gset
+select t.fails(format($$select public.cash_bank_statement(%L, %L, null, null, 100)$$, :'bcid', :'bm1'),
+               'без начално салдо по банката няма извлечение', 'stmt_no_opening');
+select public.cash_add(:'bcid','opening',1350,'Начално салдо',null,null,'bank',null,null,(:'bm1'::date + 4)) \g /dev/null
+select t.fails(format($$select public.cash_bank_statement(%L, %L, null, null, 100)$$, :'bcid', :'bm0'),
+               'не и преди месеца на началното салдо', 'stmt_before_opening');
+select t.fails(format($$select public.cash_bank_statement(%L, current_date, 1, 1, 100)$$, :'bcid'),
+               'текущият месец още не е свършил', 'stmt_month_open');
+-- Месецът на началното салдо: само наличността в края → разликата (+50).
+select id as bs1 from public.cash_bank_statement(:'bcid', :'bm1', null, null, 1400) \gset
+select t.ok((select e.amount = 50 and e.book = 'income' and e.account = 'bank' and e.category = 'Други постъпления'
+                    and e.status = 'approved' and e.entry_date = (:'bm1'::date + interval '1 month - 1 day')::date
+               from cash_bank_statements s join cash_entries e on e.id = s.in_entry where s.id = :'bs1'),
+            'първият месец: записва само разликата до наличността в края');
+-- Пример на счетоводителя: внесени 3000, изтеглени 500; извлечение 5000 / 750.
+select public.cash_add(:'bcid','transfer',3000,'Внасяне',null,null,'cash','to_bank',null,(:'bm2'::date + 11)) \g /dev/null
+select public.cash_add(:'bcid','transfer',500,'Теглене',null,null,'cash','from_bank',null,(:'bm2'::date + 24)) \g /dev/null
+select t.fails(format($$select public.cash_bank_statement(%L, %L, 2000, 750, 3150)$$, :'bcid', :'bm2'),
+               'постъпленията не може да са по-малко от вече записаните', 'stmt_in_low');
+select t.fails(format($$select public.cash_bank_statement(%L, %L, 5000, 750, 9999)$$, :'bcid', :'bm2'),
+               'наличността трябва да съвпада – иначе нищо не се записва', 'stmt_end_mismatch');
+select t.ok((select count(*) from cash_bank_statements where church_id = :'bcid') = 1, 'след отказа няма нов запис');
+select id as bs2 from public.cash_bank_statement(:'bcid', :'bm2', 5000, 750, 5650) \gset
+select t.ok((select i.amount = 2000 and o.amount = 250 and o.book = 'expense' and o.category = 'Други плащания'
+               from cash_bank_statements s join cash_entries i on i.id = s.in_entry join cash_entries o on o.id = s.out_entry
+              where s.id = :'bs2'),
+            'вади вече записаното: други постъпления 2000, други плащания 250');
+select t.fails(format($$select public.cash_bank_statement(%L, %L, 5000, 750, 5650)$$, :'bcid', :'bm2'),
+               'извлечението е веднъж за месец', 'stmt_exists');
+select t.fails(format($$select public.cash_reverse((select in_entry from cash_bank_statements where id = %L), 'x')$$, :'bs2'),
+               'запис от извлечение не се сторнира поотделно', 'stmt_entry');
+-- Сторно на цялото извлечение и ново въвеждане.
+select t.fails(format($$select public.cash_bank_statement_reverse(%L, '')$$, :'bs2'), 'сторно иска причина', 'reason_required');
+select public.cash_bank_statement_reverse(:'bs2', 'грешна сума') \g /dev/null
+select t.ok((select reversed_at is not null from cash_bank_statements where id = :'bs2')
+            and (select count(*) from cash_entries where church_id = :'bcid' and reverses is not null and status = 'approved') = 2,
+            'сторното на извлечението сторнира и двата му записа');
+select t.fails(format($$select public.cash_bank_statement_reverse(%L, 'пак')$$, :'bs2'), 'не се сторнира два пъти', 'already_reversed');
+select id as bs3 from public.cash_bank_statement(:'bcid', :'bm2', 5000, 750, 5650) \gset
+select t.ok((select i.amount = 2000 from cash_bank_statements s join cash_entries i on i.id = s.in_entry where s.id = :'bs3'),
+            'след сторно месецът се въвежда наново със същия резултат');
+select t.as_user(:'C');
+select t.fails(format($$select public.cash_bank_statement(%L, %L, 1, 1, 1)$$, :'bcid', :'bm2'),
+               'свещеник извън касата не въвежда извлечение', 'not_cash_holder');
+select t.ok((select count(*) from cash_bank_statements where church_id = :'bcid') = 0, 'и не вижда извлеченията');
+reset role;
+select t.ok(public.cash_bank_balance(:'bcid', current_date) = 5650, 'наличността по банката е 5650 €');
 \echo '== Примерен храм'
 set role authenticated;
 select t.as_user(:'A');

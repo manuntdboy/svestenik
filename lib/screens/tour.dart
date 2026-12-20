@@ -26,6 +26,23 @@ Future<bool> voiceIntroSeen() async {
   }
 }
 
+const _kBankSeen = 'bank_statement_v1';
+
+/// Картата „Ново в касата: банково извлечение“ – веднъж, за всички.
+Future<bool> bankIntroSeen() async {
+  try {
+    return (await SharedPreferences.getInstance()).getBool(_kBankSeen) ?? false;
+  } catch (_) {
+    return true;
+  }
+}
+
+Future<void> markBankIntroSeen() async {
+  try {
+    await (await SharedPreferences.getInstance()).setBool(_kBankSeen, true);
+  } catch (_) {}
+}
+
 Future<void> _markSeen() async {
   try {
     final sp = await SharedPreferences.getInstance();
@@ -37,7 +54,7 @@ Future<void> _markSeen() async {
 /// Отваря посрещането (от началото или от „Помощ“ → „Повтори обиколката“).
 /// [update] – кратките картички „Нов изглед“ за досегашните потребители.
 /// [voiceOnly] – само картата „Кажи на Кайрос“.
-Future<void> openTour(BuildContext context, {bool update = false, bool voiceOnly = false}) {
+Future<void> openTour(BuildContext context, {bool update = false, bool voiceOnly = false, bool bankOnly = false}) {
   final s = AppScope.read(context);
   final c = s.currentChurchId;
   final role = c == null
@@ -49,7 +66,7 @@ Future<void> openTour(BuildContext context, {bool update = false, bool voiceOnly
               : '';
   return Navigator.of(context).push(MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => TourScreen(role: role, update: update, voiceOnly: voiceOnly),
+    builder: (_) => TourScreen(role: role, update: update, voiceOnly: voiceOnly, bankOnly: bankOnly),
   ));
 }
 
@@ -86,9 +103,15 @@ class TourScreen extends StatefulWidget {
   final String role; // 'chair' | 'cashier' | ''
   final bool update;
   final bool voiceOnly;
+  final bool bankOnly; // само картата за банковото извлечение
   final String? cashChurch; // картичките за касата
   const TourScreen(
-      {super.key, required this.role, this.update = false, this.voiceOnly = false, this.cashChurch});
+      {super.key,
+      required this.role,
+      this.update = false,
+      this.voiceOnly = false,
+      this.bankOnly = false,
+      this.cashChurch});
 
   @override
   State<TourScreen> createState() => _TourScreenState();
@@ -100,6 +123,8 @@ class _TourScreenState extends State<TourScreen> {
 
   late final List<_Card> _cards = widget.cashChurch != null
       ? _cashCards(widget.role == 'chair')
+      : widget.bankOnly
+      ? const [_bankCard]
       : widget.voiceOnly
       ? const [_voiceCard]
       : widget.update
@@ -113,6 +138,14 @@ class _TourScreenState extends State<TourScreen> {
           'Функцията е нова и още се учи – може да сбърка цифра или име. Преди „Запази“ '
           'прегледайте внимателно какво е разбрал. Засега работи на Android и в Chrome.',
       _artVoice);
+
+  static const _bankCard = _Card(
+      'Ново в касата: банково извлечение',
+      'Ако храмът има банкова сметка, веднъж месечно касиерът или председателят преписва от извлечението '
+          'само общите суми: постъпления, плащания и наличност в края. Не всеки превод поотделно. '
+          'Кайрос сам записва останалото и проверява дали наличността съвпада.\n\n'
+          'Банката се включва от Каса → настройки (горе вдясно) → „Храмът има банкова сметка“.',
+      _artBank);
 
   static const _updateCards = [
     _Card(
@@ -180,7 +213,9 @@ class _TourScreenState extends State<TourScreen> {
   }
 
   Future<void> _close() async {
-    if (widget.cashChurch != null) {
+    if (widget.bankOnly) {
+      await markBankIntroSeen();
+    } else if (widget.cashChurch != null) {
       try {
         await (await SharedPreferences.getInstance()).setBool(_cashKey(widget.cashChurch!), true);
       } catch (_) {}
@@ -247,7 +282,7 @@ class _TourScreenState extends State<TourScreen> {
                       : () => _page.nextPage(duration: const Duration(milliseconds: 280), curve: Curves.easeOut),
                   child: Text(
                       last
-                          ? (widget.voiceOnly || widget.cashChurch != null
+                          ? (widget.voiceOnly || widget.bankOnly || widget.cashChurch != null
                               ? 'Разбрах'
                               : widget.update
                                   ? 'Разгледайте'
@@ -982,4 +1017,17 @@ Widget _artCashOrders(Palette p) => Stack(clipBehavior: Clip.none, children: [
         ]),
       ),
       Positioned(right: -26, top: -14, child: _pill('Скоро', Palette.yellow, const Color(0xFF3A2A00))),
+    ]);
+
+Widget _artBank(Palette p) => Stack(clipBehavior: Clip.none, children: [
+      _rows(p, [
+        _amt(p, '+ 2 000,00 €', 'Други постъпления · банка', _cGreen),
+        _amt(p, '− 250,00 €', 'Други плащания · банка', _cRed),
+        _amt(p, '5 650,00 €', 'Наличност в края – съвпада', _cBlue),
+      ]),
+      Positioned(
+        right: -8,
+        bottom: -26,
+        child: _pill('Банково извлечение', p.primary, p.onPrimary, icon: Icons.account_balance_rounded),
+      ),
     ]);

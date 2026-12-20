@@ -110,6 +110,7 @@ class AppState extends ChangeNotifier {
   final List<CashEntry> _cash = [];
   final Map<String, CashSettings> _cashSettings = {};
   final List<CashPeriod> _periods = [];
+  final List<CashBankStatement> _bankStatements = [];
   final List<StockMove> _stock = [];
   final List<StockAudit> _audits = [];
   final List<Duty> _duties = [];
@@ -224,6 +225,7 @@ class AppState extends ChangeNotifier {
     _cash.clear();
     _cashSettings.clear();
     _periods.clear();
+    _bankStatements.clear();
     _stock.clear();
     _audits.clear();
     _duties.clear();
@@ -299,6 +301,7 @@ class AppState extends ChangeNotifier {
             .order('day')
             .order('created_at'),
         _db.from('metro_note_assignees').select(),
+        _db.from('cash_bank_statements').select().order('month'),
       ]);
       _staff
         ..clear()
@@ -348,6 +351,9 @@ class AppState extends ChangeNotifier {
       _periods
         ..clear()
         ..addAll(results[8].map(CashPeriod.fromRow));
+      _bankStatements
+        ..clear()
+        ..addAll(results[28].map(CashBankStatement.fromRow));
       _stock
         ..clear()
         ..addAll(results[9].map(StockMove.fromRow));
@@ -482,6 +488,22 @@ class AppState extends ChangeNotifier {
     if (t.contains('name_mismatch')) return 'Името не съвпада – храмът не е изтрит.';
     if (t.contains('member_pending')) return 'Човекът още чака одобрение за влизане в храма.';
     if (t.contains('not_assignee')) return 'Само свещеникът, за когото е събитието, може да отговори.';
+    if (t.contains('stmt_month_open')) return 'Извлечение се въвежда само за завършил месец.';
+    if (t.contains('stmt_no_opening')) return 'Първо въведете началното салдо по банката.';
+    if (t.contains('stmt_before_opening')) return 'Месецът е преди началното салдо по банката.';
+    if (t.contains('stmt_exists')) return 'За този месец вече има извлечение. Ако е грешно – сторнирайте го.';
+    if (t.contains('stmt_pending')) return 'Има чакащи записи по банката до края на месеца – първо ги решете.';
+    if (t.contains('stmt_in_low')) {
+      return 'Постъпленията по извлечението са по-малко от вече записаните внасяния и банкови приходи – проверете ги.';
+    }
+    if (t.contains('stmt_out_low')) {
+      return 'Плащанията по извлечението са по-малко от вече записаните тегления и банкови разходи – проверете ги.';
+    }
+    if (t.contains('stmt_end_mismatch')) {
+      return 'Наличността не съвпада с извлечението – проверете внасянията и тегленията за месеца.';
+    }
+    if (t.contains('stmt_entries_pending')) return 'Записите от извлечението още чакат одобрение – първо ги решете.';
+    if (t.contains('stmt_entry')) return 'Този запис е от банково извлечение – сторнира се цялото извлечение от „Банка“.';
     if (t.contains('month_not_over')) return 'Приключва се само изминал месец.';
     if (t.contains('pending_in_month')) return 'В този месец има чакащи записи – първо ги решете.';
     if (t.contains('already_closed')) return 'Месецът вече е приключен или чака одобрение.';
@@ -2644,6 +2666,58 @@ class AppState extends ChangeNotifier {
       await refresh();
       if (r.isPending) unawaited(_invokeNotify({'type': 'cash_pending', 'entry_id': r.id}));
       return r;
+    } catch (err) {
+      throw AppError(_friendly(err));
+    }
+  }
+
+  /// Банковите извлечения на храма (най-новият месец първи).
+  List<CashBankStatement> bankStatements(String churchId) =>
+      _bankStatements.where((x) => x.churchId == churchId).toList()..sort((a, b) => b.month.compareTo(a.month));
+
+  /// Действащото извлечение за месеца (или null).
+  CashBankStatement? bankStatementFor(String churchId, DateTime month) => _bankStatements
+      .where((x) => x.churchId == churchId && x.isActive && x.month.year == month.year && x.month.month == month.month)
+      .firstOrNull;
+
+  /// Записът е част от действащо извлечение – сторнира се само с цялото извлечение.
+  bool isStatementEntry(String entryId) =>
+      _bankStatements.any((x) => x.isActive && (x.inEntry == entryId || x.outEntry == entryId));
+
+  /// Въвежда извлечението. В месеца на началното салдо [totalIn]/[totalOut] са null.
+  Future<CashBankStatement> addBankStatement(
+      String churchId, DateTime month, double? totalIn, double? totalOut, double endBalance) async {
+    String iso(DateTime d) =>
+        '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-01';
+    try {
+      final row = await _db.rpc('cash_bank_statement', params: {
+        'p_church': churchId,
+        'p_month': iso(month),
+        'p_in': totalIn,
+        'p_out': totalOut,
+        'p_end': endBalance,
+      });
+      final st = CashBankStatement.fromRow(Map<String, dynamic>.from(row as Map));
+      await refresh();
+      for (final id in [st.inEntry, st.outEntry]) {
+        if (id == null) continue;
+        final e = _cash.where((x) => x.id == id).firstOrNull;
+        if (e != null && e.isPending) unawaited(_invokeNotify({'type': 'cash_pending', 'entry_id': e.id}));
+      }
+      return st;
+    } catch (err) {
+      throw AppError(_friendly(err));
+    }
+  }
+
+  /// Сторнира цялото извлечение (и двата му записа).
+  Future<void> reverseBankStatement(CashBankStatement st, String reason) async {
+    try {
+      await _db.rpc('cash_bank_statement_reverse', params: {'p_id': st.id, 'p_reason': reason});
+      await refresh();
+      for (final e in _cash.where((x) => x.isPending && (x.reverses == st.inEntry || x.reverses == st.outEntry))) {
+        unawaited(_invokeNotify({'type': 'cash_pending', 'entry_id': e.id}));
+      }
     } catch (err) {
       throw AppError(_friendly(err));
     }

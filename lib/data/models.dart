@@ -853,6 +853,135 @@ class CashPeriod {
       );
 }
 
+/// Банково извлечение за месец: общите суми от извлечението и двата записа,
+/// които Кайрос е направил („Други постъпления“ / „Други плащания“).
+class CashBankStatement {
+  final String id;
+  final String churchId;
+  final DateTime month; // първо число
+  final bool openingMonth; // месецът на началното салдо – само наличността в края
+  final double? totalIn;
+  final double? totalOut;
+  final double endBalance;
+  final String? inEntry;
+  final String? outEntry;
+  final String? createdBy;
+  final DateTime createdAt;
+  final DateTime? reversedAt;
+  final String? reversedBy;
+  final String reverseReason;
+
+  CashBankStatement({
+    required this.id,
+    required this.churchId,
+    required this.month,
+    this.openingMonth = false,
+    this.totalIn,
+    this.totalOut,
+    required this.endBalance,
+    this.inEntry,
+    this.outEntry,
+    this.createdBy,
+    required this.createdAt,
+    this.reversedAt,
+    this.reversedBy,
+    this.reverseReason = '',
+  });
+
+  bool get isActive => reversedAt == null;
+
+  factory CashBankStatement.fromRow(Map<String, dynamic> r) {
+    double? n(String k) => r[k] == null ? null : (r[k] as num).toDouble();
+    return CashBankStatement(
+      id: r['id'] as String,
+      churchId: r['church_id'] as String,
+      month: DateTime.parse(r['month'] as String),
+      openingMonth: (r['opening_month'] as bool?) ?? false,
+      totalIn: n('total_in'),
+      totalOut: n('total_out'),
+      endBalance: n('end_balance') ?? 0,
+      inEntry: r['in_entry'] as String?,
+      outEntry: r['out_entry'] as String?,
+      createdBy: r['created_by'] as String?,
+      createdAt: DateTime.parse(r['created_at'] as String).toLocal(),
+      reversedAt: r['reversed_at'] == null ? null : DateTime.parse(r['reversed_at'] as String).toLocal(),
+      reversedBy: r['reversed_by'] as String?,
+      reverseReason: (r['reverse_reason'] as String?) ?? '',
+    );
+  }
+}
+
+// Сметките за банковото извлечение – същите като на сървъра
+// (cash_bank_statement): само одобрени записи; сторнираната двойка не се брои.
+bool _bankCounts(CashEntry e) => e.isApproved && e.reverses == null && e.reversedBy == null;
+
+/// Ефект на записа върху банката (+ влиза, − излиза).
+double _bankEffect(CashEntry e) => switch (e.book) {
+      CashBook.income || CashBook.opening => e.account == 'bank' ? e.amount : 0,
+      CashBook.expense => e.account == 'bank' ? -e.amount : 0,
+      CashBook.transfer => e.direction == 'from_bank' ? -e.amount : e.amount,
+    };
+
+/// Месецът на действащото начално салдо по банката (първо число) или null.
+DateTime? bankOpeningMonth(Iterable<CashEntry> entries) {
+  DateTime? m;
+  for (final e in entries) {
+    if (e.book != CashBook.opening || e.account != 'bank' || !_bankCounts(e)) continue;
+    final x = DateTime(e.date.year, e.date.month);
+    if (m == null || x.isBefore(m)) m = x;
+  }
+  return m;
+}
+
+/// Последният ден на месеца.
+DateTime monthEnd(DateTime month) => DateTime(month.year, month.month + 1, 0);
+
+/// Наличност по банката към края на деня [to].
+double bankBalanceAt(Iterable<CashEntry> entries, DateTime to) {
+  final end = DateTime(to.year, to.month, to.day);
+  var b = 0.0;
+  for (final e in entries) {
+    if (!_bankCounts(e) || e.date.isAfter(end)) continue;
+    b += _bankEffect(e);
+  }
+  return (b * 100).roundToDouble() / 100;
+}
+
+/// Вече записаното по банката в месеца: (влезли, излезли).
+(double inn, double out) bankRecordedInMonth(Iterable<CashEntry> entries, DateTime month) {
+  var i = 0.0, o = 0.0;
+  for (final e in entries) {
+    if (!_bankCounts(e) || e.book == CashBook.opening) continue;
+    if (e.date.year != month.year || e.date.month != month.month) continue;
+    final x = _bankEffect(e);
+    if (e.book == CashBook.transfer) {
+      if (e.direction == 'from_bank') {
+        o += e.amount;
+      } else {
+        i += e.amount;
+      }
+    } else if (x > 0) {
+      i += e.amount;
+    } else if (x < 0) {
+      o += e.amount;
+    }
+  }
+  return ((i * 100).roundToDouble() / 100, (o * 100).roundToDouble() / 100);
+}
+
+/// Има ли чакащи записи по банката до края на месеца (или чакащи сторна на такива).
+bool bankPendingUntil(Iterable<CashEntry> entries, DateTime month) {
+  final end = monthEnd(month);
+  final byId = {for (final e in entries) e.id: e};
+  for (final e in entries) {
+    if (!e.isPending) continue;
+    if (!(e.account == 'bank' || e.book == CashBook.transfer)) continue;
+    final orig = e.reverses == null ? null : byId[e.reverses];
+    if (!e.date.isAfter(end) || (orig != null && !orig.date.isAfter(end))) return true;
+  }
+  return false;
+}
+
 /// Сума по вид за одобрените записи от книга в период [from, to).
 Map<String, double> cashByCategory(Iterable<CashEntry> entries, CashBook book, DateTime from, DateTime to) {
   final m = <String, double>{};
