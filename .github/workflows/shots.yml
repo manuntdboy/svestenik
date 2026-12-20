@@ -1,5 +1,7 @@
 name: Снимки
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -17,7 +19,9 @@ jobs:
           ls "$FONTS_DIR"
           mkdir -p test/shots && cp tool/shots/shots_test.dart test/shots/
           flutter test test/shots/shots_test.dart --update-goldens
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: test/shots/out/
+      - name: Към клон shots
+        run: |
+          cd test/shots/out
+          git init -q -b shots && git add . 
+          git -c user.name=ci -c user.email=ci@local commit -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots
