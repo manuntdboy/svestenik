@@ -102,6 +102,7 @@ class ChristmasCardScreen extends StatelessWidget {
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                     onPressed: () => _close(context),
                     child: const Text('Честито Рождество Христово',
+                        textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                   ),
                 ),
