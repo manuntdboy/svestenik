@@ -165,7 +165,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                       buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
                       textCapitalization: TextCapitalization.sentences,
                       decoration: const InputDecoration(
-                        hintText: 'Коментар (не е задължително)',
+                        hintText: 'Коментар (по желание)',
                         border: OutlineInputBorder(),
                         isDense: true,
                       ),
