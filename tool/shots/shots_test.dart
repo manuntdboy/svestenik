@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kairos/screens/christmas.dart';
 import 'package:kairos/screens/tour.dart';
 import 'package:kairos/screens/survey.dart';
+import 'package:kairos/screens/feedback.dart';
 import 'package:kairos/data/app_state.dart';
 import 'package:kairos/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,6 +76,10 @@ void main() {
       final st = AppState()..isCreator = true;
       await shot(t, 'survey_$n', AppScope(state: st, child: _app(pal, const SurveyScreen())),
           size: const Size(400, 2600));
+    });
+    testWidgets('feedback_$n', (t) async {
+      await shot(t, 'feedback_$n', AppScope(state: AppState(), child: _app(pal, const FeedbackScreen(viber: '0'))),
+          size: const Size(400, 760));
     });
     testWidgets('home_bits_$n', (t) async {
       await shot(

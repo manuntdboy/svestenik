@@ -129,13 +129,16 @@ class _SurveyScreenState extends State<SurveyScreen> {
             const SizedBox(height: 14),
             SurfaceCard(
               padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-              child: SwitchListTile(
+              child: Material(
+                type: MaterialType.transparency,
+                child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _anonymous,
                 onChanged: (v) => setState(() => _anonymous = v),
                 title: const Text('Анонимно', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
                 subtitle: Text(_anonymous ? 'Създателят няма да вижда кой е писал' : 'Създателят ще вижда името Ви',
                     style: hint),
+              ),
               ),
             ),
             const SizedBox(height: 10),

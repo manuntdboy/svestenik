@@ -65,13 +65,17 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           children: [
             SurfaceCard(
               padding: EdgeInsets.zero,
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: Icon(Icons.star_outline_rounded, color: p.primary),
-                title: const Text('Помогнете ни да подобрим Кайрос', style: TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: const Text('Кратка анкета – оценки на разделите'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => openSurvey(context),
+              child: Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  leading: Icon(Icons.star_outline_rounded, color: p.primary),
+                  title: const Text('Помогнете ни да подобрим Кайрос', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Кратка анкета – оценки на разделите'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => openSurvey(context),
+                ),
               ),
             ),
             const SizedBox(height: 16),
