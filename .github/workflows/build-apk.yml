@@ -269,7 +269,7 @@ jobs:
     needs: server
     # „[тестери]“/„[уеб]“/ръчно – истинският сайт за всички;
     # „[аз]“ – пробният сайт /svestenik/proba/ само за създателя.
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[тестери]') || contains(github.event.head_commit.message, '[уеб]') || contains(github.event.head_commit.message, '[аз]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[тестери]') || contains(github.event.head_commit.message, '[уеб]') || contains(github.event.head_commit.message, '[аз]') || contains(github.event.head_commit.message, '[страница]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -326,6 +326,10 @@ jobs:
           if git fetch -q origin site-proba 2>/dev/null; then
             mkdir -p site/proba; git archive origin/site-proba | tar -x -C site/proba
           fi
+          # Статичните страници („Свали Кайрос“, карта на сайта, потвърждение за Google) –
+          # винаги от текущия код, без да се пипа самото приложение в сайта.
+          mkdir -p site/svali && cp ci/svali/* site/svali/
+          cp ci/seo/* site/ 2>/dev/null || true
           ls site | head; ls site/proba 2>/dev/null | head -3
       - uses: actions/upload-pages-artifact@v3
         with:

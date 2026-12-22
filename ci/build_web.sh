@@ -7,14 +7,14 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$SRC"
 flutter create . --platforms=web --org bg.kairos --project-name kairos >/dev/null
 rm -f test/widget_test.dart
-sed -i 's#<title>[^<]*</title>#<title>Кайрос</title>#' web/index.html
+sed -i 's#<title>[^<]*</title>#<title>Кайрос – приложение за православни храмове</title>#' web/index.html
 sed -i 's#name="apple-mobile-web-app-title" content="[^"]*"#name="apple-mobile-web-app-title" content="Кайрос"#' web/index.html
 sed -i 's#name="apple-mobile-web-app-status-bar-style" content="[^"]*"#name="apple-mobile-web-app-status-bar-style" content="black-translucent"#' web/index.html
 sed -i 's#href="icons/Icon-192.png"#href="icons/apple-touch-icon.png"#' web/index.html
 # Описание и преглед на връзката (Viber, Facebook и др.).
-DESC='Кайрос – календар, дежурства, каса и чат за храма'
+DESC='Календар на службите, дежурства, почивки, напомняния, каса и склад за храма. Android, iPhone и компютър.'
 sed -i "s#name=\"description\" content=\"[^\"]*\"#name=\"description\" content=\"$DESC\"#" web/index.html
-sed -i "s#</head>#  <meta property=\"og:title\" content=\"Кайрос\">\n  <meta property=\"og:description\" content=\"$DESC\">\n  <meta property=\"og:image\" content=\"https://manuntdboy.github.io/svestenik/icons/Icon-512.png\">\n  <meta property=\"og:type\" content=\"website\">\n</head>#" web/index.html
+sed -i "s#</head>#  <meta property=\"og:title\" content=\"Кайрос – приложение за православни храмове\">\n  <meta property=\"og:description\" content=\"$DESC\">\n  <meta property=\"og:image\" content=\"https://manuntdboy.github.io/svestenik/icons/Icon-512.png\">\n  <meta property=\"og:type\" content=\"website\">\n</head>#" web/index.html
 # Иконките на Кайрос (началният екран на телефона, разделът в браузъра)
 if [ -d "$HERE/web_icons" ]; then
   cp "$HERE"/web_icons/Icon-*.png "$HERE"/web_icons/apple-touch-icon.png web/icons/
