@@ -11,7 +11,7 @@ import '../widgets/common.dart';
 import '../widgets/whats_new.dart' show buildNumber, WhatsNew;
 import 'diocese.dart';
 import 'priest_profile.dart' show showTempPassword;
-import 'survey.dart' show surveySectionKeys, surveySectionName, surveyFrequencyNames;
+import 'survey.dart' show surveySectionKeys, surveySectionName, surveyFrequencyNames, surveySourceNames;
 
 /// „Кайрос в числа“ – общ преглед за създателя. Данните идват от
 /// creator_stats(), която отговаря само на профила на създателя.
@@ -2077,6 +2077,11 @@ class _SurveySummary extends StatelessWidget {
       final f = r['frequency'] as String?;
       if (f != null) freq[f] = (freq[f] ?? 0) + 1;
     }
+    final src = <String, int>{};
+    for (final r in counted) {
+      final f = r['source'] as String?;
+      if (f != null) src[f] = (src[f] ?? 0) + 1;
+    }
     final muted = TextStyle(fontSize: 13, color: p.textMuted);
 
     Widget line(String a, String b, {String? note}) => Padding(
@@ -2101,6 +2106,8 @@ class _SurveySummary extends StatelessWidget {
         const Divider(height: 18),
         line('Препоръка на колега (0–10)', avg(rec), note: rec.isEmpty ? null : '${rec.length}'),
         for (final e in surveyFrequencyNames.entries) line(e.value, '${freq[e.key] ?? 0}'),
+        const Divider(height: 18),
+        for (final e in surveySourceNames.entries) line(e.value, '${src[e.key] ?? 0}'),
         if (all.isNotEmpty) ...[
           const Divider(height: 18),
           ExpansionTile(
@@ -2155,13 +2162,17 @@ class _SurveyAnswer extends StatelessWidget {
             padding: const EdgeInsets.only(top: 3),
             child: SelectableText('Липсва: ${r['missing']}', style: const TextStyle(fontSize: 14.5)),
           ),
-        if (r['recommend'] != null || r['frequency'] != null)
+        if (r['recommend'] != null || r['frequency'] != null || r['source'] != null)
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: Text(
                 [
                   if (r['recommend'] != null) 'препоръка ${r['recommend']}/10',
                   if (r['frequency'] != null) surveyFrequencyNames[r['frequency']] ?? '',
+                  if (r['source'] != null)
+                    r['source'] == 'other' && r['source_other'] != null
+                        ? 'разбрал: ${r['source_other']}'
+                        : 'разбрал: ${(surveySourceNames[r['source']] ?? '').toLowerCase()}',
                 ].join(' · '),
                 style: muted),
           ),

@@ -29,6 +29,13 @@ const surveyFrequencyNames = {
   'rarely': 'Рядко',
 };
 
+const surveySourceNames = {
+  'colleague': 'От колега',
+  'invite': 'От покана за храма',
+  'internet': 'От интернет',
+  'other': 'Друго',
+};
+
 /// Отваря анкетата. Сама се отваря веднъж (виж shell), иначе – от „Обратна връзка“.
 Future<void> openSurvey(BuildContext context) =>
     Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const SurveyScreen()));
@@ -47,6 +54,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
   final _missing = TextEditingController();
   int? _recommend;
   String? _frequency;
+  String? _source;
+  final _sourceOther = TextEditingController();
   bool _busy = false;
 
   @override
@@ -55,6 +64,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       c.dispose();
     }
     _missing.dispose();
+    _sourceOther.dispose();
     super.dispose();
   }
 
@@ -80,7 +90,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       ratings[key] = {if (st != null) 'stars': st, if (cm.isNotEmpty) 'comment': cm};
     }
     final missing = _missing.text.trim();
-    if (ratings.isEmpty && missing.isEmpty && _recommend == null && _frequency == null) {
+    if (ratings.isEmpty && missing.isEmpty && _recommend == null && _frequency == null && _source == null) {
       showMessage(context, 'Оценете поне един раздел или напишете нещо.');
       return;
     }
@@ -92,6 +102,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
         missing: missing.isEmpty ? null : missing,
         recommend: _recommend,
         frequency: _frequency,
+        source: _source,
+        sourceOther: _source == 'other' && _sourceOther.text.trim().isNotEmpty ? _sourceOther.text.trim() : null,
       );
       if (!mounted) return;
       showMessage(context, 'Благодарим за отделеното време!');
@@ -220,6 +232,35 @@ class _SurveyScreenState extends State<SurveyScreen> {
                       onSelected: (on) => setState(() => _frequency = on ? e.key : null),
                     ),
                 ]),
+              ]),
+            ),
+            const SizedBox(height: 10),
+            SurfaceCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Text('Откъде разбрахте за Кайрос?', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 10),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final e in surveySourceNames.entries)
+                    ChoiceChip(
+                      label: Text(e.value),
+                      selected: _source == e.key,
+                      onSelected: (on) => setState(() => _source = on ? e.key : null),
+                    ),
+                ]),
+                if (_source == 'other') ...[
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _sourceOther,
+                    maxLength: 300,
+                    buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      hintText: 'Откъде?',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                ],
               ]),
             ),
             const SizedBox(height: 16),

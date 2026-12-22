@@ -11,6 +11,8 @@ create table public.survey_responses (
   missing    text check (char_length(missing) <= 2000),
   recommend  smallint check (recommend between 0 and 10),
   frequency  text check (frequency in ('daily', 'weekly', 'rarely')),
+  source     text check (source in ('colleague', 'invite', 'internet', 'other')),
+  source_other text check (char_length(source_other) <= 300),
   platform   text check (platform in ('android', 'ios', 'web')),
   build      integer,
   role       text,
@@ -45,7 +47,8 @@ end;
 $$;
 
 create or replace function public.survey_submit(p_anonymous boolean, p_ratings jsonb, p_missing text,
-                                                p_recommend integer, p_frequency text, p_platform text, p_build integer)
+                                                p_recommend integer, p_frequency text, p_platform text, p_build integer,
+                                                p_source text default null, p_source_other text default null)
 returns void language plpgsql security definer set search_path = public as $$
 declare
   me uuid := auth.uid();
@@ -74,7 +77,8 @@ begin
   end if;
   if p_recommend is not null and (p_recommend < 0 or p_recommend > 10) then raise exception 'bad_amount'; end if;
   if p_frequency is not null and p_frequency not in ('daily', 'weekly', 'rarely') then raise exception 'bad_amount'; end if;
-  if clean = '{}'::jsonb and miss is null and p_recommend is null and p_frequency is null then
+  if p_source is not null and p_source not in ('colleague', 'invite', 'internet', 'other') then raise exception 'bad_amount'; end if;
+  if clean = '{}'::jsonb and miss is null and p_recommend is null and p_frequency is null and p_source is null then
     raise exception 'survey_empty';
   end if;
   if not coalesce(p_anonymous, false) then
@@ -83,9 +87,11 @@ begin
       into role_txt
       from church_members m where m.user_id = me;
   end if;
-  insert into survey_responses (user_id, ratings, missing, recommend, frequency, platform, build, role, days_used)
+  insert into survey_responses (user_id, ratings, missing, recommend, frequency, source, source_other,
+                                platform, build, role, days_used)
   values (case when coalesce(p_anonymous, false) then null else me end,
-          clean, left(miss, 2000), p_recommend, p_frequency,
+          clean, left(miss, 2000), p_recommend, p_frequency, p_source,
+          case when p_source = 'other' then nullif(btrim(left(coalesce(p_source_other, ''), 300)), '') end,
           case when p_platform in ('android', 'ios', 'web') then p_platform end, p_build,
           case when coalesce(p_anonymous, false) then null else role_txt end,
           case when coalesce(p_anonymous, false) then null
@@ -101,7 +107,7 @@ begin
   if not public.is_creator() then raise exception 'forbidden'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object(
       'id', r.id, 'at', r.at, 'user_id', r.user_id, 'name', p.full_name, 'rank', p.rank,
-      'ratings', r.ratings, 'missing', r.missing, 'recommend', r.recommend, 'frequency', r.frequency,
+      'ratings', r.ratings, 'missing', r.missing, 'recommend', r.recommend, 'frequency', r.frequency, 'source', r.source, 'source_other', r.source_other,
       'platform', r.platform, 'build', r.build, 'role', r.role, 'days_used', r.days_used) order by r.at desc)
     from (select * from survey_responses order by at desc limit 1000) r
     left join profiles p on p.id = r.user_id), '[]'::jsonb);
@@ -110,9 +116,9 @@ $$;
 
 revoke all on function public.survey_due() from public, anon;
 revoke all on function public.survey_mark_shown() from public, anon;
-revoke all on function public.survey_submit(boolean, jsonb, text, integer, text, text, integer) from public, anon;
+revoke all on function public.survey_submit(boolean, jsonb, text, integer, text, text, integer, text, text) from public, anon;
 revoke all on function public.creator_survey() from public, anon;
 grant execute on function public.survey_due() to authenticated;
 grant execute on function public.survey_mark_shown() to authenticated;
-grant execute on function public.survey_submit(boolean, jsonb, text, integer, text, text, integer) to authenticated;
+grant execute on function public.survey_submit(boolean, jsonb, text, integer, text, text, integer, text, text) to authenticated;
 grant execute on function public.creator_survey() to authenticated;

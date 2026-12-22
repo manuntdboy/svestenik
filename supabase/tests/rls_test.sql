@@ -1264,7 +1264,7 @@ reset role;
 update survey_seen set last_submit_at = now() - interval '1 hour' where user_id = :'B';
 set role authenticated;
 select t.as_user(:'B');
-select public.survey_submit(true, '{"voice":{"stars":3}}'::jsonb, null, null, 'weekly', 'web', 272) \g /dev/null
+select public.survey_submit(true, '{"voice":{"stars":3}}'::jsonb, null, null, 'weekly', 'web', 272, 'other', 'от събор') \g /dev/null
 select t.ok(not public.survey_due(), 'след попълване не се отваря сама');
 select t.as_user(:'A');
 select t.ok(jsonb_array_length(public.creator_survey()) = 2, 'създателят вижда двата отговора');
@@ -1274,7 +1274,8 @@ select t.ok(exists (select 1 from jsonb_array_elements(public.creator_survey()) 
             'с име: оценките са изчистени (без 9 звезди и непознат раздел), има роля');
 select t.ok(exists (select 1 from jsonb_array_elements(public.creator_survey()) x
                      where x->>'user_id' is null and x->>'name' is null and x->>'role' is null and x->>'days_used' is null
-                       and x->'ratings' = '{"voice":{"stars":3}}'::jsonb),
+                       and x->'ratings' = '{"voice":{"stars":3}}'::jsonb
+                       and x->>'source' = 'other' and x->>'source_other' = 'от събор'),
             'анонимният отговор не пази кой е');
 reset role;
 \echo '== Примерен храм'
