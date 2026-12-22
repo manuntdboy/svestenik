@@ -21,7 +21,7 @@ const _sections = [
 String surveySectionName(String key) =>
     _sections.where((x) => x.$1 == key).map((x) => x.$2).firstOrNull ?? key;
 
-const surveySectionKeys = [for (final x in _sections) x.$1];
+final surveySectionKeys = [for (final x in _sections) x.$1];
 
 const surveyFrequencyNames = {
   'daily': 'Всеки ден',
