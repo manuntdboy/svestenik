@@ -1117,6 +1117,10 @@ select t.as_user(:'A');
 select t.ok(public.creator_activity()::text !~ '€', 'дневникът на създателя е без суми');
 select t.ok(exists (select 1 from jsonb_array_elements(public.creator_activity()) x where x->>'details' in ('приход','разход','движение')),
             'вижда само вида на записа в касата');
+select t.ok(public.creator_activity(null, null, 500)::text !~ 'А лично|А споделено', 'дневникът на създателя е без „за кого“');
+select t.ok(exists (select 1 from jsonb_array_elements(public.creator_activity(null, null, 500)) x
+                     where x->>'details' ~ '^[^·]+ · [0-9]{2}\.[0-9]{2} [0-9]{2}:[0-9]{2}$'),
+            'вижда вида, датата и часа на събитието');
 reset role;
 \echo '== Календар в Google (iCal връзка)'
 set role authenticated;
@@ -1246,6 +1250,33 @@ select t.fails(format($$select public.cash_bank_statement(%L, %L, 1, 1, 1)$$, :'
 select t.ok((select count(*) from cash_bank_statements where church_id = :'bcid') = 0, 'и не вижда извлеченията');
 reset role;
 select t.ok(public.cash_bank_balance(:'bcid', current_date) = 5650, 'наличността по банката е 5650 €');
+\echo '== Анкета'
+set role authenticated;
+select t.as_user(:'B');
+select t.ok(not public.survey_due(), 'анкетата не се отваря сама преди 30 дни и преди 7 януари');
+select t.fails($$select public.survey_submit(false, '{}'::jsonb, '  ', null, null, 'web', 1)$$, 'празна анкета не се записва', 'survey_empty');
+select public.survey_submit(false, '{"calendar":{"stars":5,"comment":"добре"},"cash":{"stars":9},"xx":{"stars":3}}'::jsonb,
+                            'още', 9, 'daily', 'android', 272) \g /dev/null
+select t.fails($$select public.survey_submit(true, '{}'::jsonb, 'пак', null, null, 'web', 1)$$, 'не два пъти за две минути', 'survey_too_soon');
+select t.fails($$select count(*) from public.survey_responses$$, 'отговорите не се четат направо', 'permission denied');
+select t.fails($$select public.creator_survey()$$, 'резултатите са само за създателя', 'forbidden');
+reset role;
+update survey_seen set last_submit_at = now() - interval '1 hour' where user_id = :'B';
+set role authenticated;
+select t.as_user(:'B');
+select public.survey_submit(true, '{"voice":{"stars":3}}'::jsonb, null, null, 'weekly', 'web', 272) \g /dev/null
+select t.ok(not public.survey_due(), 'след попълване не се отваря сама');
+select t.as_user(:'A');
+select t.ok(jsonb_array_length(public.creator_survey()) = 2, 'създателят вижда двата отговора');
+select t.ok(exists (select 1 from jsonb_array_elements(public.creator_survey()) x
+                     where x->>'user_id' = :'B' and x->'ratings' = '{"calendar":{"stars":5,"comment":"добре"}}'::jsonb
+                       and x->>'role' is not null and (x->>'recommend')::int = 9 and x->>'frequency' = 'daily'),
+            'с име: оценките са изчистени (без 9 звезди и непознат раздел), има роля');
+select t.ok(exists (select 1 from jsonb_array_elements(public.creator_survey()) x
+                     where x->>'user_id' is null and x->>'name' is null and x->>'role' is null and x->>'days_used' is null
+                       and x->'ratings' = '{"voice":{"stars":3}}'::jsonb),
+            'анонимният отговор не пази кой е');
+reset role;
 \echo '== Примерен храм'
 set role authenticated;
 select t.as_user(:'A');

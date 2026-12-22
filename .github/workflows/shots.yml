@@ -13,14 +13,18 @@ jobs:
           flutter-version: 3.50.0
           cache: true
       - run: flutter pub get
+      - name: Проверка на кода
+        run: flutter analyze lib 2>&1 | tee /tmp/analyze.txt || true
       - name: Снимки
         run: |
           export FONTS_DIR="$(dirname $(which flutter))/cache/artifacts/material_fonts"
           ls "$FONTS_DIR"
           mkdir -p test/shots && cp tool/shots/shots_test.dart test/shots/
-          flutter test test/shots/shots_test.dart --update-goldens
+          flutter test test/shots/shots_test.dart --update-goldens 2>&1 | tail -60 > /tmp/test.txt || true
+          mkdir -p test/shots/out && cp /tmp/test.txt test/shots/out/
       - name: Към клон shots
         run: |
+          cp /tmp/analyze.txt test/shots/out/ || true
           cd test/shots/out
           git init -q -b shots && git add . 
           git -c user.name=ci -c user.email=ci@local commit -qm shots

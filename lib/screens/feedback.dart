@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../data/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'survey.dart';
 
 /// Обратна връзка до създателя: текст и по желание снимка на екрана.
 class FeedbackScreen extends StatefulWidget {
@@ -62,6 +63,18 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
+            SurfaceCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: Icon(Icons.star_outline_rounded, color: p.primary),
+                title: const Text('Помогнете ни да подобрим Кайрос', style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: const Text('Кратка анкета – оценки на разделите'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => openSurvey(context),
+              ),
+            ),
+            const SizedBox(height: 16),
             Text('Опишете какво не работи или какво бихте искали. Може да прикачите снимка на екрана.',
                 style: TextStyle(fontSize: 15.5, color: p.textMuted, height: 1.4)),
             const SizedBox(height: 12),

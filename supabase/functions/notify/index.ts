@@ -351,6 +351,13 @@ async function handle(req: Request): Promise<Response> {
       ok = !!f;
       title = "Обратна връзка";
       text = f ? `${callerName}: ${String(f.body).slice(0, 160)}` : "";
+    } else if (kind === "survey") {
+      // Само отговор с име – анонимният не праща известие.
+      const { data: r } = await admin.from("survey_responses").select("recommend").eq("user_id", caller.id)
+        .gte("at", recent).order("at", { ascending: false }).limit(1).maybeSingle();
+      ok = !!r;
+      title = "Нов отговор на анкетата";
+      text = r ? `${callerName}${r.recommend != null ? ` · препоръка ${r.recommend}/10` : ""}` : "";
     }
     if (!ok) return json(404, { error: "not_found" });
     const { data: cs } = await admin.from("app_creators").select("user_id");

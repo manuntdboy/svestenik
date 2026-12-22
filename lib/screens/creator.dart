@@ -11,6 +11,7 @@ import '../widgets/common.dart';
 import '../widgets/whats_new.dart' show buildNumber, WhatsNew;
 import 'diocese.dart';
 import 'priest_profile.dart' show showTempPassword;
+import 'survey.dart' show surveySectionKeys, surveySectionName, surveyFrequencyNames;
 
 /// „Кайрос в числа“ – общ преглед за създателя. Данните идват от
 /// creator_stats(), която отговаря само на профила на създателя.
@@ -42,6 +43,9 @@ class _CreatorScreenState extends State<CreatorScreen> {
       } catch (_) {}
       try {
         extra['chat'] = Map<String, dynamic>.from(await Supabase.instance.client.rpc('creator_chat_stats') as Map);
+      } catch (_) {}
+      try {
+        extra['survey'] = await Supabase.instance.client.rpc('creator_survey') as List;
       } catch (_) {}
       Map<String, dynamic> flags = {};
       try {
@@ -1960,6 +1964,10 @@ class _FeedbackList extends StatelessWidget {
               ),
           ]),
           const SizedBox(height: 8),
+          _SurveySummary([
+            for (final x in (((d['extra'] as Map?)?['survey'] as List?) ?? const [])) Map<String, dynamic>.from(x as Map),
+          ]),
+          const SizedBox(height: 14),
           if (list.isEmpty) const Text('Още няма отзиви.', style: TextStyle(fontSize: 16)),
           for (final f in list)
             Padding(
@@ -2028,6 +2036,136 @@ class _FeedbackList extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ анкета
+
+/// Резултатите от анкетата. Средните са от последния отговор на всеки
+/// човек (с име) плюс всички анонимни – така никой не тежи двойно.
+class _SurveySummary extends StatelessWidget {
+  final List<Map<String, dynamic>> all;
+  const _SurveySummary(this.all);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final seen = <String>{};
+    final counted = <Map<String, dynamic>>[];
+    for (final r in all) {
+      final u = r['user_id'] as String?;
+      if (u == null || seen.add(u)) counted.add(r);
+    }
+    String avg(Iterable<num> xs) {
+      final l = xs.toList();
+      if (l.isEmpty) return '–';
+      return (l.reduce((a, b) => a + b) / l.length).toStringAsFixed(1).replaceAll('.', ',');
+    }
+
+    final rows = <(String, String, int)>[];
+    for (final k in surveySectionKeys) {
+      final st = [
+        for (final r in counted)
+          if (((r['ratings'] as Map?)?[k] as Map?)?['stars'] is num) ((r['ratings'] as Map)[k] as Map)['stars'] as num,
+      ];
+      rows.add((surveySectionName(k), avg(st), st.length));
+    }
+    final rec = [for (final r in counted) if (r['recommend'] is num) r['recommend'] as num];
+    final freq = <String, int>{};
+    for (final r in counted) {
+      final f = r['frequency'] as String?;
+      if (f != null) freq[f] = (freq[f] ?? 0) + 1;
+    }
+    final muted = TextStyle(fontSize: 13, color: p.textMuted);
+
+    Widget line(String a, String b, {String? note}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(children: [
+            Expanded(child: Text(a, style: const TextStyle(fontSize: 15))),
+            if (note != null) Text(note, style: muted),
+            const SizedBox(width: 10),
+            Text(b, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.primary)),
+          ]),
+        );
+
+    return SurfaceCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Expanded(child: Text('Анкета', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+          Text('отговори: ${all.length}${counted.length != all.length ? ' (${counted.length} в средните)' : ''}',
+              style: muted),
+        ]),
+        const SizedBox(height: 6),
+        for (final (name, a, n) in rows) line(name, a, note: n == 0 ? null : '$n'),
+        const Divider(height: 18),
+        line('Препоръка на колега (0–10)', avg(rec), note: rec.isEmpty ? null : '${rec.length}'),
+        for (final e in surveyFrequencyNames.entries) line(e.value, '${freq[e.key] ?? 0}'),
+        if (all.isNotEmpty) ...[
+          const Divider(height: 18),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: EdgeInsets.zero,
+            title: const Text('Всички отговори', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+            children: [for (final r in all) _SurveyAnswer(r)],
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+class _SurveyAnswer extends StatelessWidget {
+  final Map<String, dynamic> r;
+  const _SurveyAnswer(this.r);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final muted = TextStyle(fontSize: 13, color: p.textMuted);
+    final who = r['user_id'] == null ? 'Анонимно' : withRank(ClergyRank.fromCode(r['rank']), '${r['name'] ?? '—'}');
+    final at = _dt(r['at']);
+    final meta = [
+      if (at != null) DateFormat('d.MM.yyyy').format(at),
+      if (r['role'] != null) '${r['role']}',
+      if (r['days_used'] != null) '${r['days_used']} дни в Кайрос',
+      switch (r['platform']) { 'android' => 'Android', 'ios' => 'iPhone', 'web' => 'сайт', _ => null },
+      if (r['build'] != null) 'версия ${r['build']}',
+    ].whereType<String>().join(' · ');
+    final ratings = Map<String, dynamic>.from((r['ratings'] as Map?) ?? const {});
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: p.border))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(who, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+        Text(meta, style: muted),
+        const SizedBox(height: 4),
+        for (final k in surveySectionKeys)
+          if (ratings[k] is Map)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: SelectableText(
+                  '${surveySectionName(k)}: ${(ratings[k] as Map)['stars'] != null ? '${(ratings[k] as Map)['stars']}/5' : '–'}'
+                  '${(ratings[k] as Map)['comment'] != null ? ' – ${(ratings[k] as Map)['comment']}' : ''}',
+                  style: const TextStyle(fontSize: 14.5)),
+            ),
+        if (r['missing'] != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: SelectableText('Липсва: ${r['missing']}', style: const TextStyle(fontSize: 14.5)),
+          ),
+        if (r['recommend'] != null || r['frequency'] != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text(
+                [
+                  if (r['recommend'] != null) 'препоръка ${r['recommend']}/10',
+                  if (r['frequency'] != null) surveyFrequencyNames[r['frequency']] ?? '',
+                ].join(' · '),
+                style: muted),
+          ),
+      ]),
     );
   }
 }

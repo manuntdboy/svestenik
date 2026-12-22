@@ -3,7 +3,7 @@ import 'dart:convert' show jsonDecode;
 import 'dart:typed_data';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -488,6 +488,8 @@ class AppState extends ChangeNotifier {
     if (t.contains('name_mismatch')) return 'Името не съвпада – храмът не е изтрит.';
     if (t.contains('member_pending')) return 'Човекът още чака одобрение за влизане в храма.';
     if (t.contains('not_assignee')) return 'Само свещеникът, за когото е събитието, може да отговори.';
+    if (t.contains('survey_empty')) return 'Оценете поне един раздел или напишете нещо.';
+    if (t.contains('survey_too_soon')) return 'Току-що изпратихте анкетата. Опитайте пак след малко.';
     if (t.contains('stmt_month_open')) return 'Извлечение се въвежда само за завършил месец.';
     if (t.contains('stmt_no_opening')) return 'Първо въведете началното салдо по банката.';
     if (t.contains('stmt_before_opening')) return 'Месецът е преди началното салдо по банката.';
@@ -773,6 +775,57 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       return null;
     }
+  }
+
+  // ------------------------------------------------------------ анкета
+
+  /// Да се отвори ли анкетата сама (30 дни след регистрацията, не преди 7.01.2027, веднъж).
+  Future<bool> surveyDue() async {
+    try {
+      return await _db.rpc('survey_due') == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> surveyMarkShown() async {
+    try {
+      await _db.rpc('survey_mark_shown');
+    } catch (_) {}
+  }
+
+  Future<void> submitSurvey({
+    required bool anonymous,
+    required Map<String, Map<String, Object>> ratings,
+    String? missing,
+    int? recommend,
+    String? frequency,
+  }) async {
+    final platform = kIsWeb
+        ? 'web'
+        : defaultTargetPlatform == TargetPlatform.iOS
+            ? 'ios'
+            : 'android';
+    try {
+      await _db.rpc('survey_submit', params: {
+        'p_anonymous': anonymous,
+        'p_ratings': ratings,
+        'p_missing': missing,
+        'p_recommend': recommend,
+        'p_frequency': frequency,
+        'p_platform': platform,
+        'p_build': buildNumber,
+      });
+      // Известие до създателя – само за отговор с име (анонимният не издава кой е по часа).
+      if (!anonymous) unawaited(_invokeNotify({'type': 'creator_event', 'kind': 'survey'}));
+    } catch (e) {
+      throw AppError(_friendly(e));
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> creatorSurvey() async {
+    final r = await _db.rpc('creator_survey');
+    return [for (final x in (r as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
   }
 
   Future<Map<String, dynamic>> creatorExtra() async {

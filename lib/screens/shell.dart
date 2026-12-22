@@ -32,6 +32,7 @@ import 'profile.dart';
 import 'program_draft.dart';
 import 'tour.dart';
 import 'christmas.dart';
+import 'survey.dart';
 import 'diocese.dart' show metroTheme, adminTheme;
 import 'metro_chat.dart';
 
@@ -142,6 +143,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (!mounted) return;
     if (isChristmasSeason() && !await christmasCardSeen() && mounted) {
       await openChristmasCard(context);
+    }
+    if (!mounted) return;
+    // Анкетата: сама, веднъж – 30 дни след регистрацията, не преди 7 януари 2027.
+    if (await s.surveyDue() && mounted) {
+      await s.surveyMarkShown();
+      if (mounted) await openSurvey(context);
     }
   }
 

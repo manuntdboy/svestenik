@@ -8,6 +8,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kairos/screens/christmas.dart';
 import 'package:kairos/screens/tour.dart';
+import 'package:kairos/screens/survey.dart';
+import 'package:kairos/data/app_state.dart';
 import 'package:kairos/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -68,6 +70,11 @@ void main() {
     });
     testWidgets('bank_tour_$n', (t) async {
       await shot(t, 'bank_card_$n', _app(pal, const TourScreen(role: '', bankOnly: true)));
+    });
+    testWidgets('survey_$n', (t) async {
+      final st = AppState()..isCreator = true;
+      await shot(t, 'survey_$n', AppScope(state: st, child: _app(pal, const SurveyScreen())),
+          size: const Size(400, 2600));
     });
     testWidgets('home_bits_$n', (t) async {
       await shot(
