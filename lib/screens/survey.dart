@@ -147,17 +147,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: SurfaceCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      children: [
-                        Text(name, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
-                        _Stars(
-                          value: _stars[key],
-                          onChanged: (v) => setState(() => v == null ? _stars.remove(key) : _stars[key] = v),
-                        ),
-                      ],
+                    Text(name, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: _Stars(
+                        value: _stars[key],
+                        onChanged: (v) => setState(() => v == null ? _stars.remove(key) : _stars[key] = v),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     TextField(
@@ -202,14 +199,11 @@ class _SurveyScreenState extends State<SurveyScreen> {
                 const SizedBox(height: 4),
                 Text('0 – не, 10 – непременно', style: hint),
                 const SizedBox(height: 10),
-                Wrap(spacing: 6, runSpacing: 6, children: [
-                  for (var i = 0; i <= 10; i++)
-                    ChoiceChip(
-                      label: Text('$i'),
-                      selected: _recommend == i,
-                      showCheckmark: false,
-                      onSelected: (on) => setState(() => _recommend = on ? i : null),
-                    ),
+                Row(children: [
+                  for (var i = 0; i <= 10; i++) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    Expanded(child: _Score(i, selected: _recommend == i, onTap: () => setState(() => _recommend = _recommend == i ? null : i))),
+                  ],
                 ]),
               ]),
             ),
@@ -276,5 +270,44 @@ class _Stars extends StatelessWidget {
           ),
         ),
     ]);
+  }
+}
+
+/// Едно число от 0 до 10 (всички в един ред).
+class _Score extends StatelessWidget {
+  final int n;
+  final bool selected;
+  final VoidCallback onTap;
+  const _Score(this.n, {required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '$n от 10',
+      child: Material(
+        color: selected ? p.primary : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(9),
+          side: BorderSide(color: selected ? p.primary : p.border, width: 1.2),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(9),
+          onTap: onTap,
+          child: SizedBox(
+            height: 42,
+            child: Center(
+              child: FittedBox(
+                child: Text('$n',
+                    style: TextStyle(
+                        fontSize: 15.5, fontWeight: FontWeight.w700, color: selected ? p.onPrimary : p.text)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -75,7 +75,7 @@ void main() {
     testWidgets('survey_$n', (t) async {
       final st = AppState()..isCreator = true;
       await shot(t, 'survey_$n', AppScope(state: st, child: _app(pal, const SurveyScreen())),
-          size: const Size(400, 2600));
+          size: const Size(360, 2700));
     });
     testWidgets('feedback_$n', (t) async {
       await shot(t, 'feedback_$n', AppScope(state: AppState(), child: _app(pal, const FeedbackScreen(viber: '0'))),
