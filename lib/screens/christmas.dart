@@ -529,7 +529,7 @@ class _DawnPainter extends CustomPainter {
       text: TextSpan(
         text: '$year',
         style: TextStyle(
-            fontFamily: font,
+            fontFamily: font ?? 'Roboto',
             fontSize: 64,
             fontWeight: FontWeight.w300,
             letterSpacing: 6,
