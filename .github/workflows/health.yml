@@ -1,0 +1,52 @@
+name: Здраве на Кайрос
+
+# Ръчно. Само обобщени бройки – без имена, текстове и данни на хора
+# (хранилището е публично и дневниците се виждат).
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: "За колко часа назад"
+        default: "72"
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      HOURS: ${{ github.event.inputs.hours }}
+    steps:
+      - name: Проверка
+        run: |
+          if [ -n "$SUPABASE_DB_URL" ]; then url="$SUPABASE_DB_URL"; else
+            pw=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"],safe=""))')
+            url=""
+            for host in aws-1-eu-central-1.pooler.supabase.com aws-0-eu-central-1.pooler.supabase.com; do
+              try="postgresql://postgres.${SUPABASE_PROJECT_REF}:${pw}@${host}:5432/postgres?sslmode=require"
+              if psql "$try" -tAc 'select 1' >/dev/null 2>&1; then url="$try"; break; fi
+            done
+          fi
+          [ -n "$url" ] || { echo "::error::Няма връзка с базата"; exit 1; }
+          echo "::add-mask::$url"
+          h=$(python3 -c 'import os;print(int(float(os.environ.get("HOURS") or 72)))')
+          echo "== Грешки в приложението (последните $h ч) – само вид, версия и екран =="
+          psql "$url" -P pager=off -c "
+            select count(*) as брой, build as версия, left(coalesce(screen,''), 40) as екран,
+                   left(regexp_replace(split_part(message, E'\n', 1), '[0-9]{3,}', '#', 'g'), 70) as грешка,
+                   count(distinct user_id) as хора,
+                   to_char(max(at) at time zone 'Europe/Sofia', 'DD.MM HH24:MI') as последна
+              from public.app_errors where at > now() - interval '$h hours'
+             group by 2, 3, 4 order by max(at) desc limit 40;"
+          echo "== Известия (notify) – по вид и код =="
+          psql "$url" -P pager=off -c "
+            select type as вид, status as код, count(*) as брой
+              from public.notify_log where at > now() - interval '$h hours'
+             group by 1, 2 order by 1, 2;"
+          echo "== Действия по дни (без имена) =="
+          psql "$url" -P pager=off -c "
+            select to_char(at at time zone 'Europe/Sofia', 'DD.MM') as ден, count(*) as действия,
+                   count(distinct actor_id) as хора
+              from public.activity_log where at > now() - interval '$h hours'
+             group by 1 order by 1;"
