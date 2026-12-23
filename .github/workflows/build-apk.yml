@@ -330,6 +330,13 @@ jobs:
           # винаги от текущия код, без да се пипа самото приложение в сайта.
           mkdir -p site/svali && cp ci/svali/* site/svali/
           cp ci/seo/* site/ 2>/dev/null || true
+          rm -f site/head.html
+          # Редове за <head> (напр. потвърждението за Google) – в началната страница и в /svali/.
+          if [ -f ci/seo/head.html ]; then
+            for f in site/index.html site/svali/index.html; do
+              grep -qF "$(head -1 ci/seo/head.html)" "$f" || python3 -c "import sys;p=sys.argv[1];s=open(p,encoding='utf-8').read();h=open('ci/seo/head.html',encoding='utf-8').read();open(p,'w',encoding='utf-8').write(s.replace('</head>',h+'</head>',1))" "$f"
+            done
+          fi
           ls site | head; ls site/proba 2>/dev/null | head -3
       - uses: actions/upload-pages-artifact@v3
         with:

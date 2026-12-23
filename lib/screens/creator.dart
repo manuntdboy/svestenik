@@ -917,8 +917,9 @@ class _ViewAsScreenState extends State<_ViewAsScreen> {
                         row(
                             (d['tokens'] as num) > 0 ? Icons.notifications_active_rounded : Icons.notifications_off_rounded,
                             (d['tokens'] as num) > 0
-                                ? 'Известия: записан${(d['tokens'] as num) > 1 ? 'и ${d['tokens']} телефона' : ' телефон'}'
+                                ? 'Известия: записан${(d['tokens'] as num) > 1 ? 'и ${d['tokens']} устройства' : 'о 1 устройство'}'
                                 : 'Известия: няма записан телефон',
+                            sub: _platforms(d['platforms']),
                             color: (d['tokens'] as num) > 0 ? null : warn),
                         if (d['must_change_password'] == true)
                           row(Icons.key_rounded, 'Чака да смени временната парола', color: warn),
@@ -2546,4 +2547,13 @@ Future<void> _versionReminder(BuildContext context) async {
   } on AppError catch (e) {
     if (context.mounted) showMessage(context, e.message);
   }
+}
+
+/// „Android, сайт“ – какви устройства са записани за известия.
+String? _platforms(Object? v) {
+  final l = [
+    for (final x in (v as List? ?? const []))
+      switch (x) { 'android' => 'Android приложение', 'ios' => 'iPhone приложение', 'web' => 'сайт', _ => '$x' },
+  ];
+  return l.isEmpty ? null : l.join(', ');
 }
