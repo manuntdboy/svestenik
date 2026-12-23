@@ -1,0 +1,46 @@
+name: Разчитане на грешка от сайта
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: 'Версия (commit)', required: true }
+      num: { description: 'Номер на версията', required: true }
+      stack: { description: 'Редове ред:колона, разделени с интервал', required: true }
+permissions:
+  contents: write
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.0, cache: true }
+      - name: Изграждане със source map
+        run: |
+          git worktree add -q /tmp/src "${{ inputs.ref }}"
+          cp pubspec.lock /tmp/src/ 2>/dev/null || true
+          sed -i 's#flutter build web --release #flutter build web --release --source-maps #' /tmp/src/ci/build_web.sh
+          /tmp/src/ci/build_web.sh /tmp/src /svestenik/ "${{ inputs.num }}" > /dev/null
+          ls -la /tmp/src/build/web/main.dart.js*
+      - name: Сравнение със сайта и разчитане
+        run: |
+          mkdir -p /tmp/out
+          git fetch -q origin site-public && git show origin/site-public:main.dart.js > /tmp/live.js
+          a=$(grep -v sourceMappingURL /tmp/src/build/web/main.dart.js | sha1sum); b=$(grep -v sourceMappingURL /tmp/live.js | sha1sum)
+          echo "същият файл: $([ "$a" = "$b" ] && echo да || echo НЕ)" > /tmp/out/map.txt
+          cd /tmp && npm i -s source-map@0.7.4 >/dev/null 2>&1
+          cat > /tmp/m.js <<'JS'
+          const fs=require('fs'); const {SourceMapConsumer}=require('/tmp/node_modules/source-map');
+          (async()=>{const c=await new SourceMapConsumer(JSON.parse(fs.readFileSync('/tmp/src/build/web/main.dart.js.map','utf8')));
+          for(const t of process.argv.slice(2)){const [l,col]=t.split(':').map(Number);
+          const p=c.originalPositionFor({line:l,column:col-1});console.log(t,'→',p.source,p.line,p.column,p.name);}})();
+          JS
+          node /tmp/m.js ${{ inputs.stack }} >> /tmp/out/map.txt
+          cat /tmp/out/map.txt
+      - name: Към клон shots
+        run: |
+          cd /tmp/out && git init -q -b shots && git add . && git -c user.name=ci -c user.email=ci@local commit -qm map
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots
