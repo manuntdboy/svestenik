@@ -313,15 +313,19 @@ class _StatusButtons extends StatelessWidget {
       if (context.mounted &&
           st == EventStatus.done &&
           s.myChurches.any((c) => c.id == event.churchId && c.cashEnabled)) {
+        // Бутоните за състояние се сменят веднага след отбелязването, затова навигаторът
+        // се взима сега – иначе „Запиши приход“ от лентата отдолу натиска в „изчезнал“ екран.
+        final nav = Navigator.of(context);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: const Text('Отбелязано като проведено.', style: TextStyle(fontSize: 16)),
           duration: const Duration(seconds: 6),
           action: SnackBarAction(
             label: 'Запиши приход',
-            onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => CashEntryForm(holder: s.canSeeCash(event.churchId), event: event))),
+            onPressed: () {
+              if (!nav.mounted) return;
+              nav.push(MaterialPageRoute(
+                  builder: (_) => CashEntryForm(holder: s.canSeeCash(event.churchId), event: event)));
+            },
           ),
         ));
         return;
