@@ -440,7 +440,6 @@ class NewYearCardScreen extends StatelessWidget {
     final p = Palette.of(context);
     final now = DateTime.now();
     final year = now.month == 12 ? now.year + 1 : now.year; // показва се в януари
-    final font = DefaultTextStyle.of(context).style.fontFamily;
     return PopScope(
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) await _mark();
@@ -467,7 +466,24 @@ class NewYearCardScreen extends StatelessWidget {
                               stops: [0, .42, .74, 1],
                             ),
                           ),
-                          child: CustomPaint(painter: _DawnPainter(year, font)),
+                          // Годината – обикновен текст върху рисунката (горе, в небето).
+                          child: Stack(fit: StackFit.expand, children: [
+                            const CustomPaint(painter: _DawnPainter()),
+                            Align(
+                              alignment: const Alignment(0, -0.42),
+                              child: FractionallySizedBox(
+                                widthFactor: .5,
+                                child: FittedBox(
+                                  child: Text('$year',
+                                      style: TextStyle(
+                                          fontSize: 64,
+                                          fontWeight: FontWeight.w300,
+                                          letterSpacing: 6,
+                                          color: Colors.white.withValues(alpha: .92))),
+                                ),
+                              ),
+                            ),
+                          ]),
                         ),
                       ),
                     ),
@@ -506,9 +522,7 @@ class NewYearCardScreen extends StatelessWidget {
 /// Първата зора на годината: гаснещи звезди, годината в небето, светлина зад
 /// хълма и същият параклис. Студени сини тонове (без злато – то е за митрополита).
 class _DawnPainter extends CustomPainter {
-  final int year;
-  final String? font;
-  const _DawnPainter(this.year, this.font);
+  const _DawnPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -523,21 +537,6 @@ class _DawnPainter extends CustomPainter {
     ]) {
       canvas.drawCircle(o, 1.4, dots);
     }
-
-    // Годината.
-    final tp = TextPainter(
-      text: TextSpan(
-        text: '$year',
-        style: TextStyle(
-            fontFamily: font ?? 'Roboto',
-            fontSize: 64,
-            fontWeight: FontWeight.w300,
-            letterSpacing: 6,
-            color: Colors.white.withValues(alpha: .92)),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    tp.paint(canvas, Offset(200 - tp.width / 2, 92 - tp.height / 2));
 
     // Светлината на изгрева зад хълма (вдясно от параклиса).
     const sun = Offset(262, 272);
@@ -577,5 +576,5 @@ class _DawnPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DawnPainter oldDelegate) => oldDelegate.year != year || oldDelegate.font != font;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
