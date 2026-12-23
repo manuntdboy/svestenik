@@ -438,7 +438,9 @@ class NewYearCardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final year = DateTime.now().year;
+    final now = DateTime.now();
+    final year = now.month == 12 ? now.year + 1 : now.year; // показва се в януари
+    final font = DefaultTextStyle.of(context).style.fontFamily;
     return PopScope(
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) await _mark();
@@ -465,7 +467,7 @@ class NewYearCardScreen extends StatelessWidget {
                               stops: [0, .42, .74, 1],
                             ),
                           ),
-                          child: CustomPaint(painter: _DawnPainter(year)),
+                          child: CustomPaint(painter: _DawnPainter(year, font)),
                         ),
                       ),
                     ),
@@ -505,7 +507,8 @@ class NewYearCardScreen extends StatelessWidget {
 /// хълма и същият параклис. Студени сини тонове (без злато – то е за митрополита).
 class _DawnPainter extends CustomPainter {
   final int year;
-  const _DawnPainter(this.year);
+  final String? font;
+  const _DawnPainter(this.year, this.font);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -526,14 +529,18 @@ class _DawnPainter extends CustomPainter {
       text: TextSpan(
         text: '$year',
         style: TextStyle(
-            fontSize: 64, fontWeight: FontWeight.w300, letterSpacing: 6, color: Colors.white.withValues(alpha: .92)),
+            fontFamily: font,
+            fontSize: 64,
+            fontWeight: FontWeight.w300,
+            letterSpacing: 6,
+            color: Colors.white.withValues(alpha: .92)),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, Offset(200 - tp.width / 2, 92 - tp.height / 2));
 
     // Светлината на изгрева зад хълма (вдясно от параклиса).
-    const sun = Offset(262, 262);
+    const sun = Offset(262, 272);
     canvas.drawCircle(
         sun,
         130,
@@ -544,7 +551,7 @@ class _DawnPainter extends CustomPainter {
             const Color(0xFFDCE8FF).withValues(alpha: 0),
           ], stops: const [0, .22, 1])
               .createShader(Rect.fromCircle(center: sun, radius: 130)));
-    canvas.drawCircle(sun, 20, Paint()..color = Colors.white);
+    canvas.drawCircle(sun, 17, Paint()..color = Colors.white);
 
     // Хълм и параклис – като в рождественската.
     final ground = Paint()..color = const Color(0xFF0A0F19);
@@ -570,5 +577,5 @@ class _DawnPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DawnPainter oldDelegate) => oldDelegate.year != year;
+  bool shouldRepaint(covariant _DawnPainter oldDelegate) => oldDelegate.year != year || oldDelegate.font != font;
 }
