@@ -69,6 +69,9 @@ void main() {
     testWidgets('christmas_$n', (t) async {
       await shot(t, 'christmas_card_$n', _app(pal, const ChristmasCardScreen()));
     });
+    testWidgets('newyear_$n', (t) async {
+      await shot(t, 'newyear_card_$n', _app(pal, const NewYearCardScreen()));
+    });
     testWidgets('bank_tour_$n', (t) async {
       await shot(t, 'bank_card_$n', _app(pal, const TourScreen(role: '', bankOnly: true)));
     });

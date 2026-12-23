@@ -10,6 +10,9 @@ import '../theme.dart';
 //  * в „Начало“ – звезда до името, лента „Христос се роди!“ и леки снежинки горе.
 // Всичко се показва само от 24 декември до 6 януари (по датата на телефона) и
 // после изчезва само. Златното е само за митрополита – звездата е бяло-синя.
+// Нова година (одобрено 23.12.2026): картичка „Честита Нова … година!“ от 1 до 14
+// януари, веднъж; от 1 януари лентата в „Начало“ е новогодишна. Който не е видял
+// рождественската до 1 януари, вижда само новогодишната.
 
 /// 24 декември – 6 януари включително.
 bool isChristmasSeason([DateTime? now]) {
@@ -294,8 +297,11 @@ class ChristmasBanner extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Христос се роди!', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
-              Text('Светли Рождественски празници', style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+              // От 1 януари лентата става новогодишна (звездата и снежинките остават до 6-и).
+              Text(DateTime.now().month == 1 ? 'Честита Нова ${DateTime.now().year} година!' : 'Христос се роди!',
+                  style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+              Text(DateTime.now().month == 1 ? 'Мир, здраве и благословия' : 'Светли Рождественски празници',
+                  style: TextStyle(fontSize: 13.5, color: p.textMuted)),
             ]),
           ),
         ]),
@@ -387,4 +393,182 @@ class _SnowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SnowPainter old) => old.t != t || old.color != color;
+}
+
+
+// ------------------------------------------------------------ Нова година
+
+/// 1 – 14 януари включително (до Стара Нова година).
+bool isNewYearSeason([DateTime? now]) {
+  final d = now ?? DateTime.now();
+  return d.month == 1 && d.day <= 14;
+}
+
+String _nyKey(DateTime now) => 'newyear_card_${now.year}';
+
+Future<bool> newYearCardSeen() async {
+  try {
+    return (await SharedPreferences.getInstance()).getBool(_nyKey(DateTime.now())) ?? false;
+  } catch (_) {
+    return true;
+  }
+}
+
+/// Рождественската не се показва след 1 януари – само новогодишната.
+Future<void> markChristmasCardSeen() async {
+  try {
+    await (await SharedPreferences.getInstance()).setBool(_cardKey(DateTime.now()), true);
+  } catch (_) {}
+}
+
+Future<void> openNewYearCard(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => const NewYearCardScreen(),
+    ));
+
+class NewYearCardScreen extends StatelessWidget {
+  const NewYearCardScreen({super.key});
+
+  Future<void> _mark() async {
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_nyKey(DateTime.now()), true);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final year = DateTime.now().year;
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) await _mark();
+      },
+      child: Scaffold(
+        backgroundColor: p.bg,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(children: [
+                Expanded(
+                  child: ListView(padding: const EdgeInsets.fromLTRB(26, 20, 26, 8), children: [
+                    AspectRatio(
+                      aspectRatio: 360 / 300,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
+                        child: DecoratedBox(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Color(0xFF0D1424), Color(0xFF1B2C4A), Color(0xFF4A6A9A), Color(0xFFBFD4F2)],
+                              stops: [0, .42, .74, 1],
+                            ),
+                          ),
+                          child: CustomPaint(painter: _DawnPainter(year)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Text('Честита Нова $year година!',
+                        style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                    const SizedBox(height: 10),
+                    Text('Нека новата година бъде мирна, здрава и благословена – за Вас, за близките Ви и за Вашия храм.',
+                        style: TextStyle(fontSize: 18, height: 1.5, color: p.textMuted)),
+                    const SizedBox(height: 18),
+                    Text('Създателят на Кайрос', style: TextStyle(fontSize: 15.5, color: p.textMuted)),
+                    const Text('Димитър Костадинов', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(26, 12, 26, 22),
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                    onPressed: () async {
+                      await _mark();
+                      if (context.mounted) Navigator.of(context).pop();
+                    },
+                    child: const Text('Честита Нова година!',
+                        textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Първата зора на годината: гаснещи звезди, годината в небето, светлина зад
+/// хълма и същият параклис. Студени сини тонове (без злато – то е за митрополита).
+class _DawnPainter extends CustomPainter {
+  final int year;
+  const _DawnPainter(this.year);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.height / 300;
+    canvas.save();
+    canvas.scale(k);
+
+    final dots = Paint()..color = const Color(0xFFCFE0FF).withValues(alpha: .45);
+    for (final o in const [
+      Offset(30, 30), Offset(70, 70), Offset(340, 40), Offset(300, 86), Offset(110, 22), Offset(270, 22),
+      Offset(380, 110), Offset(18, 110),
+    ]) {
+      canvas.drawCircle(o, 1.4, dots);
+    }
+
+    // Годината.
+    final tp = TextPainter(
+      text: TextSpan(
+        text: '$year',
+        style: TextStyle(
+            fontSize: 64, fontWeight: FontWeight.w300, letterSpacing: 6, color: Colors.white.withValues(alpha: .92)),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, Offset(200 - tp.width / 2, 92 - tp.height / 2));
+
+    // Светлината на изгрева зад хълма (вдясно от параклиса).
+    const sun = Offset(262, 262);
+    canvas.drawCircle(
+        sun,
+        130,
+        Paint()
+          ..shader = RadialGradient(colors: [
+            Colors.white.withValues(alpha: .95),
+            const Color(0xFFDCE8FF).withValues(alpha: .55),
+            const Color(0xFFDCE8FF).withValues(alpha: 0),
+          ], stops: const [0, .22, 1])
+              .createShader(Rect.fromCircle(center: sun, radius: 130)));
+    canvas.drawCircle(sun, 20, Paint()..color = Colors.white);
+
+    // Хълм и параклис – като в рождественската.
+    final ground = Paint()..color = const Color(0xFF0A0F19);
+    final hill = Path()
+      ..moveTo(-40, 272)
+      ..quadraticBezierTo(100, 238, 200, 260)
+      ..quadraticBezierTo(300, 282, 440, 250)
+      ..lineTo(440, 320)
+      ..lineTo(-40, 320)
+      ..close();
+    canvas.drawPath(hill, ground);
+    canvas.drawRect(const Rect.fromLTWH(150, 228, 44, 40), ground);
+    canvas.drawPath(
+        Path()
+          ..moveTo(146, 230)
+          ..lineTo(172, 208)
+          ..lineTo(198, 230)
+          ..close(),
+        ground);
+    canvas.drawRect(const Rect.fromLTWH(168, 190, 8, 22), ground);
+    canvas.drawRect(const Rect.fromLTWH(163, 195, 18, 5), ground);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _DawnPainter oldDelegate) => oldDelegate.year != year;
 }

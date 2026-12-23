@@ -142,7 +142,16 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     }
     if (!mounted) return;
     if (isChristmasSeason() && !await christmasCardSeen() && mounted) {
-      await openChristmasCard(context);
+      // След 1 януари – само новогодишната (двете една след друга са много).
+      if (isNewYearSeason()) {
+        await markChristmasCardSeen();
+      } else {
+        await openChristmasCard(context);
+      }
+    }
+    if (!mounted) return;
+    if (isNewYearSeason() && !await newYearCardSeen() && mounted) {
+      await openNewYearCard(context);
     }
     if (!mounted) return;
     // Анкетата: сама, веднъж – 30 дни след регистрацията, не преди 7 януари 2027.
