@@ -44,6 +44,17 @@ jobs:
             select type as вид, status as код, count(*) as брой
               from public.notify_log where at > now() - interval '$h hours'
              group by 1, 2 order by 1, 2;"
+          echo "== Каса и склад: примерни храмове срещу истински (само бройки) =="
+          psql "$url" -P pager=off -c "
+            select case when c.is_demo then 'примерен' else 'истински' end as храм, count(distinct c.id) as храмове,
+                   count(e.*) as записи_каса, count(e.*) filter (where e.created_at > now() - interval '30 days') as за_30_дни
+              from public.churches c left join public.cash_entries e on e.church_id = c.id
+             group by 1 order by 1;"
+          psql "$url" -P pager=off -c "
+            select case when c.is_demo then 'примерен' else 'истински' end as храм,
+                   count(m.*) as движения_склад, count(m.*) filter (where m.created_at > now() - interval '30 days') as за_30_дни
+              from public.churches c left join public.stock_moves m on m.church_id = c.id
+             group by 1 order by 1;"
           echo "== Действия по дни (без имена) =="
           psql "$url" -P pager=off -c "
             select to_char(at at time zone 'Europe/Sofia', 'DD.MM') as ден, count(*) as действия,
