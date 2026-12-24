@@ -1286,4 +1286,15 @@ set role authenticated;
 select t.as_user(:'A');
 select t.fails($$select public.demo_seed(null, null)$$, 'примерът се пълни само от сървъра', 'permission denied');
 reset role;
+update churches set is_demo = true where id = :'bcid';
+select (select count(*) from churches where not is_demo) as exp_ch,
+       (select count(*) from cash_entries x join churches c on c.id = x.church_id where not c.is_demo) as exp_cash,
+       (select count(*) from cash_entries where church_id = :'bcid') as demo_cash \gset
+set role authenticated;
+select t.as_user(:'A');
+select t.ok(:demo_cash > 0 and ((public.creator_stats())->'totals'->>'churches')::int = :exp_ch,
+            'обобщението не брои примерния храм');
+select t.ok(((public.creator_stats())->'totals'->>'cash')::int = :exp_cash, 'нито неговата каса');
+reset role;
+update churches set is_demo = false where id = :'bcid';
 \echo '== ВСИЧКИ ПРОВЕРКИ МИНАХА'
