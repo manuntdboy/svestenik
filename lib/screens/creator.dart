@@ -174,6 +174,17 @@ const _notifyNames = {
   'stock_loaded': 'Склад – заредено',
   'stock_pending': 'Склад – чака',
   'stock_decided': 'Склад – решено',
+  'chat': 'Чат',
+  'creator_event': 'До създателя',
+  'creator_test': 'Проба на известията',
+  'version_reminder': 'Напомняне за нова версия',
+  'announcement': 'Съобщение до храмовете',
+  'metro_call': 'Митрополия – повикване',
+  'metro_call_answer': 'Митрополия – отговор',
+  'metro_chat': 'Митрополия – чат',
+  'metro_task': 'Митрополия – задача',
+  'metro_task_done': 'Митрополия – изпълнена задача',
+  'metro_task_returned': 'Митрополия – върната задача',
 };
 
 String _errorText(Map f) {
