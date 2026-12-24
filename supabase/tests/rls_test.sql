@@ -1114,10 +1114,13 @@ select t.ok((select public from storage.buckets where id = 'avatars') = false, '
 \echo '== Създателят не вижда суми'
 set role authenticated;
 select t.as_user(:'A');
-select t.ok(public.creator_activity()::text !~ '€', 'дневникът на създателя е без суми');
+select t.ok(not exists (select 1 from jsonb_array_elements(public.creator_activity()) x
+                         where x->>'action' not like 'Склад:%' and x::text ~ '€'),
+            'дневникът на създателя е без суми (€ има само в имената на свещите)');
 select t.ok(exists (select 1 from jsonb_array_elements(public.creator_activity()) x where x->>'details' in ('приход','разход','движение')),
             'вижда само вида на записа в касата');
 select t.ok(public.creator_activity(null, null, 500)::text !~ 'А лично|А споделено', 'дневникът на създателя е без „за кого“');
+select t.ok(public.creator_activity(null, null, 500)::text !~ 'candle_|cert_baptism|cert_wedding', 'складът в дневника е с имената на артикулите');
 select t.ok(exists (select 1 from jsonb_array_elements(public.creator_activity(null, null, 500)) x
                      where x->>'details' ~ '^[^·]+ · [0-9]{2}\.[0-9]{2} [0-9]{2}:[0-9]{2}$'),
             'вижда вида, датата и часа на събитието');
