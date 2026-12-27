@@ -17,7 +17,8 @@ create table auth.users (
   email text,
   raw_user_meta_data jsonb default '{}',
   created_at timestamptz default now(),
-  last_sign_in_at timestamptz
+  last_sign_in_at timestamptz,
+  email_confirmed_at timestamptz
 );
 create table auth.sessions (
   id uuid primary key default gen_random_uuid(),

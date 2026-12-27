@@ -27,7 +27,7 @@ class _DeskPriestsScreenState extends State<DeskPriestsScreen> {
     final cid = s.currentChurchId;
     if (cid == null) return const SizedBox.shrink();
     final church = s.currentChurch;
-    final priests = s.priestsOf(cid);
+    final priests = [...s.priestsOf(cid), ...s.officeOf(cid)];
     final days = [
       for (var d = month; d.month == month.month; d = DateTime(d.year, d.month, d.day + 1)) d,
     ];
@@ -64,7 +64,7 @@ class _DeskPriestsScreenState extends State<DeskPriestsScreen> {
                 overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ]),
-        Text(m.isManager ? 'Председател' : (m.isCashier ? 'Свещеник · касиер' : 'Свещеник')),
+        Text(m.isManager ? 'Председател' : m.isOffice ? 'Канцелария' : (m.isCashier ? 'Свещеник · касиер' : 'Свещеник')),
         SelectableText(u.phone.isEmpty ? '—' : u.phone),
         Text('$duties'),
         Text(leave == 0 ? '—' : '$leave'),

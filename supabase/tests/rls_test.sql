@@ -1320,4 +1320,121 @@ select t.ok(exists (select 1 from jsonb_array_elements((public.creator_extra())-
 select t.ok(exists (select 1 from jsonb_array_elements((public.creator_extra())->'feedback') x
                      where x->>'body' = 'Добре, благодаря' and x->>'reply_to' = 'Здравейте'), 'отговорът е в „Отзиви“ с връзка');
 reset role;
+\echo '== Каса: свои видове и поправка в същия ден'
+set role authenticated;
+select t.as_user(:'D');
+select id as cid9 from public.create_church('Св. Димитър', 'Пловдив', 'Пловдив') \gset
+select (public.cash_category_add(:'cid9', 'income', '  Кръщенета ')).id as cat1 \gset
+select t.ok((public.cash_category_add(:'cid9', 'income', 'кръщенета')).id = :'cat1', 'същият вид не се добавя два пъти');
+select t.ok((select name from cash_categories where id = :'cat1') = 'Кръщенета', 'видът се пази изчистен');
+select t.as_user(:'C');
+select t.fails(format($$select public.cash_category_add(%L, 'income', 'Х')$$, :'cid9'), 'чужд не добавя вид', 'not_cash_holder');
+select t.ok((select count(*) from cash_categories where church_id = :'cid9') = 0, 'чужд не вижда видовете');
+select t.as_user(:'D');
+select id as k1 from public.cash_add(:'cid9','income',30,'Свещи',null,null,'cash',null,null,null) \gset
+select id as k2 from public.cash_add(:'cid9','income',10,'Свещи',null,null,'cash',null,null,null) \gset
+select t.ok((select amount = 35 and category = 'Кръщенета' and number = 1
+               from public.cash_correct(:'k1', 35, 'Кръщенета', null, 'поправено', 'грешна сума')),
+            'въведеното днес се поправя на място – номерът остава');
+select t.ok((select count(*) from cash_entry_changes where entry_id = :'k1' and action = 'edit'
+               and (old->>'amount')::numeric = 30 and (new->>'amount')::numeric = 35) = 1, 'поправката оставя следа');
+select t.fails(format($$select public.cash_delete(%L, null)$$, :'k1'), 'изтрива се само последният номер', 'not_last');
+select public.cash_delete(:'k2', 'два пъти въведено') \g /dev/null
+select t.ok((select count(*) from cash_entries where id = :'k2') = 0
+            and (select count(*) from cash_entry_changes where entry_id = :'k2' and action = 'delete') = 1,
+            'последният запис се изтрива, със следа');
+select t.ok((select number from public.cash_add(:'cid9','income',5,'Свещи',null,null,'cash',null,null,null)) = 2,
+            'номерата остават поред (новият пак е П-2)');
+select t.as_user(:'C');
+select t.fails(format($$select public.cash_correct(%L, 1, 'Свещи', null, null, null)$$, :'k1'), 'чужд не поправя', 'not_owner');
+reset role;
+update cash_entries set created_at = now() - interval '1 day' where id = :'k1';
+set role authenticated;
+select t.as_user(:'D');
+select t.fails(format($$select public.cash_correct(%L, 40, 'Свещи', null, null, null)$$, :'k1'),
+               'вчерашното не се поправя – само сторно', 'not_today');
+select t.ok(public.stock_item_ok('cert_baptism_dup'), 'складът знае дубликатите на кръщелни свидетелства');
+select public.cash_set_handed(:'k1', '  Пангар   1 ') \g /dev/null
+select t.ok((select handed_by from cash_entries where id = :'k1') = 'Пангар 1', 'приходът пази кой го е предал');
+select t.as_user(:'C');
+select t.fails(format($$select public.cash_set_handed(%L, 'x')$$, :'k1'), 'чужд не пише „Предал“', 'not_cash_holder');
+select t.fails(format($$select public.cash_hander_add(%L, 'x')$$, :'cid9'), 'чужд не добавя име', 'not_cash_holder');
+select t.as_user(:'D');
+select (public.cash_hander_add(:'cid9', 'Пангар 2')).id as h1 \gset
+select t.ok((public.cash_hander_add(:'cid9', ' пангар  2 ')).id = :'h1', 'името се пази веднъж');
+select public.cash_hander_delete(:'h1') \g /dev/null
+select t.ok((select count(*) from cash_handers where church_id = :'cid9') = 0, 'името се маха');
+select t.as_user(:'D');
+reset role;
+\echo '== Канцелария'
+set role authenticated;
+select t.as_user(:'D');
+select join_code as code9 from churches where id = :'cid9' \gset
+select t.as_user(:'C');
+select public.join_church(:'code9') \g /dev/null
+select t.as_user(:'D');
+select public.approve_member(:'cid9', :'C') \g /dev/null
+select public.duty_add(:'cid9', :'C', current_date + 3, current_date + 9, null) \g /dev/null
+select public.duty_add(:'cid9', :'D', current_date + 10, current_date + 16, null) \g /dev/null
+select public.duty_add(:'cid9', :'C', current_date + 17, current_date + 23, null) \g /dev/null
+select t.as_user(:'C');
+insert into events (church_id, kind, starts_at) values (:'cid9', 'krashtene', (current_date + 5) + time '11:00');
+select t.as_user(:'D');
+select t.ok(jsonb_array_length((public.office_preview(:'cid9', :'C'))->'duties') = 2
+            and jsonb_array_length((public.office_preview(:'cid9', :'C'))->'events') = 1,
+            'председателят вижда какво ще се промени');
+select jsonb_array_length((public.set_member_office(:'cid9', :'C', true))->'logs') as nlogs \gset
+select t.ok(:nlogs = 4, 'засегнатите получават известие (махнат/назначен)');
+select t.ok((select count(*) from duties where church_id = :'cid9' and user_id = :'C') = 0
+            and (select count(*) from duties where church_id = :'cid9' and user_id = :'D') = 3,
+            'дежурствата на канцеларията се пренареждат със свещениците');
+select t.ok((select assignee_id from events where church_id = :'cid9' and kind = 'krashtene' and owner_id = :'C') = :'D',
+            'службата на нейно име отива при дежурния за деня');
+select t.ok((select role from church_members where church_id = :'cid9' and user_id = :'C') = 'office', 'председателят прави член канцелария');
+select t.fails(format($$select public.duty_add(%L, %L, current_date + 40, current_date + 46, null)$$, :'cid9', :'C'),
+               'канцеларията не дежури', 'office_no_duty');
+select t.fails(format($$select public.set_member_permission(%L, %L, 'cash', true)$$, :'cid9', :'C'),
+               'канцеларията не получава касата', 'office_no_cash');
+select t.fails(format($$insert into events (church_id, kind, starts_at, assignee_id) values (%L, 'krashtene', now() + interval '2 day', %L)$$,
+               :'cid9', :'C'), 'служба не се възлага на канцеларията', 'office_not_assignee');
+select t.as_user(:'C');
+select t.ok(not public.cash_holder(:'cid9'), 'канцеларията не вижда касата');
+insert into events (church_id, kind, starts_at, visibility, assignee_id)
+  values (:'cid9', 'krashtene', now() + interval '3 day', 'church', :'D');
+select t.ok((select count(*) from events where church_id = :'cid9' and assignee_id = :'D' and owner_id = :'C') = 2,
+            'канцеларията записва служба за свещеник');
+select t.fails(format($$insert into events (church_id, kind, starts_at) values (%L, 'drugo', now() + interval '1 day')$$, :'cid9'),
+               'канцеларията не си записва служба на себе си', 'office_not_assignee');
+select t.fails(format($$insert into leave_requests (church_id, start_date, end_date) values (%L, current_date + 5, current_date + 6)$$, :'cid9'),
+               'канцеларията не заявява почивка', 'office_no_leave');
+select t.fails(format($$select public.cash_add(%L,'income',5,'Свещи',null,null,'cash',null,null,null)$$, :'cid9'),
+               'канцеларията не предава приход', 'office_no_cash');
+select t.as_user(:'D');
+select public.set_member_office(:'cid9', :'C', false) \g /dev/null
+select t.ok((select role from church_members where church_id = :'cid9' and user_id = :'C') = 'priest', 'канцеларията се връща за свещеник');
+reset role;
+\echo '== Поддръжка и табло'
+set role authenticated;
+select t.as_user(:'B');
+select t.fails($$select public.creator_dashboard(30)$$, 'таблото е само за създателя', 'forbidden');
+select t.fails(format($$select public.support_reset_token(%L)$$, :'C'), 'връзка за парола – само създателят', 'forbidden');
+select public.bump_counters(array['open', 'screen:home', 'лошо име']) \g /dev/null
+select t.fails('select * from app_counters', 'броячите не се четат от потребител');
+select public.set_signup_source('share', :'D') \g /dev/null
+select public.set_signup_source('google', null) \g /dev/null
+select t.ok((select signup_source = 'share' and referred_by = :'D' from profiles where id = :'B'), 'откъде е дошъл – веднъж, и от кого');
+select t.as_user(:'A');
+select t.ok((public.creator_dashboard(30))->'kpi' ? 'people', 'създателят вижда таблото');
+select t.ok(exists (select 1 from jsonb_array_elements((public.creator_dashboard(30))->'counters') x
+                     where x->>'key' = 'open' and (x->>'n')::int >= 1), 'броячът на отварянията работи');
+select t.ok(length(public.support_reset_token(:'C')) = 48, 'връзка за нова парола');
+select t.ok(jsonb_array_length(public.support_find('')) > 0, 'търсене на човек');
+select t.ok((public.support_person(:'C'))->>'id' = :'C', 'подробности за човек');
+select public.support_unlock(:'C') \g /dev/null
+select t.ok(jsonb_array_length((public.creator_dashboard(7))->'support_log') >= 2, 'дневник на поддръжката');
+reset role;
+select public.site_hit('/svali/', 'google', 'phone', null) \g /dev/null
+select public.site_hit('/svali/', 'нещо', 'phone', :'D') \g /dev/null
+select t.ok((select sum(n) from site_hits where path = '/svali/') = 2 and (select count(*) from referral_clicks) = 1,
+            'броячът на сайта (без бисквитки) и препоръките');
 \echo '== ВСИЧКИ ПРОВЕРКИ МИНАХА'

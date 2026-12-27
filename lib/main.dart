@@ -40,6 +40,8 @@ Future<void> main() async {
   WebUpdate.start();
   // Покана в храма: сайтът е отворен с ?kod=… – пазим кода до регистрацията.
   if (kIsWeb) await rememberJoinCodeFromUrl(Uri.base.queryParameters['kod']);
+  // Откъде е дошъл (от „Свали Кайрос“: ?src=google|share|…&r=…) – записва се веднъж след регистрацията.
+  if (kIsWeb) await rememberSignupSource(Uri.base.queryParameters['src'], Uri.base.queryParameters['r']);
   if (!supabaseConfigured) {
     runApp(const _NotConfiguredApp());
     return;

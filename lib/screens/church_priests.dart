@@ -19,7 +19,7 @@ class ChurchPriestsScreen extends StatelessWidget {
     if (church == null) {
       return Scaffold(appBar: AppBar(), body: const Center(child: Text('Храмът не е намерен.')));
     }
-    final priests = s.priestsOf(churchId);
+    final priests = [...s.priestsOf(churchId), ...s.officeOf(churchId)];
     final now = DateTime.now();
 
     return Scaffold(
@@ -64,7 +64,12 @@ class ChurchPriestsScreen extends StatelessWidget {
                             children: [
                               Text(u.id == s.currentUser?.id ? '${u.fullName} (аз)' : u.fullName,
                                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                              Text(m.isManager ? 'Председател' : (m.isCashier ? 'Свещеник · касиер' : 'Свещеник'),
+                              Text(
+                                  m.isManager
+                                      ? 'Председател'
+                                      : m.isOffice
+                                          ? 'Канцелария · записва служби'
+                                          : (m.isCashier ? 'Свещеник · касиер' : 'Свещеник'),
                                   style: TextStyle(fontSize: 16, color: p.textMuted)),
                               if (s.staffBadge(u.id) != null) StaffBadge(s.staffBadge(u.id)!),
                               Builder(builder: (context) {

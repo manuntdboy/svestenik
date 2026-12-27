@@ -329,6 +329,13 @@ jobs:
           # Статичните страници („Свали Кайрос“, карта на сайта, потвърждение за Google) –
           # винаги от текущия код, без да се пипа самото приложение в сайта.
           mkdir -p site/svali && cp ci/svali/* site/svali/
+          # „Поддръжка“ (само за създателя) и „Нова парола“ (по еднократна връзка).
+          mkdir -p site/poddrazhka site/nova-parola
+          cp ci/poddrazhka/* site/poddrazhka/; cp ci/nova-parola/* site/nova-parola/
+          # Адресът на сървъра и публичният ключ (същите като в приложението) – в статичните страници.
+          for f in site/svali/index.html site/poddrazhka/index.html site/nova-parola/index.html; do
+            python3 -c "import os,sys;p=sys.argv[1];s=open(p,encoding='utf-8').read();s=s.replace('__SB_URL__',os.environ['SUPABASE_URL']).replace('__SB_KEY__',os.environ['SUPABASE_PUBLISHABLE_KEY']);open(p,'w',encoding='utf-8').write(s)" "$f"
+          done
           cp ci/seo/* site/ 2>/dev/null || true
           rm -f site/head.html
           # Редове за <head> (напр. потвърждението за Google) – в началната страница и в /svali/.

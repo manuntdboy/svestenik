@@ -27,6 +27,50 @@ Future<bool> voiceIntroSeen() async {
 }
 
 const _kBankSeen = 'bank_statement_v1';
+const _kNewsSeen = 'news_feedback_v1';
+
+/// Картичките „Благодарим за обратната връзка“ (+ касата и канцеларията според ролята) – веднъж.
+Future<bool> newsSeen() async {
+  try {
+    return (await SharedPreferences.getInstance()).getBool(_kNewsSeen) ?? false;
+  } catch (_) {
+    return true;
+  }
+}
+
+Future<void> markNewsSeen() async {
+  try {
+    await (await SharedPreferences.getInstance()).setBool(_kNewsSeen, true);
+  } catch (_) {}
+}
+
+String _officeKey(String churchId) => 'office_welcome_$churchId';
+
+/// „Профил „Канцелария““ – веднъж, при първото отваряне след смяната.
+Future<bool> officeWelcomeSeen(String churchId) async {
+  try {
+    return (await SharedPreferences.getInstance()).getBool(_officeKey(churchId)) ?? false;
+  } catch (_) {
+    return true;
+  }
+}
+
+Future<void> openNews(BuildContext context) {
+  final s = AppScope.read(context);
+  final c = s.currentChurchId;
+  return Navigator.of(context).push(MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => TourScreen(
+      role: '',
+      news: true,
+      newsCash: c != null && (s.currentChurch?.cashEnabled ?? false) && s.canSeeCash(c) && !s.isOfficeIn(c),
+      newsChair: c != null && s.isManagerOf(c),
+    ),
+  ));
+}
+
+Future<void> openOfficeWelcome(BuildContext context, String churchId) => Navigator.of(context).push(
+    MaterialPageRoute(fullscreenDialog: true, builder: (_) => TourScreen(role: '', officeChurch: churchId)));
 
 /// Картата „Ново в касата: банково извлечение“ – веднъж, за всички.
 Future<bool> bankIntroSeen() async {
@@ -95,7 +139,8 @@ class _Card {
   final String title;
   final String text;
   final Widget Function(Palette p) art;
-  const _Card(this.title, this.text, this.art);
+  final double artHeight; // по-малка картинка, когато текстът е по-дълъг
+  const _Card(this.title, this.text, this.art, [this.artHeight = 260]);
 }
 
 /// „Добре дошли“ – карти, които се плъзгат: 5 за всички и 1 според ролята.
@@ -105,13 +150,21 @@ class TourScreen extends StatefulWidget {
   final bool voiceOnly;
   final bool bankOnly; // само картата за банковото извлечение
   final String? cashChurch; // картичките за касата
+  final bool news; // „Благодарим за обратната връзка“ и новото
+  final bool newsCash; // + „Ново в касата“ (председател и касиер)
+  final bool newsChair; // + „Профил за канцеларията“ (председател)
+  final String? officeChurch; // „Профил „Канцелария““ – за самия профил
   const TourScreen(
       {super.key,
       required this.role,
       this.update = false,
       this.voiceOnly = false,
       this.bankOnly = false,
-      this.cashChurch});
+      this.cashChurch,
+      this.news = false,
+      this.newsCash = false,
+      this.newsChair = false,
+      this.officeChurch});
 
   @override
   State<TourScreen> createState() => _TourScreenState();
@@ -121,7 +174,15 @@ class _TourScreenState extends State<TourScreen> {
   final _page = PageController();
   int _i = 0;
 
-  late final List<_Card> _cards = widget.cashChurch != null
+  late final List<_Card> _cards = widget.officeChurch != null
+      ? const [_officeCard]
+      : widget.news
+      ? [
+          _thanksCard,
+          if (widget.newsCash) _newCashCard,
+          if (widget.newsChair) _chairOfficeCard,
+        ]
+      : widget.cashChurch != null
       ? _cashCards(widget.role == 'chair')
       : widget.bankOnly
       ? const [_bankCard]
@@ -138,6 +199,45 @@ class _TourScreenState extends State<TourScreen> {
           'Функцията е нова и още се учи – може да сбърка цифра или име. Преди „Запази“ '
           'прегледайте внимателно какво е разбрал. Засега работи на Android и в Chrome.',
       _artVoice);
+
+  static const _thanksCard = _Card(
+      'Благодарим за обратната връзка',
+      'Четем всичко, което ни пишете. По предложения на свещеници Кайрос вече може:\n'
+          '• профил „Канцелария“ за записване на служби;\n'
+          '• свои видове приход и разход в касата;\n'
+          '• поправка на запис в касата в същия ден;\n'
+          '• „Предал“ и справка за деня за печат;\n'
+          '• дубликати на кръщелни свидетелства в склада.\n\n'
+          'Пишете ни от Профил → „Обратна връзка“.',
+      _artThanks,
+      150);
+
+  static const _newCashCard = _Card(
+      'Ново в касата',
+      'Свои видове: „Вид“ → „Добави свой вид“. Маха се със „–“ вдясно в менюто.\n\n'
+          'Поправка: запис, който сте въвели днес – натиснете го → „Поправи“. Номерът остава, '
+          'старото се пази в историята. От утре – само сторно.\n\n'
+          '„Предал“: изберете кой е предал прихода. „Справки“ → „Приход за деня“ – за печат, по хора.',
+      _artCash,
+      170);
+
+  static const _chairOfficeCard = _Card(
+      'Профил за канцеларията',
+      'Общия профил, с който се записват службите, направете „Канцелария“: '
+          'Храм → Свещеници → профилът → „Роля“.\n\n'
+          'Записва служби за всеки свещеник. Не е в дежурствата – Кайрос пренарежда графика '
+          'и първо показва промените. Не вижда касата и склада.',
+      _artOffice,
+      150);
+
+  static const _officeCard = _Card(
+      'Профил „Канцелария“',
+      'Председателят направи този профил канцелария на храма.\n\n'
+          'Записвате служби за всеки свещеник. Кайрос избира дежурния за деня – ако хората искат '
+          'друг свещеник, изберете него. Той получава известие и приема службата.\n\n'
+          'Виждате календара и кой е в почивка. Касата и складът не са достъпни.',
+      _artOffice,
+      150);
 
   static const _bankCard = _Card(
       'Ново в касата: банково извлечение',
@@ -213,7 +313,13 @@ class _TourScreenState extends State<TourScreen> {
   }
 
   Future<void> _close() async {
-    if (widget.bankOnly) {
+    if (widget.news) {
+      await markNewsSeen();
+    } else if (widget.officeChurch != null) {
+      try {
+        await (await SharedPreferences.getInstance()).setBool(_officeKey(widget.officeChurch!), true);
+      } catch (_) {}
+    } else if (widget.bankOnly) {
       await markBankIntroSeen();
     } else if (widget.cashChurch != null) {
       try {
@@ -250,7 +356,7 @@ class _TourScreenState extends State<TourScreen> {
                   children: [
                     for (final c in _cards)
                       ListView(padding: const EdgeInsets.fromLTRB(28, 8, 28, 8), children: [
-                        SizedBox(height: 260, child: Center(child: c.art(p))),
+                        SizedBox(height: c.artHeight, child: Center(child: c.art(p))),
                         const SizedBox(height: 24),
                         Text(c.title,
                             style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
@@ -282,11 +388,17 @@ class _TourScreenState extends State<TourScreen> {
                       : () => _page.nextPage(duration: const Duration(milliseconds: 280), curve: Curves.easeOut),
                   child: Text(
                       last
-                          ? (widget.voiceOnly || widget.bankOnly || widget.cashChurch != null
-                              ? 'Разбрах'
-                              : widget.update
-                                  ? 'Разгледайте'
-                                  : 'Започнете')
+                          ? (widget.news && _cards.length == 1
+                              ? 'Благодаря'
+                              : widget.voiceOnly ||
+                                      widget.bankOnly ||
+                                      widget.news ||
+                                      widget.cashChurch != null ||
+                                      widget.officeChurch != null
+                                  ? 'Разбрах'
+                                  : widget.update
+                                      ? 'Разгледайте'
+                                      : 'Започнете')
                           : 'Напред',
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 ),
@@ -338,6 +450,18 @@ Widget _pill(String text, Color bg, Color fg, {IconData? icon}) => Container(
         Text(text, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: fg)),
       ]),
     );
+
+/// Иконка в неутрален кръг – за картичките за новото.
+Widget _artIcon(Palette p, IconData icon) => Container(
+      width: 120,
+      height: 120,
+      decoration: BoxDecoration(color: p.chipBg, shape: BoxShape.circle),
+      child: Icon(icon, size: 56, color: p.text),
+    );
+
+Widget _artThanks(Palette p) => _artIcon(p, Icons.favorite_outline_rounded);
+
+Widget _artOffice(Palette p) => _artIcon(p, Icons.desktop_windows_outlined);
 
 Widget _artWelcome(Palette p) => Container(
       width: 230,

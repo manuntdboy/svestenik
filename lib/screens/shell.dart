@@ -88,6 +88,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       final v = sp.getString('kairos_slow_start');
       if (v == null || v.isEmpty) return;
       await sp.remove('kairos_slow_start');
+      if (mounted) AppScope.read(context).count('slow_start');
       ErrorReport.send('Бавно стартиране на сайта: $v', null);
     } catch (_) {}
   }
@@ -96,6 +97,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (!mounted) return;
     unawaited(_reportSlowStart());
     final s = AppScope.read(context);
+    s.count('open');
+    s.count(kIsWeb ? 'open:web' : 'open:android');
     final code = await peekPendingJoinCode();
     if (!mounted) return;
     if (code != null) {
@@ -139,6 +142,22 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       } else if (mounted) {
         await openTour(context, bankOnly: true);
       }
+    }
+    if (!mounted) return;
+    // „Благодарим за обратната връзка“ и новото според ролята – веднъж, за всички
+    // (новите, току-що видели обиколката, не я получават).
+    if (!await newsSeen()) {
+      if (tourNow) {
+        await markNewsSeen();
+      } else if (mounted) {
+        await openNews(context);
+      }
+    }
+    if (!mounted) return;
+    // Профилът „Канцелария“ – какво може, веднъж.
+    final oc = s.currentChurchId;
+    if (oc != null && s.isOfficeIn(oc) && !await officeWelcomeSeen(oc) && mounted) {
+      await openOfficeWelcome(context, oc);
     }
     if (!mounted) return;
     if (isChristmasSeason() && !await christmasCardSeen() && mounted) {
@@ -279,6 +298,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     }
     // Излизане от касата/склада – заключват се (ако има ПИН).
     if (_dest == 'cash' || _dest == 'stock') AppScope.read(context).cashLeave();
+    AppScope.read(context).count('screen:$d');
     setState(() {
       _dest = d;
       _visited.add(d);
@@ -315,16 +335,17 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   Widget _desktop(BuildContext context, AppState s) {
     final p = Palette.of(context);
     final church = s.currentChurch;
+    final office = church != null && s.isOfficeIn(church.id);
     final items = <DeskNavItem>[
       DeskNavItem('home', Icons.home_outlined, 'Начало', badge: church == null ? 0 : s.waitingIn(church.id)),
       const DeskNavItem('calendar', Icons.calendar_month_outlined, 'Календар'),
       if (s.chatOn) DeskNavItem('chat', Icons.chat_bubble_outline_rounded, 'Чат', badge: s.chatUnreadAll()),
       const DeskNavItem('church', Icons.church_outlined, 'Храм', section: 'Храм'),
       const DeskNavItem('priests', Icons.groups_outlined, 'Свещеници'),
-      const DeskNavItem('leaves', Icons.beach_access_outlined, 'Почивки'),
+      if (!office) const DeskNavItem('leaves', Icons.beach_access_outlined, 'Почивки'),
       const DeskNavItem('duties', Icons.shield_outlined, 'Дежурства'),
-      if (church?.cashEnabled != false) const DeskNavItem('cash', Icons.payments_outlined, 'Каса'),
-      if (church?.stockEnabled != false) const DeskNavItem('stock', Icons.inventory_2_outlined, 'Склад'),
+      if (church?.cashEnabled != false && !office) const DeskNavItem('cash', Icons.payments_outlined, 'Каса'),
+      if (church?.stockEnabled != false && !office) const DeskNavItem('stock', Icons.inventory_2_outlined, 'Склад'),
       const DeskNavItem('profile', Icons.person_outline_rounded, 'Профил', section: 'Аз'),
       // Проба на програмите за архиерейски служения – само за създателя, само в уеб.
       if (kIsWeb && s.isCreator) const DeskNavItem('program', Icons.directions_car_outlined, 'Програма (проба)'),

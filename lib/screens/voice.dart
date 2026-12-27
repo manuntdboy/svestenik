@@ -7,6 +7,7 @@ import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../data/app_state.dart';
 import '../data/models.dart';
 import '../data/voice_parse.dart';
 import '../theme.dart';
@@ -88,6 +89,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
 
   /// Ново слушане от нулата („Кажи отново“ или първото).
   void _listen() {
+    AppScope.read(context).count('voice');
     setState(() {
       _st = _St.listening;
       _done = '';

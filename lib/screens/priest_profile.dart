@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/app_state.dart';
+import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'event_detail.dart';
@@ -50,7 +52,7 @@ class PriestProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final s = AppScope.of(context);
-    final entry = s.priestsOf(churchId).where((x) => x.$1.id == userId).firstOrNull;
+    final entry = s.membersOf(churchId).where((x) => x.$1.id == userId).firstOrNull;
     if (entry == null) {
       return Scaffold(appBar: AppBar(), body: const Center(child: Text('Свещеникът не е намерен.')));
     }
@@ -77,7 +79,14 @@ class PriestProfileScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
             Text(
-                [m.isManager ? 'Председател' : (m.isCashier ? 'Свещеник · касиер' : 'Свещеник'), s.churchName(churchId)].join(' · '),
+                [
+                  m.isManager
+                      ? 'Председател'
+                      : m.isOffice
+                          ? 'Канцелария'
+                          : (m.isCashier ? 'Свещеник · касиер' : 'Свещеник'),
+                  s.churchName(churchId)
+                ].join(' · '),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 16, color: p.textMuted)),
             const SizedBox(height: 8),
@@ -188,6 +197,65 @@ class PriestProfileScreen extends StatelessWidget {
               ),
             if (canRemove && !m.isManager) ...[
               const SizedBox(height: 20),
+              const Text('Роля', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Свещеник')),
+                  ButtonSegment(value: true, label: Text('Канцелария')),
+                ],
+                selected: {m.isOffice},
+                onSelectionChanged: (v) async {
+                  final on = v.first;
+                  if (on) {
+                    Map<String, dynamic> plan;
+                    try {
+                      plan = await s.officePreview(churchId, u.id);
+                    } on AppError catch (e) {
+                      if (context.mounted) showMessage(context, e.message);
+                      return;
+                    }
+                    if (!context.mounted) return;
+                    final df = DateFormat('d.MM');
+                    final duties = (plan['duties'] as List? ?? const []).cast<Map>();
+                    final events = (plan['events'] as List? ?? const []).cast<Map>();
+                    final lines = [
+                      for (final d in duties)
+                        '${df.format(DateTime.parse(d['start'] as String))}–${df.format(DateTime.parse(d['end'] as String))}: '
+                            'дежурен ${s.priestName(d['to'] as String)}',
+                      for (final e in events)
+                        '${EventKind.fromName(e['kind'] as String).label} ${df.format(DateTime.parse(e['at'] as String).toLocal())}: '
+                            '${s.priestName(e['to'] as String)}',
+                    ];
+                    final ok = await confirm(
+                        context,
+                        '${u.fullName} – канцелария?',
+                        'Профилът ще вижда календара и ще записва служби за всеки свещеник. '
+                            'Няма да е в дежурствата, няма да му се възлагат служби и няма да вижда касата и склада.'
+                            '${lines.isEmpty ? '' : '\n\nКайрос ще пренареди графика само със свещениците:\n${lines.take(12).join('\n')}'
+                                '${lines.length > 12 ? '\n… и още ${lines.length - 12}' : ''}\n\nЗасегнатите получават известие.'}',
+                        'Да');
+                    if (!ok) return;
+                  }
+                  try {
+                    await s.setMemberOffice(churchId, u.id, on);
+                    if (context.mounted) {
+                      showMessage(context, on ? '${u.fullName} вече е канцелария.' : '${u.fullName} вече е свещеник.');
+                    }
+                  } on AppError catch (e) {
+                    if (context.mounted) showMessage(context, e.message);
+                  }
+                },
+              ),
+              const SizedBox(height: 6),
+              Text(
+                  'Канцелария – общ профил за записване на служби (например на служебния компютър). '
+                  'Не е свещеник: не дежури, не получава служби, не вижда касата и склада.',
+                  style: TextStyle(fontSize: 14, color: p.textMuted)),
+            ],
+            if (canRemove && !m.isManager && !m.isOffice) ...[
+              const SizedBox(height: 20),
               const Text('Права', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Container(
@@ -224,7 +292,7 @@ class PriestProfileScreen extends StatelessWidget {
                 ),
               ),
             ],
-            if (canRemove && !m.isManager) ...[
+            if (canRemove && !m.isManager && !m.isOffice) ...[
               const SizedBox(height: 20),
               const Text('Председателство', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),

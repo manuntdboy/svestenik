@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Нова парола · Кайрос</title>
+<link rel="icon" href="../favicon.png">
+<style>
+body{margin:0;background:#f4f6f9;color:#16202c;font:16px/1.5 Inter,Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:420px;margin:8vh auto;padding:24px}
+.card{background:#fff;border:1px solid #dde3ea;border-radius:20px;padding:24px}
+h1{font-size:24px;margin:0 0 6px}
+p{margin:6px 0}.muted{color:#5b6775;font-size:14px}
+input{width:100%;box-sizing:border-box;font:inherit;padding:12px 14px;border:1px solid #c9d2dc;border-radius:12px;margin:8px 0}
+button{width:100%;font:inherit;font-weight:700;padding:13px;border:0;border-radius:24px;background:#2f5d8c;color:#fff;margin-top:8px;cursor:pointer}
+button:disabled{opacity:.6}
+.err{color:#b42318}.ok{color:#1f7a3f}
+img{width:64px;height:64px;border-radius:16px;display:block;margin-bottom:12px}
+</style>
+</head>
+<body>
+<main>
+  <div class="card" id="box">
+    <img src="../icons/Icon-192.png" alt="">
+    <h1>Нова парола</h1>
+    <p class="muted" id="hi">Проверява се връзката…</p>
+    <div id="form" hidden>
+      <input id="p1" type="password" placeholder="Нова парола (поне 6 знака)" autocomplete="new-password">
+      <input id="p2" type="password" placeholder="Още веднъж" autocomplete="new-password">
+      <button id="go">Запази паролата</button>
+    </div>
+    <p id="msg"></p>
+  </div>
+</main>
+<script>
+(async function () {
+  var SB = '__SB_URL__', KEY = '__SB_KEY__';
+  var t = new URLSearchParams(location.search).get('t') || '';
+  var $ = function (id) { return document.getElementById(id); };
+  function call(body) {
+    return fetch(SB + '/functions/v1/support', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY },
+      body: JSON.stringify(Object.assign({ token: t }, body))
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); });
+  }
+  if (SB.indexOf('__') === 0 || !/^[0-9a-f]{48}$/.test(t)) { $('hi').textContent = 'Връзката не е пълна. Помолете за нова.'; return; }
+  try {
+    var c = await call({ action: 'check' });
+    if (!c.ok) { $('hi').textContent = 'Връзката е изтекла или вече е използвана. Помолете за нова.'; return; }
+    $('hi').innerHTML = 'Здравейте, ' + String(c.j.name).replace(/[<>&]/g, '') + '. Изберете нова парола за профила <b>' +
+      String(c.j.username).replace(/[<>&]/g, '') + '</b>.';
+    $('form').hidden = false;
+  } catch (e) { $('hi').textContent = 'Няма връзка. Опитайте пак.'; return; }
+  $('go').onclick = async function () {
+    var a = $('p1').value, b = $('p2').value;
+    $('msg').className = 'err';
+    if (a.length < 6) { $('msg').textContent = 'Паролата трябва да е поне 6 знака.'; return; }
+    if (a !== b) { $('msg').textContent = 'Двете пароли не съвпадат.'; return; }
+    $('go').disabled = true;
+    var r = await call({ action: 'set_password', password: a });
+    if (r.ok) {
+      $('form').hidden = true;
+      $('msg').className = 'ok';
+      $('msg').innerHTML = 'Паролата е сменена. Влезте в Кайрос с потребителското име <b>' + String(r.j.username).replace(/[<>&]/g, '') +
+        '</b> и новата парола.<br><br><a href="../">Отвори Кайрос</a>';
+    } else {
+      $('go').disabled = false;
+      $('msg').textContent = r.j.error === 'weak_password' ? 'Паролата трябва да е поне 6 знака.' : 'Връзката е изтекла или вече е използвана. Помолете за нова.';
+    }
+  };
+})();
+</script>
+</body>
+</html>

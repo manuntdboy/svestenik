@@ -77,7 +77,11 @@ Future<CashFilter?> showCashFilter(BuildContext context, CashFilter current, Str
   final maxC = TextEditingController(text: current.max?.toStringAsFixed(2) ?? '');
   final now = DateTime.now();
   final thisMonth = DateTime(now.year, now.month, 1);
-  final cats = {...incomeCategories, ...expenseCategories}.where((c) => c != 'Друго').toList()..add('Друго');
+  final cats = {
+    ...s.cashCategoryNames(churchId, CashBook.income),
+    ...s.cashCategoryNames(churchId, CashBook.expense),
+  }.where((c) => c != 'Друго').toList()
+    ..add('Друго');
   return showAppSheet<CashFilter>(
     context: context,
     isScrollControlled: true,
@@ -350,6 +354,27 @@ class _CashReportScreenState extends State<CashReportScreen> {
                   ),
                 ),
               ]),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                icon: const Icon(Icons.today_rounded),
+                label: const Text('Приход за деня – по предали (печат)'),
+                onPressed: () async {
+                  final d = await showDatePicker(
+                    context: context,
+                    initialDate: DateTime.now(),
+                    firstDate: DateTime(DateTime.now().year - 2),
+                    lastDate: DateTime.now(),
+                    helpText: 'За кой ден',
+                  );
+                  if (d == null || !context.mounted) return;
+                  final x = CashDayExport(s, church, d);
+                  final ok = await printHtml(x.html(), x.fileName);
+                  if (!ok && context.mounted) {
+                    showMessage(context, 'Печатът не се отвори. Разрешете изскачащите прозорци за сайта.');
+                  }
+                },
+              ),
             ],
             const SizedBox(height: 16),
             Row(children: [

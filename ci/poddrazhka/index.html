@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Кайрос · Поддръжка</title>
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<style>
+:root{--bg:#06080c;--card:#11151c;--card2:#1a2130;--line:#2a3447;--text:#e8eaed;--muted:#9aa4b2;--blue:#8ab4f8;--green:#81c995;--red:#f28b82;--yellow:#fdd663}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--blue)}
+.top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+.top b{font-size:16px;margin-right:6px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{border:0;background:none;color:var(--muted);padding:6px 10px;border-radius:8px;cursor:pointer}
+.tab.on{background:var(--line);color:var(--text)}
+.tabsel{display:none}
+.tools{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input.s,select.s,textarea.s{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;outline:none}
+input.s:focus,textarea.s:focus{border-color:var(--blue)}
+.btn{background:var(--blue);color:#06080c;border:0;border-radius:20px;padding:7px 14px;font-weight:600;cursor:pointer}
+.btn.o{background:none;color:var(--text);border:1px solid var(--line)}
+.btn.d{background:none;color:var(--red);border:1px solid var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+main{padding:18px 20px 60px;max-width:1500px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}
+.c h3{margin:0 0 2px;font-size:15px;font-weight:600}
+.m{color:var(--muted);font-size:12px;margin-bottom:10px}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+.kpis{grid-column:span 12;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.kl{color:var(--muted);font-size:12px}.kv{font-size:26px;font-weight:700;margin:2px 0}.ks{color:var(--muted);font-size:12px}
+.up{color:var(--green)}.down{color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;cursor:pointer;white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--card2)}
+.tw{overflow-x:auto}
+.hb{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}
+.hb .l{width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb .t{flex:1;background:var(--card2);border-radius:4px;height:9px}
+.hb .f{background:var(--blue);height:9px;border-radius:4px}
+.hb .v{width:46px;text-align:right}
+.tag{display:inline-block;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:4px}
+.ok{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--yellow)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:6px;vertical-align:middle}
+.heat{display:grid;grid-template-columns:28px repeat(24,1fr);gap:2px;font-size:10px;color:var(--muted)}
+.heat div{height:16px;border-radius:3px}
+.login{max-width:360px;margin:12vh auto;padding:24px}
+.login h1{font-size:22px;margin:0 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.pill{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0}
+.hidden{display:none!important}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 16px;z-index:20;max-width:90vw}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;max-width:520px;width:92vw}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;background:var(--card2);border-radius:8px;padding:8px}
+@media (max-width:900px){
+  .s3,.s4,.s5,.s6,.s7,.s8{grid-column:span 12}
+  .tabs{display:none}.tabsel{display:block}
+  .top{padding:10px 12px}.tools{margin-left:0;width:100%}
+  .tools input.s{flex:1}
+  main{padding:12px 12px 60px}
+  .kv{font-size:22px}
+}
+</style>
+</head>
+<body>
+<div id="login" class="login hidden">
+  <h1>Кайрос · Поддръжка</h1>
+  <p class="m">Само за създателя на Кайрос.</p>
+  <input id="lu" class="s" style="width:100%;margin:6px 0" placeholder="Потребителско име" autocomplete="username">
+  <input id="lp" class="s" style="width:100%;margin:6px 0" type="password" placeholder="Парола" autocomplete="current-password">
+  <button id="lb" class="btn" style="width:100%;margin-top:8px">Вход</button>
+  <p id="le" class="bad"></p>
+</div>
+
+<div id="app" class="hidden">
+  <div class="top">
+    <b>Кайрос · Поддръжка</b>
+    <div class="tabs" id="tabs"></div>
+    <select class="s tabsel" id="tabsel"></select>
+    <div class="tools">
+      <input id="q" class="s" placeholder="Търсене навсякъде" style="min-width:180px">
+      <select id="days" class="s"><option value="7">7 дни</option><option value="30" selected>30 дни</option><option value="90">90 дни</option><option value="365">година</option></select>
+      <button class="btn o" id="csv">Excel</button>
+      <button class="btn o" id="ref">Обнови</button>
+      <button class="btn o" id="out">Изход</button>
+    </div>
+  </div>
+  <main><div id="view" class="grid"></div><p class="m" id="stamp" style="margin-top:14px"></p></main>
+</div>
+<div id="toast" class="toast hidden"></div>
+<dialog id="dlg"><div id="dlgb"></div></dialog>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SB = '__SB_URL__', KEY = '__SB_KEY__';
+const sb = createClient(SB, KEY, { auth: { persistSession: true, storageKey: 'kairos-support' } });
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtN = (n) => Number(n ?? 0).toLocaleString('bg-BG');
+const fmtD = (s) => s ? new Date(s).toLocaleDateString('bg-BG', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '—';
+const fmtDT = (s) => s ? new Date(s).toLocaleString('bg-BG', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+const ago = (s) => { if (!s) return '—'; const m = (Date.now() - new Date(s)) / 60000; if (m < 60) return `преди ${Math.max(1, Math.round(m))} мин`; if (m < 1440) return `преди ${Math.round(m / 60)} ч`; const d = Math.round(m / 1440); return d === 1 ? 'вчера' : `преди ${d} дни`; };
+const bytes = (b) => b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b / 1e3) + ' KB';
+const KIND = { krashtene: 'Кръщене', venchavka: 'Венчавка', pogrebenie: 'Погребение', panihida: 'Панихида', vodosvet: 'Водосвет', maslosvet: 'Маслосвет', izpoved: 'Изповед', sluzhba: 'Служба', kurban: 'Курбан', arhiereyska: 'Архиерейска', drugo: 'Друго' };
+const SRC = { invite: 'покана от храма', share: 'препоръка', google: 'Google', bing: 'Bing', viber: 'Viber', facebook: 'Facebook', messenger: 'Messenger', whatsapp: 'WhatsApp', instagram: 'Instagram', email: 'имейл', direct: 'директно', other: 'друго' };
+const srcName = (s) => !s ? 'неизвестно' : s.startsWith('c:') ? 'кампания „' + s.slice(2) + '“' : (SRC[s] || s);
+const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hidden'), 3500); };
+
+const TABS = [['all', 'Общо'], ['churches', 'Храмове'], ['people', 'Хора'], ['usage', 'Ползване'], ['health', 'Здраве'], ['versions', 'Версии'], ['feedback', 'Отзиви'], ['sources', 'Откъде идват'], ['site', 'Сайт'], ['support', 'Поддръжка'], ['manage', 'Управление']];
+let tab = location.hash.slice(1) || 'all', D = null, X = null, tables = [];
+
+function hbars(rows, label, val, max) {
+  const m = max ?? Math.max(1, ...rows.map(val));
+  return rows.map((r) => `<div class="hb"><div class="l" title="${esc(label(r))}">${esc(label(r))}</div><div class="t"><div class="f" style="width:${(val(r) / m * 100).toFixed(0)}%"></div></div><div class="v">${fmtN(val(r))}</div></div>`).join('') || '<p class="m">Няма данни.</p>';
+}
+function vbars(rows, label, val, color = 'var(--blue)', h = 120) {
+  const m = Math.max(1, ...rows.map(val)), n = rows.length || 1, w = 100 / n;
+  const bars = rows.map((r, i) => { const v = val(r), bh = Math.max(1, v / m * h); return `<g><rect x="${i * w + w * 0.12}%" y="${h - bh}" width="${w * 0.76}%" height="${bh}" rx="3" fill="${color}"><title>${esc(label(r))}: ${v}</title></rect></g>`; }).join('');
+  const step = Math.ceil(n / 12);
+  const labs = rows.map((r, i) => i % step ? '' : `<text x="${i * w + w / 2}%" y="${h + 14}" font-size="10" fill="#9aa4b2" text-anchor="middle">${esc(label(r))}</text>`).join('');
+  return `<svg width="100%" height="${h + 20}" style="display:block">${bars}${labs}</svg>`;
+}
+function table(id, cols, rows, opts = {}) {
+  tables.push({ id, cols, rows, opts });
+  const head = cols.map((c, i) => `<th class="${c.n ? 'n' : ''}" data-t="${id}" data-i="${i}">${esc(c.h)}</th>`).join('');
+  const body = rows.map((r) => `<tr class="${opts.click ? 'click' : ''}" ${opts.click ? `data-click="${esc(opts.click(r))}"` : ''}>${cols.map((c) => `<td class="${c.n ? 'n' : ''}">${c.html ? c.html(r) : esc(c.v(r))}</td>`).join('')}</tr>`).join('');
+  return `<div class="tw"><table id="${id}"><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length}" class="m">Няма данни.</td></tr>`}</tbody></table></div>`;
+}
+const card = (span, title, meta, body) => `<div class="c ${span}"><h3>${title}</h3>${meta ? `<div class="m">${meta}</div>` : ''}${body}</div>`;
+const kpi = (l, v, s, cls = '') => `<div class="k"><div class="kl">${l}</div><div class="kv">${v}</div><div class="ks ${cls}">${s ?? ''}</div></div>`;
+const delta = (a, b) => { if (!b) return ['', '']; const p = Math.round((a - b) / b * 100); return [`${p >= 0 ? '+' : ''}${p}% спрямо предишния период`, p >= 0 ? 'up' : 'down']; };
+const q = () => $('#q').value.trim().toLowerCase();
+const match = (...xs) => !q() || xs.some((x) => String(x ?? '').toLowerCase().includes(q()));
+
+// ---------------------------------------------------------------- изгледи
+const V = {
+  all() {
+    const k = D.kpi, [da, dc] = delta(k.actions_p, k.actions_pp), [aa, ac] = delta(k.active_p, k.active_pp), [ea, ec] = delta(k.events_p, k.events_pp);
+    const st = statusCard();
+    return `<div class="kpis">
+      ${kpi('Храмове', fmtN(k.churches), `${k.dioceses} епархии · нови: ${k.new_churches_p}`)}
+      ${kpi('Хора', fmtN(k.people), `${k.chairs} председатели · ${k.office} канцелария · нови: ${k.new_people_p}`)}
+      ${kpi('Активни днес / 7 дни', `${k.active_1} / ${k.active_7}`, `за периода: ${k.active_p}`)}
+      ${kpi('Активни за периода', fmtN(k.active_p), aa, ac)}
+      ${kpi('Действия', fmtN(k.actions_p), da, dc)}
+      ${kpi('Нови служби', fmtN(k.events_p), ea, ec)}
+      ${kpi('Отваряния', fmtN(k.opens_p), 'общо, без имена')}
+      ${kpi('Каса', fmtN(k.cash_p), `всичко: ${fmtN(k.cash)}`)}
+      ${kpi('Склад', fmtN(k.stock_p), `всичко: ${fmtN(k.stock)}`)}
+      ${kpi('Грешки', fmtN(k.errors_p), k.errors_p ? 'виж „Здраве“' : 'няма', k.errors_p ? 'warn' : 'up')}
+      ${kpi('Версия', k.latest_build ?? '—', `минимална: ${k.min_build ?? '—'}`)}
+      ${kpi('Отзиви / анкети', `${k.feedback} / ${k.surveys}`, '')}
+    </div>
+    ${card('s8', 'Действия по дни', 'брой действия в Кайрос по дни (без примерния храм)', vbars(D.daily, (r) => r.day.slice(8, 10) + '.' + r.day.slice(5, 7), (r) => r.actions))}
+    ${card('s4', 'Състояние на системата', '', st)}
+    ${card('s6', 'Активни хора по дни', '', vbars(D.daily, (r) => r.day.slice(8, 10) + '.' + r.day.slice(5, 7), (r) => r.active, 'var(--green)', 90))}
+    ${card('s6', 'Отваряния на приложението по дни', 'общ брояч – без връзка с човек', vbars(D.daily, (r) => r.day.slice(8, 10) + '.' + r.day.slice(5, 7), (r) => r.opens, '#c58af9', 90))}
+    ${card('s6', 'Какво правят', 'по вид действие', hbars(D.actions.slice(0, 12), (r) => r.action, (r) => r.n))}
+    ${card('s6', 'Чака решение', 'заявки за влизане в храм', D.pending.length ? table('pend', [{ h: 'Храм', v: (r) => r.church }, { h: 'Човек', v: (r) => r.name }, { h: 'От', v: (r) => fmtD(r.since) }, { h: '', html: (r) => `<button class="btn o" data-act="approve" data-c="${r.church_id}" data-u="${r.user_id}">Одобри</button>` }], D.pending) : '<p class="m">Нищо не чака.</p>')}`;
+  },
+  churches() {
+    const rows = D.churches.filter((c) => match(c.name, c.place, c.diocese));
+    return card('s12', 'Храмове', 'натиснете ред за хората в храма · „спрял“ = без действия над 14 дни', table('ch', [
+      { h: 'Храм', html: (r) => `${esc(r.name)}<div class="m">${esc(r.place ?? '')} · ${esc(r.diocese ?? '')}</div>` },
+      { h: 'Членове', n: 1, v: (r) => r.members }, { h: 'Канц.', n: 1, v: (r) => r.office || '' }, { h: 'Чакат', n: 1, v: (r) => r.pending || '' },
+      { h: 'Действия', n: 1, v: (r) => r.actions }, { h: 'Служби', n: 1, v: (r) => r.events }, { h: 'Каса', n: 1, v: (r) => r.cash_on ? r.cash : 'изкл.' },
+      { h: 'Склад', n: 1, v: (r) => r.stock_on ? r.stock : 'изкл.' }, { h: 'Дежурства напред', n: 1, v: (r) => r.duties }, { h: 'Чат', n: 1, v: (r) => r.chat },
+      { h: 'Стари версии', n: 1, v: (r) => r.old_versions || '' },
+      { h: 'Последно', html: (r) => { const st = r.last && Date.now() - new Date(r.last) > 14 * 864e5; return `<span class="${st ? 'warn' : ''}">${ago(r.last)}${st ? ' · спрял' : ''}</span>`; } },
+      { h: 'От', v: (r) => fmtD(r.created_at) }], rows, { click: (r) => 'church:' + r.name }));
+  },
+  people() {
+    const rows = D.people.filter((p) => match(p.name, p.username, p.churches, p.role, p.devices, srcName(p.source), p.referred_by));
+    return card('s12', 'Хора', 'дни с действия и действия – за избрания период (от дневника на действията) · натиснете ред за поддръжка', table('pp', [
+      { h: 'Име', html: (r) => `${esc(r.name)}${r.suspended ? ' <span class="tag">спрян</span>' : ''}<div class="m">${esc(r.username ?? '')}</div>` },
+      { h: 'Храм', v: (r) => r.churches ?? '—' }, { h: 'Роля', v: (r) => r.role ?? '—' },
+      { h: 'Дни', n: 1, v: (r) => r.days }, { h: 'Действия', n: 1, v: (r) => r.actions },
+      { h: 'Раздели', v: (r) => (r.sections || []).join(' · ') || '—' },
+      { h: 'Версия', html: (r) => `<span class="${r.build && r.build < (D.kpi.latest_build ?? 0) ? 'warn' : ''}">${r.build ?? '—'}</span>` },
+      { h: 'Устройство', v: (r) => (r.devices ?? '—').replace('android', 'Android').replace('web', 'сайт') },
+      { h: 'Последно', v: (r) => ago(r.last_action || r.seen_at) },
+      { h: 'Откъде', v: (r) => srcName(r.source) + (r.referred_by ? ' – ' + r.referred_by : '') },
+      { h: 'От', v: (r) => fmtD(r.created_at) }], rows, { click: (r) => 'person:' + r.id }));
+  },
+  usage() {
+    const H = {}; let mx = 1; D.heat.forEach((h) => { H[h.dow + ':' + h.hour] = h.n; mx = Math.max(mx, h.n); });
+    const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+    let heat = '<div class="heat"><div></div>' + Array.from({ length: 24 }, (_, h) => `<div style="height:auto;text-align:center">${h % 3 ? '' : h}</div>`).join('');
+    days.forEach((d, i) => { heat += `<div style="height:auto">${d}</div>` + Array.from({ length: 24 }, (_, h) => { const v = H[(i + 1) + ':' + h] || 0; return `<div title="${d} ${h}:00 – ${v}" style="background:${v ? `rgba(138,180,248,${0.15 + 0.85 * v / mx})` : 'var(--card2)'}"></div>`; }).join(''); });
+    heat += '</div>';
+    const cnt = (p) => D.counters.filter((c) => c.key.startsWith(p));
+    return `${card('s12', 'Кога се работи', 'ден от седмицата × час – по-наситено = повече действия', heat)}
+      ${card('s6', 'Действия по вид', '', hbars(D.actions, (r) => r.action, (r) => r.n))}
+      ${card('s6', 'Видове служби', 'всички до днес · в скобите – за периода', hbars(D.kinds, (r) => `${KIND[r.kind] || r.kind} (${r.p})`, (r) => r.n))}
+      ${card('s4', 'Екрани', 'общ брояч на отварянията по раздел', hbars(cnt('screen:').map((c) => ({ k: c.key.slice(7), n: c.n })), (r) => ({ home: 'Начало', calendar: 'Календар', church: 'Храм', chat: 'Чат', profile: 'Профил', priests: 'Свещеници', leaves: 'Почивки', duties: 'Дежурства', cash: 'Каса', stock: 'Склад', program: 'Програма' }[r.k] || r.k), (r) => r.n))}
+      ${card('s4', 'Отваряния', 'по вид устройство', hbars(cnt('open:').map((c) => ({ k: c.key.slice(5), n: c.n })), (r) => r.k === 'web' ? 'сайт' : 'Android', (r) => r.n))}
+      ${card('s4', 'Функции', 'общи броячи', hbars(D.counters.filter((c) => !c.key.includes(':') && c.key !== 'open').map((c) => ({ k: c.key, n: c.n })), (r) => ({ voice: '„Кажи на Кайрос“', slow_start: 'Бавно стартиране на сайта' }[r.k] || r.k), (r) => r.n))}
+      ${card('s12', 'Лични и общи съобщения', 'видели / отговори', table('ann', [{ h: 'Кога', v: (r) => fmtDT(r.at) }, { h: 'Заглавие', v: (r) => r.title }, { h: 'До', v: (r) => r.to ?? r.church ?? 'всички' }, { h: 'Видели', n: 1, v: (r) => r.seen }, { h: 'Отговори', n: 1, v: (r) => r.replies || '' }], D.announcements.filter((a) => match(a.title, a.to, a.church))))}`;
+  },
+  health() {
+    const h = D.health, ntf = {};
+    h.notify.forEach((x) => { (ntf[x.type] ??= { ok: 0, bad: 0 }); x.status >= 200 && x.status < 300 ? ntf[x.type].ok += x.n : ntf[x.type].bad += x.n; });
+    return `${card('s4', 'Състояние', '', statusCard())}
+      ${card('s4', 'Сигурност', 'за периода', `<table><tr><td>Блокирани входове (5 грешни пароли, последните 24 ч)</td><td class="n">${h.blocked}</td></tr><tr><td>Нови пароли от председател</td><td class="n">${h.resets}</td></tr><tr><td>Бавни стартирания на сайта</td><td class="n">${(D.counters.find((c) => c.key === 'slow_start') || {}).n || 0}</td></tr></table>`)}
+      ${card('s4', 'База данни', 'размер и най-големите таблици', `<p>Общо: <b>${bytes(h.db_bytes)}</b> от 500 MB безплатно</p>` + hbars(h.tables.slice(0, 8), (r) => `${r.table} (${fmtN(r.rows)} реда)`, (r) => Math.round(r.bytes / 1024)))}
+      ${card('s12', 'Грешки в приложението', 'групирани по версия, екран и съобщение', table('err', [{ h: 'Брой', n: 1, v: (r) => r.n }, { h: 'Хора', n: 1, v: (r) => r.people }, { h: 'Версия', v: (r) => r.build }, { h: 'Екран', v: (r) => r.screen ?? '' }, { h: 'Грешка', v: (r) => r.message }, { h: 'Последна', v: (r) => fmtDT(r.last) }], h.errors.filter((e) => match(e.message, e.screen, e.build))))}
+      ${card('s12', 'Известия', 'изпратени / неуспешни по вид', table('ntf', [{ h: 'Вид', v: (r) => r[0] }, { h: 'Изпратени', n: 1, v: (r) => r[1].ok }, { h: 'Неуспешни', n: 1, html: (r) => `<span class="${r[1].bad ? 'bad' : ''}">${r[1].bad}</span>` }], Object.entries(ntf)))}`;
+  },
+  versions() {
+    const total = D.versions.reduce((a, v) => a + v.n, 0), latest = D.kpi.latest_build;
+    const old = D.people.filter((p) => p.build && p.build < latest).sort((a, b) => a.build - b.build);
+    return `${card('s5', 'Разпределение', `${total} души · последна ${latest} · минимална ${D.kpi.min_build ?? '—'}`, hbars(D.versions, (r) => `${r.build}${r.build === latest ? ' · последна' : ''}`, (r) => r.n))}
+      ${card('s7', 'Кой е на стара версия', 'натиснете за поддръжка', table('old', [{ h: 'Име', v: (r) => r.name }, { h: 'Храм', v: (r) => r.churches ?? '' }, { h: 'Версия', n: 1, v: (r) => r.build }, { h: 'Устройство', v: (r) => r.devices ?? '' }, { h: 'Видян', v: (r) => ago(r.seen_at) }], old, { click: (r) => 'person:' + r.id }))}
+      ${card('s6', 'Устройства', 'с включени известия', hbars(D.devices, (r) => r.platform === 'web' ? 'сайт' : r.platform, (r) => r.people))}`;
+  },
+  feedback() {
+    const s = D.survey;
+    return `${card('s4', 'Анкета', `${s.n} отговора`, `<p>Препоръка: <b>${s.recommend ?? '—'}</b>/10 · NPS: <b>${s.nps ?? '—'}</b></p>` + hbars(s.ratings, (r) => `${r.section} (${r.n})`, (r) => r.avg, 5))}
+      ${card('s4', 'Колко често', '', hbars(s.frequency, (r) => r.frequency, (r) => r.n))}
+      ${card('s4', 'Откъде (анкета)', '', hbars(s.sources, (r) => r.source, (r) => r.n))}
+      ${card('s12', 'Какво липсва (от анкетата)', '', s.missing.length ? s.missing.filter((m) => match(m)).map((m) => `<div class="pill">${esc(m)}</div>`).join('') : '<p class="m">Още няма.</p>')}
+      ${card('s12', 'Отзиви и отговори', '', table('fb', [{ h: 'Кога', v: (r) => fmtDT(r.at) }, { h: 'От', v: (r) => r.user ?? 'анонимно' }, { h: 'Отзив', html: (r) => `${r.reply_to ? `<div class="m">Отговор на „${esc(r.reply_to)}“</div>` : ''}${esc(r.body)}` }, { h: 'Версия', v: (r) => r.build ?? '' }, { h: '', v: (r) => r.done ? 'прочетено' : '' }], D.feedback.filter((f) => match(f.body, f.user))))}`;
+  },
+  sources() {
+    return `${card('s6', 'Откъде идват новите хора', 'записва се при регистрацията', hbars(D.sources, (r) => srcName(r.source === 'неизвестно' ? null : r.source), (r) => r.n))}
+      ${card('s6', 'Кой препоръчва Кайрос', 'дошли хора и отваряния на връзката му – за да му благодарите', table('refs', [{ h: 'Име', v: (r) => r.name }, { h: 'Дошли', n: 1, v: (r) => r.people }, { h: 'Отваряния', n: 1, v: (r) => r.clicks }], D.referrers.filter((r) => match(r.name))))}
+      ${card('s12', 'Кампании', 'връзка за кампания: …/svestenik/svali/?c=име (латиница, без интервали)', hbars(D.site.refs.filter((r) => r.ref.startsWith('c:')), (r) => r.ref.slice(2), (r) => r.n))}`;
+  },
+  site() {
+    const s = D.site;
+    return `${card('s12', 'Посещения по дни', 'брояч без бисквитки и без IP', vbars(D.daily, (r) => r.day.slice(8, 10) + '.' + r.day.slice(5, 7), (r) => r.site, 'var(--green)'))}
+      ${card('s4', 'Страници', '/svali/apk – натиснато „Свали приложението“; /svali/web – „Отвори Кайрос“', hbars(s.paths, (r) => r.path, (r) => r.n))}
+      ${card('s4', 'Откъде', '', hbars(s.refs, (r) => srcName(r.ref), (r) => r.n))}
+      ${card('s4', 'Устройство', '', hbars(s.devices, (r) => ({ phone: 'телефон', tablet: 'таблет', computer: 'компютър' }[r.device] || r.device), (r) => r.n))}`;
+  },
+  support() {
+    return `${card('s5', 'Търсене на човек', 'по име, потребителско име или имейл', `<div class="row"><input id="sq" class="s" style="flex:1" placeholder="например Лазар" value="${esc(sup.q)}"><button class="btn" id="sgo">Търси</button></div><div id="sres">${sup.res.map((p) => `<div class="pill click" data-click="person:${p.id}" style="cursor:pointer"><b>${esc(p.name)}</b>${p.suspended ? ' <span class="tag">спрян</span>' : ''}<div class="m">${esc(p.username)} · ${esc(p.email ?? '')} · ${esc(p.churches ?? 'без храм')}</div></div>`).join('')}</div>`)}
+      ${card('s7', sup.p ? esc(sup.p.name) : 'Човек', sup.p ? `${esc(sup.p.username)} · ${esc(sup.p.email ?? '')}` : 'изберете човек от търсенето или от „Хора“', sup.p ? personCard(sup.p) : '')}
+      ${card('s12', 'Дневник на поддръжката', 'всяко действие оттук', table('slog', [{ h: 'Кога', v: (r) => fmtDT(r.at) }, { h: 'Действие', v: (r) => r.action }, { h: 'Човек', v: (r) => r.target ?? '—' }, { h: 'Подробности', v: (r) => r.details ?? '' }], D.support_log.filter((l) => match(l.action, l.target, l.details))))}`;
+  },
+  manage() {
+    const cs = X?.church_settings || {};
+    return `${card('s4', 'Версии', '', `<div class="row"><span>Минимална версия:</span><input id="minb" class="s" style="width:90px" type="number" value="${D.kpi.min_build ?? ''}"><button class="btn o" id="setmin">Запази</button></div><p class="m">По-старите версии виждат „Обновете Кайрос“.</p><div class="row"><button class="btn o" id="remind">Напомни за новата версия…</button></div>`)}
+      ${card('s8', 'Съобщение', 'общо, до храм или до един човек (тогава има „Отговори“)', `<div class="row"><select id="mto" class="s"><option value="">Всички</option><option value="__one">Един човек</option>${D.all_churches.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><select id="mperson" class="s hidden">${D.people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div><input id="mtitle" class="s" style="width:100%" maxlength="120" placeholder="Заглавие"><textarea id="mbody" class="s" style="width:100%;margin-top:6px" rows="3" maxlength="1000" placeholder="Текст (по желание)"></textarea><div class="row"><button class="btn" id="msend">Изпрати</button></div>`)}
+      ${card('s12', 'Раздели по храм', 'включване на касата и склада и изключване на второто одобрение', table('cs', [{ h: 'Храм', v: (r) => r.name }, { h: 'Каса', html: (r) => tog(r.id, 'cash', cs[r.id]?.cash) }, { h: 'Склад', html: (r) => tog(r.id, 'stock', cs[r.id]?.stock) }, { h: 'Без второ одобрение', html: (r) => tog(r.id, 'approvals_off', cs[r.id]?.approvals_off) }], D.all_churches.filter((c) => match(c.name))))}`;
+  },
+};
+const tog = (id, f, on) => `<label style="cursor:pointer"><input type="checkbox" data-cs="${id}" data-f="${f}" ${on ? 'checked' : ''}> ${on ? 'вкл.' : 'изкл.'}</label>`;
+
+let ghStatus = null;
+async function loadGh() {
+  try {
+    const one = async (wf) => (await (await fetch(`https://api.github.com/repos/manuntdboy/svestenik/actions/workflows/${wf}/runs?per_page=1`)).json()).workflow_runs?.[0];
+    const [build, backup] = await Promise.all([one('build-apk.yml'), one('backup.yml')]);
+    ghStatus = { build, backup };
+  } catch { ghStatus = {}; }
+  if (tab === 'all' || tab === 'health') render();
+}
+function statusCard() {
+  const row = (l, ok, t) => `<tr><td><span class="dot" style="background:${ok === null ? 'var(--muted)' : ok ? 'var(--green)' : 'var(--red)'}"></span>${l}</td><td class="n">${t}</td></tr>`;
+  const g = ghStatus || {}, b = g.build, k = g.backup;
+  const st = (r) => ({ success: 'успешно', failure: 'неуспешно', cancelled: 'спряно', in_progress: 'тече', queued: 'чака' }[r.conclusion ?? r.status] || (r.conclusion ?? r.status));
+  return `<table>${row('Сървър и база', true, 'отговаря')}
+    ${row('Последен строеж', b ? b.conclusion === 'success' : null, b ? `${st(b)} · ${ago(b.created_at)}` : '…')}
+    ${row('Нощно копие', k ? k.conclusion === 'success' : null, k ? `${st(k)} · ${ago(k.created_at)}` : '…')}
+    ${row('Грешки (период)', D.kpi.errors_p === 0, fmtN(D.kpi.errors_p))}
+    ${row('Място в базата', D.health.db_bytes < 4e8, bytes(D.health.db_bytes) + ' / 500 MB')}</table>`;
+}
+
+// ---------------------------------------------------------------- поддръжка
+const sup = { q: '', res: [], p: null };
+function personCard(p) {
+  const ms = p.memberships.map((m) => `<div class="pill"><b>${esc(m.church)}</b> · ${m.status === 'pending' ? 'чака одобрение' : m.role === 'manager' ? 'председател' : m.role === 'office' ? 'канцелария' : m.cashier ? 'касиер' : 'свещеник'}
+    <div class="row">${m.status === 'pending' ? `<button class="btn o" data-act="approve" data-c="${m.church_id}" data-u="${p.id}">Одобри</button>` : ''}
+    ${m.role !== 'manager' && m.status === 'active' ? `<button class="btn o" data-act="move" data-c="${m.church_id}">Премести…</button><button class="btn o" data-act="chair" data-c="${m.church_id}">Направи председател</button>` : ''}
+    ${m.role !== 'office' && m.status === 'active' ? `<button class="btn o" data-act="cashier" data-c="${m.church_id}" data-on="${m.cashier ? 0 : 1}">${m.cashier ? 'Махни касиер' : 'Направи касиер'}</button>` : ''}</div></div>`).join('') || '<p class="m">Не е в храм.</p>';
+  return `<table>
+    <tr><td>В Кайрос от</td><td>${fmtD(p.created_at)}</td></tr>
+    <tr><td>Последен вход</td><td>${fmtDT(p.last_sign_in)} · видян ${ago(p.seen_at)} · версия ${p.build ?? '—'}</td></tr>
+    <tr><td>Устройства</td><td>${p.devices.map((d) => `${d.platform === 'web' ? 'сайт' : d.platform} (${fmtD(d.at)})`).join(', ') || 'няма включени известия'}</td></tr>
+    <tr><td>Имейл</td><td>${esc(p.email ?? '—')} ${p.confirmed ? '<span class="tag">потвърден</span>' : '<span class="tag">непотвърден</span>'}</td></tr>
+    <tr><td>Грешни пароли (15 мин)</td><td class="${p.attempts >= 5 ? 'bad' : ''}">${p.attempts}${p.attempts >= 5 ? ' – блокиран' : ''}</td></tr>
+    <tr><td>Откъде е дошъл</td><td>${esc(srcName(p.source))}${p.referred_by ? ' – ' + esc(p.referred_by) : ''}</td></tr>
+    <tr><td>Състояние</td><td>${p.suspended ? '<span class="bad">спрян</span>' : 'активен'}</td></tr></table>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" data-act="reset">Връзка за нова парола</button>
+      <button class="btn o" data-act="email">Смени имейла</button>
+      <button class="btn o" data-act="username">Потребителско име</button>
+      <button class="btn o" data-act="unlock">Отключи входа</button>
+      <button class="btn o" data-act="logout">Изход от всички устройства</button>
+      <button class="btn o" data-act="suspend">${p.suspended ? 'Пусни профила' : 'Спри профила'}</button>
+      <button class="btn d" data-act="delete">Изтрий профила</button>
+    </div>
+    <h3 style="margin-top:12px">Храмове</h3>${ms}
+    <h3 style="margin-top:12px">История</h3>${p.log.map((l) => `<div class="m">${fmtDT(l.at)} · ${esc(l.action)}${l.details ? ' · ' + esc(l.details) : ''}</div>`).join('') || '<p class="m">Нищо.</p>'}`;
+}
+async function openPerson(id) {
+  try { sup.p = (await rpc('support_person', { p_user: id })); tab = 'support'; location.hash = 'support'; render(); window.scrollTo(0, 0); } catch (e) { toast(err(e)); }
+}
+async function tell(title, body) {
+  // Известие до човека – като лично съобщение от Кайрос.
+  try {
+    const a = await rpc('creator_message', { p_user: sup.p.id, p_title: title, p_body: body });
+    await sb.functions.invoke('notify', { body: { type: 'announcement', announcement_id: a.id } });
+  } catch { /* не пречи */ }
+}
+function ask(title, html, okText = 'Потвърди') {
+  return new Promise((res) => {
+    $('#dlgb').innerHTML = `<h3 style="margin:4px 0 8px">${title}</h3>${html}<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn o" id="dno">Отказ</button><button class="btn" id="dok">${okText}</button></div>`;
+    const d = $('#dlg'); d.showModal();
+    $('#dno').onclick = () => { d.close(); res(null); };
+    $('#dok').onclick = () => { const v = {}; d.querySelectorAll('[data-k]').forEach((e) => v[e.dataset.k] = e.value); d.close(); res(v); };
+  });
+}
+const err = (e) => { const m = String(e?.message || e); return ({ forbidden: 'Само за създателя.', username_taken: 'Потребителското име е заето.', bad_username: 'Потребителско име: 3–30 латински букви, цифри, точка или тире.', is_chair: 'Председателят не може да се премести – първо сменете председателя.', email_taken: 'С този имейл вече има профил.', bad_email: 'Невалиден имейл.' })[Object.keys({ forbidden: 1, username_taken: 1, bad_username: 1, is_chair: 1, email_taken: 1, bad_email: 1 }).find((k) => m.includes(k))] || 'Не се получи: ' + m; };
+async function rpc(fn, args) { const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; }
+async function fn(name, body) { const { data, error } = await sb.functions.invoke(name, { body }); if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} throw new Error(m); } return data; }
+
+async function act(a, el) {
+  const p = sup.p;
+  try {
+    if (a === 'approve') { await rpc('support_approve', { p_church: el.dataset.c, p_user: el.dataset.u }); toast('Одобрено.'); return reload(); }
+    if (!p) return;
+    if (a === 'reset') {
+      const t = await rpc('support_reset_token', { p_user: p.id });
+      const link = `https://manuntdboy.github.io/svestenik/nova-parola/?t=${t}`;
+      const msg = `Здравейте! Ето връзка, с която сами да изберете нова парола за Кайрос (важи 24 часа):\n${link}\nПотребителско име: ${p.username}`;
+      $('#dlgb').innerHTML = `<h3 style="margin:4px 0 8px">Връзка за нова парола</h3><p class="m">Важи 24 часа и само веднъж. Паролата я избира самият човек – вие не я виждате.</p><div class="code">${esc(link)}</div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="cp">Копирай съобщението</button><a class="btn o" style="text-decoration:none" href="viber://forward?text=${encodeURIComponent(msg)}">Viber</a>${p.email ? `<a class="btn o" style="text-decoration:none" href="mailto:${esc(p.email)}?subject=${encodeURIComponent('Нова парола за Кайрос')}&body=${encodeURIComponent(msg)}">Имейл</a>` : ''}<button class="btn o" id="dno">Затвори</button></div>`;
+      $('#dlg').showModal(); $('#dno').onclick = () => $('#dlg').close();
+      $('#cp').onclick = async () => { await navigator.clipboard.writeText(msg); toast('Копирано.'); };
+      return;
+    }
+    if (a === 'email') {
+      const v = await ask('Нов имейл', `<input data-k="e" class="s" style="width:100%" type="email" value="${esc(p.email ?? '')}">`); if (!v) return;
+      await fn('change_email', { user_id: p.id, email: v.e }); await rpc('support_note', { p_target: p.id, p_action: 'Смени имейла', p_details: v.e.replace(/^(.).*(@.*)$/, '$1…$2') });
+      await tell('Имейлът Ви е сменен', 'По Ваша молба имейлът на профила Ви в Кайрос е сменен. Ако не сте молили за това, пишете ни.'); toast('Имейлът е сменен.');
+    } else if (a === 'username') {
+      const v = await ask('Ново потребителско име', `<input data-k="u" class="s" style="width:100%" value="${esc(p.username)}">`); if (!v) return;
+      await rpc('support_set_username', { p_user: p.id, p_username: v.u });
+      await tell('Потребителското Ви име е сменено', `Новото потребителско име за вход е: ${v.u.toLowerCase()}`); toast('Сменено.');
+    } else if (a === 'unlock') {
+      await rpc('support_unlock', { p_user: p.id }); toast('Входът е отключен.');
+    } else if (a === 'logout') {
+      if (!await ask('Изход от всички устройства?', '<p class="m">Известията към старите устройства спират веднага. Човекът влиза наново с паролата си.</p>')) return;
+      const r = await rpc('support_logout_all', { p_user: p.id });
+      await tell('Излязохте от всички устройства', 'По Ваша молба Кайрос излезе от профила Ви на всички устройства. Влезте отново с потребителското име и паролата.');
+      toast(r.sessions ? 'Готово – и сесиите са прекратени.' : 'Известията са спрени; сесиите изтичат до час.');
+    } else if (a === 'suspend') {
+      const on = !p.suspended;
+      if (!await ask(on ? 'Спиране на профила?' : 'Пускане на профила?', on ? '<p class="m">Човекът не може да влиза, докато не го пуснете отново. Нищо не се изтрива.</p>' : '')) return;
+      await fn('suspend_user', { user_id: p.id, suspend: on }); await rpc('support_note', { p_target: p.id, p_action: on ? 'Спря профила' : 'Пусна профила' });
+      toast(on ? 'Профилът е спрян.' : 'Профилът е пуснат.');
+    } else if (a === 'delete') {
+      const v = await ask('Изтриване на профила', `<p class="bad">Профилът и личните данни се изтриват завинаги. Записите в касата остават (счетоводна история).</p><p class="m">Напишете потребителското име <b>${esc(p.username)}</b>, за да потвърдите:</p><input data-k="u" class="s" style="width:100%">`, 'Изтрий');
+      if (!v || v.u.trim().toLowerCase() !== p.username) return toast('Не е потвърдено.');
+      await rpc('support_note', { p_target: p.id, p_action: 'Изтри профила', p_details: p.username });
+      await fn('delete_user', { user_id: p.id }); sup.p = null; toast('Профилът е изтрит.'); return reload();
+    } else if (a === 'move') {
+      const v = await ask('Премести в друг храм', `<select data-k="to" class="s" style="width:100%">${D.all_churches.filter((c) => c.id !== el.dataset.c).map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>`); if (!v) return;
+      await rpc('support_move', { p_user: p.id, p_from: el.dataset.c, p_to: v.to });
+      await tell('Преместен сте в друг храм', `Вече сте в храм „${D.all_churches.find((c) => c.id === v.to)?.name}“.`); toast('Преместен.');
+    } else if (a === 'chair' || a === 'cashier') {
+      const m = p.memberships.find((x) => x.church_id === el.dataset.c);
+      const chair = a === 'chair', cashier = a === 'cashier' ? el.dataset.on === '1' : m.cashier;
+      if (chair && !await ask('Нов председател?', `<p class="m">${esc(p.name)} става председател на „${esc(m.church)}“. Досегашният става свещеник.</p>`)) return;
+      const r = await rpc('creator_set_role', { p_church: el.dataset.c, p_user: p.id, p_chair: chair, p_cashier: cashier });
+      for (const id of (Array.isArray(r) ? r : [])) await sb.functions.invoke('notify', { body: { type: 'announcement', announcement_id: id?.id ?? id } });
+      await rpc('support_note', { p_target: p.id, p_action: chair ? 'Направи председател' : cashier ? 'Направи касиер' : 'Махна касиер', p_details: m.church });
+      toast('Готово.');
+    }
+    await openPerson(p.id); reload(false);
+  } catch (e) { toast(err(e)); }
+}
+
+// ---------------------------------------------------------------- управление
+async function manage(el) {
+  try {
+    if (el.id === 'setmin') { await rpc('creator_set_min_build', { p_build: Number($('#minb').value) }); toast('Минималната версия е запазена.'); return reload(); }
+    if (el.id === 'remind') {
+      const info = await fn('notify', { type: 'version_reminder', dry_run: true });
+      const v = await ask('Напомни за новата версия', `<p class="m">До ${info.devices ?? 0} устройства${info.last_at ? ` · последно ${fmtDT(info.last_at)}` : ''}. Най-много веднъж на 24 часа.</p><input data-k="t" class="s" style="width:100%" value="Има нова версия на Кайрос"><textarea data-k="b" class="s" style="width:100%;margin-top:6px" rows="3">Обновете от „Начало“ → лентата „Обнови“.</textarea>`, 'Изпрати');
+      if (!v) return; const r = await fn('notify', { type: 'version_reminder', title: v.t, body: v.b }); toast(`Изпратено до ${r.sent ?? 0} устройства.`);
+    }
+    if (el.id === 'msend') {
+      const to = $('#mto').value, title = $('#mtitle').value.trim(), body = $('#mbody').value.trim();
+      if (!title) return toast('Напишете заглавие.');
+      const who = to === '__one' ? D.people.find((p) => p.id === $('#mperson').value)?.name : to ? D.all_churches.find((c) => c.id === to)?.name : 'всички';
+      if (!await ask('Изпращане', `<p>До: <b>${esc(who)}</b></p><p class="m">Всеки получава известие и карта при отваряне.</p>`, 'Изпрати')) return;
+      const a = to === '__one' ? await rpc('creator_message', { p_user: $('#mperson').value, p_title: title, p_body: body })
+        : await rpc('creator_announce', { p_title: title, p_body: body, p_church: to || null });
+      await sb.functions.invoke('notify', { body: { type: 'announcement', announcement_id: a.id } });
+      $('#mtitle').value = ''; $('#mbody').value = ''; toast('Изпратено.'); reload(false);
+    }
+  } catch (e) { toast(err(e)); }
+}
+
+// ---------------------------------------------------------------- рамка
+function render() {
+  tables = [];
+  $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="tab ${k === tab ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
+  $('#tabsel').innerHTML = TABS.map(([k, l]) => `<option value="${k}" ${k === tab ? 'selected' : ''}>${l}</option>`).join('');
+  if (!D) { $('#view').innerHTML = '<p class="m">Зарежда се…</p>'; return; }
+  $('#view').innerHTML = (V[tab] || V.all)();
+  $('#stamp').textContent = `Обновено ${fmtDT(D.generated_at)} · за последните ${D.days} дни · без примерния храм · времето в приложението не се мери.`;
+  const mto = $('#mto'); if (mto) mto.onchange = () => $('#mperson').classList.toggle('hidden', mto.value !== '__one');
+}
+async function reload(full = true) {
+  try {
+    if (full) { D = null; render(); }
+    D = await rpc('creator_dashboard', { p_days: Number($('#days').value) });
+    try { X = await rpc('creator_extra', {}); } catch { X = null; }
+    render();
+  } catch (e) {
+    if (String(e?.message).includes('forbidden')) { await sb.auth.signOut(); showLogin('Този профил не е на създателя.'); } else toast(err(e));
+  }
+}
+function showLogin(m = '') { $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); $('#le').textContent = m; }
+function showApp() { $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); reload(); loadGh(); }
+
+$('#lb').onclick = async () => {
+  $('#le').textContent = '';
+  try {
+    const r = await fetch(SB + '/functions/v1/login', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ username: $('#lu').value, password: $('#lp').value }) });
+    const j = await r.json();
+    if (!r.ok) return $('#le').textContent = j.error === 'too_many_attempts' ? 'Твърде много опити – изчакайте 15 минути.' : 'Грешно име или парола.';
+    await sb.auth.setSession({ access_token: j.access_token, refresh_token: j.refresh_token });
+    $('#lp').value = ''; showApp();
+  } catch { $('#le').textContent = 'Няма връзка.'; }
+};
+$('#lp').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#lb').click(); });
+$('#out').onclick = async () => { await sb.auth.signOut(); D = null; showLogin(); };
+$('#ref').onclick = () => { reload(); loadGh(); };
+$('#days').onchange = () => reload();
+$('#tabsel').onchange = (e) => { tab = e.target.value; location.hash = tab; render(); };
+let qt; $('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(async () => {
+  if (q() && !['churches', 'people', 'health', 'feedback', 'support', 'usage', 'sources', 'manage'].includes(tab)) { tab = 'people'; location.hash = tab; }
+  if (tab === 'support' && q().length >= 2) { sup.q = q(); try { sup.res = await rpc('support_find', { p_q: sup.q }); } catch (e) { toast(err(e)); } }
+  render();
+}, 250); });
+$('#csv').onclick = () => {
+  if (!tables.length) return toast('В този раздел няма таблица.');
+  const lines = [];
+  for (const t of tables) {
+    lines.push(t.id); lines.push(t.cols.map((c) => c.h).join(';'));
+    for (const r of t.rows) lines.push(t.cols.map((c) => { const v = c.v ? c.v(r) : (c.html ? c.html(r).replace(/<[^>]+>/g, ' ') : ''); return '"' + String(v ?? '').replace(/"/g, '""').trim() + '"'; }).join(';'));
+    lines.push('');
+  }
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `kairos-${tab}-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+};
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; location.hash = tab; render(); return; }
+  const th = e.target.closest('th[data-t]'); if (th) { const tb = tables.find((x) => x.id === th.dataset.t), c = tb.cols[th.dataset.i], f = c.v || ((r) => c.html(r).replace(/<[^>]+>/g, ''));
+    const dir = th.dataset.d === 'a' ? -1 : 1; tb.rows.sort((a, b) => { const x = f(a), y = f(b); return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'bg', { numeric: true })) * dir; });
+    const vw = $('#view'); vw.querySelector('#' + tb.id).outerHTML = table(tb.id, tb.cols, tb.rows, tb.opts).replace(/^<div class="tw">|<\/div>$/g, ''); tables.pop(); return; }
+  const a = e.target.closest('[data-act]'); if (a) return act(a.dataset.act, a);
+  const m = e.target.closest('#setmin,#remind,#msend'); if (m) return manage(m);
+  const cl = e.target.closest('[data-click]'); if (cl) { const v = cl.dataset.click;
+    if (v.startsWith('person:')) return openPerson(v.slice(7));
+    if (v.startsWith('church:')) { $('#q').value = v.slice(7); tab = 'people'; location.hash = tab; render(); } }
+  if (e.target.id === 'sgo') { sup.q = $('#sq').value.trim(); try { sup.res = await rpc('support_find', { p_q: sup.q }); } catch (er) { toast(err(er)); } render(); }
+});
+document.addEventListener('change', async (e) => {
+  const c = e.target.closest('[data-cs]'); if (!c) return;
+  const args = { p_church: c.dataset.cs, p_cash: null, p_stock: null, p_approvals_off: null }; args['p_' + c.dataset.f] = c.checked;
+  try { await rpc('creator_church_settings', args); toast('Запазено.'); reload(false); } catch (er) { toast(err(er)); }
+});
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== tab) { tab = h; render(); } });
+
+if (SB.startsWith('__')) { document.body.innerHTML = '<p style="padding:20px">Страницата се пуска от GitHub – тук липсват адресите на сървъра.</p>'; }
+else { const { data } = await sb.auth.getSession(); data.session ? showApp() : showLogin(); }
+</script>
+</body>
+</html>

@@ -494,6 +494,7 @@ class _CashScreenState extends State<CashScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
+          scrollable: true,
           title: const Text('Настройки на касата'),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Разход до 100 € на ден влиза без одобрение. Лимитът е еднакъв за всички храмове и не се променя.',
@@ -794,6 +795,8 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
           e.reversedBy == null &&
           !fromStatement;
       final ev = e.eventId == null ? null : s.eventById(e.eventId!);
+      final canCorrect = s.canCorrectCash(e);
+      final canDelete = s.canDeleteCash(e);
       return SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -805,6 +808,7 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
             const SizedBox(height: 10),
             if (e.book != CashBook.transfer) row('Вид', e.categoryLabel),
             if (e.donor.isNotEmpty) row('Дарител', e.donor),
+            if (e.handedBy.isNotEmpty) row('Предал', e.handedBy),
             row('Дата', _day.format(e.date)),
             if (e.book != CashBook.transfer) row('Сметка', e.account == 'bank' ? 'Банка' : 'Брой'),
             if (e.note.isNotEmpty) row('Бележка', e.note),
@@ -841,6 +845,58 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
                   'от „Банка“ → редът на извлечението.',
                   style: TextStyle(fontSize: 14, color: p.textMuted)),
             ],
+            if (canCorrect) ...[
+              const SizedBox(height: 14),
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    icon: const Icon(Icons.edit_rounded),
+                    label: const Text('Поправи'),
+                    onPressed: () async {
+                      final ok = await Navigator.of(ctx).push<bool>(MaterialPageRoute(
+                          builder: (_) => CashEntryForm(holder: true, editing: e)));
+                      if (ok == true && ctx.mounted) Navigator.pop(ctx);
+                    },
+                  ),
+                ),
+                if (canDelete) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                          foregroundColor: Theme.of(ctx).colorScheme.error),
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      label: const Text('Изтрий'),
+                      onPressed: () async {
+                        final ok = await confirm(
+                            ctx,
+                            'Изтриване на ${e.ref.isEmpty ? 'записа' : e.ref}?',
+                            '${fmtEur(e.amount)} · ${e.categoryLabel}. Записът изчезва от книгата; '
+                                'в следата на касата остава кой и кога го е изтрил.',
+                            'Изтрий');
+                        if (!ok || !ctx.mounted) return;
+                        try {
+                          await s.deleteCash(e, '');
+                          if (ctx.mounted) {
+                            Navigator.pop(ctx);
+                            showMessage(context, 'Записът е изтрит.');
+                          }
+                        } on AppError catch (err) {
+                          if (ctx.mounted) showMessage(ctx, err.message);
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ]),
+              const SizedBox(height: 6),
+              Text(
+                  'Днес го поправяте на място${canDelete ? ' или изтривате (последен е в книгата)' : ''}. '
+                  'От утре – само със сторно.',
+                  style: TextStyle(fontSize: 14, color: p.textMuted)),
+            ],
             if (canReverse) ...[
               const SizedBox(height: 14),
               OutlinedButton.icon(
@@ -862,6 +918,7 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
                 },
               ),
               const SizedBox(height: 6),
+              if (!canCorrect)
               Text('Записите не се изтриват. Сторното е обратен запис със същата сума и причина.',
                   style: TextStyle(fontSize: 14, color: p.textMuted)),
             ],
@@ -890,6 +947,21 @@ List<Widget> _history(BuildContext context, AppState s, CashEntry e) {
       (Icons.undo_rounded, Theme.of(context).colorScheme.error,
           'Върна ${s.priestName(e.decidedBy ?? '')}${e.returnReason.isEmpty ? '' : ': ${e.returnReason}'}', e.decidedAt),
   ];
+  for (final c in s.cashChanges(e.churchId, entryId: e.id).reversed) {
+    final o = c.old, n = c.next ?? const {};
+    final parts = <String>[
+      if (o['amount'] != n['amount']) '${fmtEur((o['amount'] as num).toDouble())} → ${fmtEur((n['amount'] as num).toDouble())}',
+      if (o['category'] != n['category']) '${o['category']} → ${n['category']}',
+      if ((o['note'] ?? '') != (n['note'] ?? '')) 'бележка',
+    ];
+    steps.add((
+      Icons.edit_rounded,
+      Palette.of(context).textMuted,
+      'Поправи ${s.priestName(c.by ?? '')}${parts.isEmpty ? '' : ': ${parts.join(', ')}'}'
+          '${c.reason.isEmpty ? '' : ' (${c.reason})'}',
+      c.at
+    ));
+  }
   final rev = s.cashEntries(e.churchId).where((x) => x.reverses == e.id).firstOrNull;
   if (rev != null) {
     steps.add((
@@ -1025,31 +1097,98 @@ class CashEntryForm extends StatefulWidget {
   final bool holder;
   final ChurchEvent? event; // приход от проведено събитие
   final CashBook startWith;
-  const CashEntryForm({super.key, required this.holder, this.event, this.startWith = CashBook.income});
+  final CashEntry? editing; // поправка на запис, въведен днес
+  const CashEntryForm({super.key, required this.holder, this.event, this.startWith = CashBook.income, this.editing});
 
   @override
   State<CashEntryForm> createState() => _CashEntryFormState();
 }
 
 class _CashEntryFormState extends State<CashEntryForm> {
-  late CashBook _book = widget.startWith;
+  static const _addCat = '__add';
+  int _catRev = 0; // презарежда менюто „Вид“ след „Добави свой вид“
+  static const _addHand = '__addh';
+  int _handRev = 0;
+
+  /// Ред в падащото меню със „–“ вдясно: махa записаното име или вид.
+  Widget _removable(String text, Future<void> Function() onRemove) => Builder(
+        builder: (ctx) => Row(children: [
+          Expanded(child: Text(text, overflow: TextOverflow.ellipsis)),
+          IconButton(
+            tooltip: 'Махни от списъка',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.remove_circle_outline_rounded, color: Palette.of(ctx).textMuted),
+            onPressed: () async {
+              Navigator.of(ctx).pop(); // затваря менюто
+              try {
+                await onRemove();
+              } on AppError catch (e) {
+                if (mounted) showMessage(context, e.message);
+              }
+            },
+          ),
+        ]),
+      );
+
+  /// „Добави име“ за „Предал“ – остава в менюто.
+  Future<void> _newHander() async {
+    final s = AppScope.read(context);
+    final c = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Ново име за „Предал“'),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          maxLength: 80,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(hintText: 'например кой стои на пангара'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отказ')),
+          TextButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Добави')),
+        ],
+      ),
+    );
+    c.dispose();
+    if (name == null || name.isEmpty || !mounted) return;
+    try {
+      final n = await s.addCashHander(s.currentChurchId!, name);
+      if (mounted) {
+        setState(() {
+          _handed.text = n;
+          _handRev++;
+        });
+      }
+    } on AppError catch (e) {
+      if (mounted) showMessage(context, e.message);
+    }
+  }
+  late CashBook _book = widget.editing?.book ?? widget.startWith;
   late String _account = widget.startWith == CashBook.opening
       ? (AppScope.read(context).openingAccountsLeft(AppScope.read(context).currentChurchId!).firstOrNull ?? 'cash')
       : 'cash';
   String _direction = 'to_bank';
-  late String _category = widget.event != null
-      ? incomeCategoryFor(widget.event!.kind)
-      : widget.startWith == CashBook.expense
-          ? expenseCategories.first
-          : incomeCategories.first;
-  final _amount = TextEditingController();
-  final _other = TextEditingController();
+  late String _category = widget.editing?.category ??
+      (widget.event != null
+          ? incomeCategoryFor(widget.event!.kind)
+          : widget.startWith == CashBook.expense
+              ? expenseCategories.first
+              : incomeCategories.first);
+  late final _amount = TextEditingController(
+      text: widget.editing == null ? '' : widget.editing!.amount.toStringAsFixed(2).replaceAll('.', ','));
+  late final _other = TextEditingController(text: widget.editing?.categoryOther ?? '');
   final _donor = TextEditingController();
+  final _reason = TextEditingController();
+  late final _handed = TextEditingController(text: widget.editing?.handedBy ?? '');
   late final _note = TextEditingController(
-      text: widget.event == null
-          ? ''
-          : [widget.event!.kind.label, if (widget.event!.forWhom.isNotEmpty) widget.event!.forWhom].join(' · '));
-  late DateTime _date = widget.event?.startsAt ?? DateTime.now();
+      text: widget.editing != null
+          ? widget.editing!.note
+          : widget.event == null
+              ? ''
+              : [widget.event!.kind.label, if (widget.event!.forWhom.isNotEmpty) widget.event!.forWhom].join(' · '));
+  late DateTime _date = widget.editing?.date ?? widget.event?.startsAt ?? DateTime.now();
   bool _saving = false;
 
   @override
@@ -1058,10 +1197,61 @@ class _CashEntryFormState extends State<CashEntryForm> {
     _other.dispose();
     _donor.dispose();
     _note.dispose();
+    _reason.dispose();
+    _handed.dispose();
     super.dispose();
   }
 
-  List<String> get _cats => _book == CashBook.expense ? expenseCategories : incomeCategories;
+  List<String> get _cats {
+    final s = AppScope.read(context);
+    final list = s.cashCategoryNames(s.currentChurchId!, _book);
+    // Стар запис с вид, който вече го няма в списъка, си го пази.
+    if (widget.editing != null && !list.contains(widget.editing!.category)) {
+      return [widget.editing!.category, ...list];
+    }
+    return list;
+  }
+
+  /// „Добави свой вид…“ – остава в списъка за следващите записи.
+  Future<void> _newCategory() async {
+    final s = AppScope.read(context);
+    final c = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_book == CashBook.expense ? 'Нов вид разход' : 'Нов вид приход'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          TextField(
+            controller: c,
+            autofocus: true,
+            maxLength: 60,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+                hintText: _book == CashBook.expense ? 'например Цветя' : 'например Кръщенета'),
+          ),
+          Text('Остава в списъка на касата. Маха се със „–“ вдясно в менюто.',
+              style: TextStyle(fontSize: 14, color: Palette.of(ctx).textMuted)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отказ')),
+          TextButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Добави')),
+        ],
+      ),
+    );
+    c.dispose();
+    if (name == null || name.isEmpty || !mounted) return;
+    try {
+      final n = await s.addCashCategory(s.currentChurchId!, _book, name);
+      if (mounted) {
+        setState(() {
+          _category = n;
+          _catRev++;
+        });
+      }
+    } on AppError catch (e) {
+      if (mounted) showMessage(context, e.message);
+    }
+  }
 
   Future<void> _save() async {
     final s = AppScope.read(context);
@@ -1076,6 +1266,30 @@ class _CashEntryFormState extends State<CashEntryForm> {
     }
     if (_book != CashBook.transfer && _category == 'Друго' && _other.text.trim().isEmpty) {
       showMessage(context, 'Напишете какъв е видът („Друго“).');
+      return;
+    }
+    if (widget.editing != null) {
+      setState(() => _saving = true);
+      final nav = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await s.correctCash(widget.editing!,
+            amount: amount,
+            category: _category,
+            categoryOther: _category == 'Друго' ? _other.text.trim() : '',
+            note: _note.text.trim(),
+            reason: _reason.text.trim());
+        if (widget.editing!.book == CashBook.income && _handed.text.trim() != widget.editing!.handedBy) {
+          await s.setCashHanded(widget.editing!, _handed.text.trim());
+          await s.refresh();
+        }
+        nav.pop(true);
+        messenger.showSnackBar(SnackBar(content: Text('Запазено: ${widget.editing!.ref}.')));
+      } on AppError catch (err) {
+        if (!mounted) return;
+        setState(() => _saving = false);
+        showMessage(context, err.message);
+      }
       return;
     }
     if (_book == CashBook.opening) {
@@ -1105,6 +1319,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
         direction: _book == CashBook.transfer ? _direction : null,
         eventId: widget.event?.id,
         donor: _book == CashBook.income && _category == 'Дарение' ? _donor.text : '',
+        handedBy: _book == CashBook.income ? _handed.text : '',
         date: _date,
       );
       nav.pop();
@@ -1127,7 +1342,10 @@ class _CashEntryFormState extends State<CashEntryForm> {
     final s = AppScope.of(context);
     final st = s.cashSettings(s.currentChurchId!);
     final fieldStyle = const TextStyle(fontSize: 18, fontWeight: FontWeight.w600);
-    final books = widget.holder
+    final editing = widget.editing;
+    final books = editing != null
+        ? [editing.book]
+        : widget.holder
         ? [
             CashBook.income,
             CashBook.expense,
@@ -1140,11 +1358,23 @@ class _CashEntryFormState extends State<CashEntryForm> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [FieldLabel(label), child]),
         );
     return Scaffold(
-      appBar: AppBar(title: Text(widget.holder ? 'Нов запис в касата' : 'Предай приход')),
+      appBar: AppBar(
+          title: Text(editing != null
+              ? 'Поправка · ${editing.ref.isEmpty ? editing.kindLabel : editing.ref}'
+              : widget.holder
+                  ? 'Нов запис в касата'
+                  : 'Предай приход')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
+            if (editing != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(
+                    'Поправя се на място – номерът остава. В историята на записа се пази какво е било преди.',
+                    style: TextStyle(fontSize: 16, color: p.textMuted)),
+              ),
             if (books.length > 1)
               section(
                 'Какво',
@@ -1208,15 +1438,56 @@ class _CashEntryFormState extends State<CashEntryForm> {
               section(
                 'Вид',
                 DropdownButtonFormField<String>(
-                  key: ValueKey(_book),
+                  key: ValueKey('$_book-$_catRev'),
                   initialValue: _cats.contains(_category) ? _category : _cats.first,
                   isExpanded: true,
                   style: fieldStyle.copyWith(color: p.text),
-                  items: [for (final c in _cats) DropdownMenuItem(value: c, child: Text(c))],
-                  onChanged: (v) => setState(() => _category = v ?? _cats.first),
+                  selectedItemBuilder: (_) => [
+                    for (final c in _cats) Text(c, overflow: TextOverflow.ellipsis),
+                    if (widget.holder) const SizedBox.shrink(),
+                  ],
+                  items: [
+                    for (final c in _cats)
+                      DropdownMenuItem(
+                        value: c,
+                        child: () {
+                          final own = s
+                              .cashCategories(s.currentChurchId!, _book)
+                              .where((x) => x.name == c)
+                              .firstOrNull;
+                          if (own == null || !widget.holder) return Text(c);
+                          return _removable(c, () async {
+                            await s.deleteCashCategory(own);
+                            if (mounted) {
+                              setState(() {
+                                if (_category == c && widget.editing == null) _category = _cats.first;
+                                _catRev++;
+                              });
+                            }
+                          });
+                        }(),
+                      ),
+                    if (widget.holder)
+                      DropdownMenuItem(
+                        value: _addCat,
+                        child: Row(children: [
+                          Icon(Icons.add_rounded, size: 20, color: p.primary),
+                          const SizedBox(width: 6),
+                          Text('Добави свой вид', style: TextStyle(color: p.primary)),
+                        ]),
+                      ),
+                  ],
+                  onChanged: (v) {
+                    if (v == _addCat) {
+                      setState(() => _catRev++); // менюто се връща на досегашния вид
+                      _newCategory();
+                      return;
+                    }
+                    setState(() => _category = v ?? _cats.first);
+                  },
                 ),
               ),
-              if (_book == CashBook.income && _category == 'Дарение')
+              if (_book == CashBook.income && _category == 'Дарение' && editing == null)
                 section(
                   'Дарител (по желание)',
                   TextField(
@@ -1237,6 +1508,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
                   ),
                 ),
             ],
+            if (editing == null)
             section(
               'Дата',
               OutlinedButton.icon(
@@ -1255,7 +1527,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
                 label: Text(_day.format(_date), style: fieldStyle),
               ),
             ),
-            if (st.hasBank && _book != CashBook.transfer && widget.holder)
+            if (editing == null && st.hasBank && _book != CashBook.transfer && widget.holder)
               section(
                 'Сметка',
                 SegmentedButton<String>(
@@ -1276,7 +1548,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
                   onSelectionChanged: (v) => setState(() => _account = v.first),
                 ),
               ),
-            if (s.isMonthClosed(s.currentChurchId!, _date))
+            if (editing == null && s.isMonthClosed(s.currentChurchId!, _date))
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Container(
@@ -1291,6 +1563,63 @@ class _CashEntryFormState extends State<CashEntryForm> {
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 ),
               ),
+            if (_book == CashBook.income && widget.holder)
+              section(
+                'Предал (по желание)',
+                Builder(builder: (context) {
+                  final names = [
+                    for (final h in s.cashHanders(s.currentChurchId!)) h.name,
+                    if (_handed.text.isNotEmpty && !s.cashHanders(s.currentChurchId!).any((h) => h.name == _handed.text))
+                      _handed.text,
+                  ];
+                  final saved = {for (final h in s.cashHanders(s.currentChurchId!)) h.name: h};
+                  return DropdownButtonFormField<String>(
+                    key: ValueKey('h-$_handRev'),
+                    initialValue: _handed.text,
+                    isExpanded: true,
+                    style: fieldStyle.copyWith(color: p.text),
+                    selectedItemBuilder: (_) => [
+                      Text('—', style: TextStyle(color: p.textMuted)),
+                      for (final n in names) Text(n, overflow: TextOverflow.ellipsis),
+                      const SizedBox.shrink(),
+                    ],
+                    items: [
+                      DropdownMenuItem(value: '', child: Text('—', style: TextStyle(color: p.textMuted))),
+                      for (final n in names)
+                        DropdownMenuItem(
+                          value: n,
+                          child: saved[n] == null
+                              ? Text(n)
+                              : _removable(n, () async {
+                                  await s.deleteCashHander(saved[n]!);
+                                  if (mounted) {
+                                    setState(() {
+                                      if (_handed.text == n) _handed.text = '';
+                                      _handRev++;
+                                    });
+                                  }
+                                }),
+                        ),
+                      DropdownMenuItem(
+                        value: _addHand,
+                        child: Row(children: [
+                          Icon(Icons.add_rounded, size: 20, color: p.primary),
+                          const SizedBox(width: 6),
+                          Text('Добави име', style: TextStyle(color: p.primary)),
+                        ]),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      if (v == _addHand) {
+                        setState(() => _handRev++);
+                        _newHander();
+                        return;
+                      }
+                      setState(() => _handed.text = v ?? '');
+                    },
+                  );
+                }),
+              ),
             section(
               'Бележка',
               TextField(
@@ -1301,6 +1630,18 @@ class _CashEntryFormState extends State<CashEntryForm> {
                 style: fieldStyle,
               ),
             ),
+            if (editing != null)
+              section(
+                'Защо се поправя (по желание)',
+                TextField(
+                  controller: _reason,
+                  maxLength: 300,
+                  textCapitalization: TextCapitalization.sentences,
+                  style: fieldStyle,
+                  decoration: const InputDecoration(hintText: 'например грешна сума'),
+                ),
+              ),
+            if (editing == null)
             Text(
                 st.approvalsOff
                     ? 'Второто одобрение е изключено (проба): записът влиза веднага.'
@@ -1324,7 +1665,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
               onPressed: _saving ? null : _save,
-              child: Text(widget.holder ? 'Запиши' : 'Предай'),
+              child: Text(editing != null ? 'Запази' : widget.holder ? 'Запиши' : 'Предай'),
             ),
           ],
         ),

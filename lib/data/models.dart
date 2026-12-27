@@ -195,7 +195,7 @@ class Announcement {
 class Membership {
   final String churchId;
   final String userId;
-  final String role; // 'manager' (председател) или 'priest'
+  final String role; // 'manager' (председател), 'priest' или 'office' (канцелария)
   final DateTime joinedAt;
   final String status; // 'active' или 'pending' (чака одобрение)
   final List<String> permissions; // напр. 'cash' = касиер
@@ -213,6 +213,7 @@ class Membership {
   bool get isActive => status == 'active';
   bool get isPending => status == 'pending';
   bool get isCashier => permissions.contains('cash');
+  bool get isOffice => role == 'office';
 
   factory Membership.fromRow(Map<String, dynamic> r) => Membership(
         churchId: r['church_id'] as String,
@@ -731,6 +732,7 @@ class CashEntry {
   final String? reversedBy;
   final bool backdated; // със задна дата в приключен месец
   final String donor; // дарител (по желание) при „Дарение“
+  final String handedBy; // кой е предал прихода (пангарът) – по желание
   final bool byCreator; // решено от създателя на Кайрос
 
   CashEntry({
@@ -758,6 +760,7 @@ class CashEntry {
     this.byCreator = false,
     this.decidedAt,
     this.donor = '',
+    this.handedBy = '',
     this.returnSeen = true,
   });
 
@@ -820,6 +823,7 @@ class CashEntry {
         backdated: (r['backdated'] as bool?) ?? false,
         byCreator: (r['by_creator'] as bool?) ?? false,
         donor: (r['donor'] as String?) ?? '',
+        handedBy: (r['handed_by'] as String?) ?? '',
         decidedAt: r['decided_at'] == null ? null : DateTime.parse(r['decided_at'] as String).toLocal(),
         returnSeen: r['return_seen_at'] != null,
       );
@@ -863,6 +867,68 @@ class CashPeriod {
 
 /// Банково извлечение за месец: общите суми от извлечението и двата записа,
 /// които Кайрос е направил („Други постъпления“ / „Други плащания“).
+/// Свой вид приход или разход на храма („Кръщенета“, „Дарения каси“…).
+class CashCategory {
+  final String id;
+  final String churchId;
+  final CashBook book;
+  final String name;
+  CashCategory({required this.id, required this.churchId, required this.book, required this.name});
+  factory CashCategory.fromRow(Map<String, dynamic> r) => CashCategory(
+        id: r['id'] as String,
+        churchId: r['church_id'] as String,
+        book: CashBook.fromName(r['book'] as String?),
+        name: r['name'] as String,
+      );
+}
+
+/// Запазено име за „Предал“ (жените от пангара).
+class CashHander {
+  final String id;
+  final String churchId;
+  final String name;
+  CashHander({required this.id, required this.churchId, required this.name});
+  factory CashHander.fromRow(Map<String, dynamic> r) =>
+      CashHander(id: r['id'] as String, churchId: r['church_id'] as String, name: r['name'] as String);
+}
+
+/// Поправка или изтриване на запис в същия ден – следа в касата.
+class CashChange {
+  final String churchId;
+  final String entryId;
+  final String action; // edit / delete
+  final Map<String, dynamic> old;
+  final Map<String, dynamic>? next;
+  final String reason;
+  final String? by;
+  final DateTime at;
+  final CashBook book;
+  final int? number;
+  CashChange(
+      {required this.churchId,
+      required this.entryId,
+      required this.action,
+      required this.old,
+      this.next,
+      this.reason = '',
+      this.by,
+      required this.at,
+      required this.book,
+      this.number});
+  factory CashChange.fromRow(Map<String, dynamic> r) => CashChange(
+        churchId: r['church_id'] as String,
+        entryId: r['entry_id'] as String,
+        action: r['action'] as String,
+        old: Map<String, dynamic>.from(r['old'] as Map),
+        next: r['new'] == null ? null : Map<String, dynamic>.from(r['new'] as Map),
+        reason: (r['reason'] as String?) ?? '',
+        by: r['changed_by'] as String?,
+        at: DateTime.parse(r['changed_at'] as String).toLocal(),
+        book: CashBook.fromName(r['book'] as String?),
+        number: r['number'] as int?,
+      );
+}
+
 class CashBankStatement {
   final String id;
   final String churchId;
@@ -1041,6 +1107,7 @@ enum StockItem {
   candle2('candle_2', 'Свещи 2 €', StockSection.candles, 2),
   candle4('candle_4', 'Свещи 4 €', StockSection.candles, 1),
   certBaptism('cert_baptism', 'Кръщелни свидетелства', StockSection.papers, 10),
+  certBaptismDup('cert_baptism_dup', 'Дубликати на кръщелни свидетелства', StockSection.papers, 0),
   certWedding('cert_wedding', 'Венчални свидетелства', StockSection.papers, 10),
   diploma('diploma', 'Грамоти', StockSection.papers, 10);
 
