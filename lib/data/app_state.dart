@@ -3,7 +3,7 @@ import 'dart:convert' show jsonDecode;
 import 'dart:typed_data';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -2790,6 +2790,15 @@ class AppState extends ChangeNotifier {
     } catch (err) {
       throw AppError(_friendly(err));
     }
+  }
+
+  /// Само за снимките на екраните (tool/shots): примерен храм без сървър.
+  @visibleForTesting
+  void debugSeedCash(String churchId, List<CashCategory> cats) {
+    currentChurchId = churchId;
+    _cashCats
+      ..clear()
+      ..addAll(cats);
   }
 
   /// Своите видове приход/разход на храма.
