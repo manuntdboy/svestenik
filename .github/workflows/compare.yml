@@ -1,0 +1,33 @@
+name: Преди и след
+# Ръчно. Снимки на едни и същи екрани (с примерни данни) върху две версии на кода.
+on:
+  workflow_dispatch:
+    inputs:
+      before: { description: 'Версия преди (commit)', required: true }
+      after: { description: 'Версия след (commit)', required: true }
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.0, cache: true }
+      - name: Снимки
+        run: |
+          export FONTS_DIR="$(dirname $(which flutter))/cache/artifacts/material_fonts"
+          mkdir -p /tmp/out
+          for w in before after; do
+            ref=$([ $w = before ] && echo "${{ inputs.before }}" || echo "${{ inputs.after }}")
+            git worktree add -q /tmp/$w "$ref"
+            mkdir -p /tmp/$w/test/cmp && cp tool/shots/compare_test.dart /tmp/$w/test/cmp/
+            (cd /tmp/$w && flutter pub get >/dev/null && flutter test test/cmp/compare_test.dart --update-goldens 2>&1 | tail -30 > /tmp/out/$w.txt || true)
+            mkdir -p /tmp/out/$w && cp /tmp/$w/test/cmp/out/*.png /tmp/out/$w/ 2>/dev/null || true
+          done
+          ls -R /tmp/out
+      - name: Към клон shots
+        run: |
+          cd /tmp/out && git init -q -b shots && git add . && git -c user.name=ci -c user.email=ci@local commit -qm cmp
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots
