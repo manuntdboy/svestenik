@@ -86,7 +86,8 @@ jobs:
              where at > now() - interval '30 days' and not coalesce(c.is_demo, false) group by 1 order by 2 desc limit 20;"
           psql "$url" -P pager=off -c "
             select to_char(extract(hour from at at time zone 'Europe/Sofia'), 'FM00') as час, count(*) as действия
-              from public.activity_log where at > now() - interval '30 days' group by 1 order by 1;"
+              from public.activity_log l left join public.churches c on c.id = l.church_id
+             where at > now() - interval '30 days' and not coalesce(c.is_demo, false) group by 1 order by 1;"
           echo "== Известия (notify) – по вид и код =="
           psql "$url" -P pager=off -c "
             select type as вид, status as код, count(*) as брой
