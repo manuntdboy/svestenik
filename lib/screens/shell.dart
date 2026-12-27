@@ -88,6 +88,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       final v = sp.getString('kairos_slow_start');
       if (v == null || v.isEmpty) return;
       await sp.remove('kairos_slow_start');
+      if (mounted) AppScope.read(context).count('slow_start');
       ErrorReport.send('Бавно стартиране на сайта: $v', null);
     } catch (_) {}
   }
@@ -96,6 +97,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (!mounted) return;
     unawaited(_reportSlowStart());
     final s = AppScope.read(context);
+    s.count('open');
+    s.count(kIsWeb ? 'open:web' : 'open:android');
     final code = await peekPendingJoinCode();
     if (!mounted) return;
     if (code != null) {
@@ -295,6 +298,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     }
     // Излизане от касата/склада – заключват се (ако има ПИН).
     if (_dest == 'cash' || _dest == 'stock') AppScope.read(context).cashLeave();
+    AppScope.read(context).count('screen:$d');
     setState(() {
       _dest = d;
       _visited.add(d);

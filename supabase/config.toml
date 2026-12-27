@@ -29,3 +29,7 @@ verify_jwt = false
 
 [functions.demo]
 verify_jwt = false
+
+[functions.support]
+# Нова парола по еднократна връзка: без вход – пазачът е ключът във връзката.
+verify_jwt = false

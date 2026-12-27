@@ -133,6 +133,45 @@
       });
     }
   } catch (e) {}
+  // Брояч без бисквитки и без IP: страница, откъде (Google, Viber, препоръка…), телефон/компютър.
+  // ?r=… – връзка от „Препоръчай Кайрос“ (кой я е споделил); ?c=… – кампания.
+  try {
+    var SB = '__SB_URL__', KEY = '__SB_KEY__';
+    var q = new URLSearchParams(location.search);
+    var r = /^[0-9a-f-]{36}$/.test(q.get('r') || '') ? q.get('r') : null;
+    var c = /^[a-z0-9_-]{1,30}$/.test(q.get('c') || '') ? q.get('c') : null;
+    var host = '';
+    try { host = new URL(document.referrer).hostname; } catch (e) {}
+    var src = c ? 'c:' + c : r ? 'share' : q.get('kod') ? 'invite'
+      : /google\./.test(host) ? 'google' : /bing\./.test(host) ? 'bing'
+      : /viber/.test(host) ? 'viber' : /facebook|fb\./.test(host) ? 'facebook' : /instagram/.test(host) ? 'instagram'
+      : /messenger/.test(host) ? 'messenger' : /whatsapp/.test(host) ? 'whatsapp'
+      : /mail/.test(host) ? 'email' : host && host.indexOf('github.io') < 0 ? 'other' : 'direct';
+    var ua2 = navigator.userAgent || '';
+    var dev = /iPad|Tablet/.test(ua2) ? 'tablet' : /Mobi|Android|iPhone/.test(ua2) ? 'phone' : 'computer';
+    var hit = function (path, withR) {
+      if (SB.indexOf('__') === 0) return;
+      fetch(SB + '/rest/v1/rpc/site_hit', {
+        method: 'POST', keepalive: true,
+        headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY },
+        body: JSON.stringify({ p_path: path, p_ref: src, p_device: dev, p_r: withR ? r : null })
+      }).catch(function () {});
+    };
+    hit('/svali/', true);
+    document.querySelectorAll('a[href$="kairos.apk"]').forEach(function (a) {
+      a.addEventListener('click', function () { hit('/svali/apk', false); });
+    });
+    // Откъде е дошъл – и към сайта на Кайрос, за да го запише при регистрация.
+    document.querySelectorAll('a[href^="https://manuntdboy.github.io/svestenik/"]').forEach(function (a) {
+      a.addEventListener('click', function () {
+        hit('/svali/web', false);
+        var u = new URL(a.href);
+        u.searchParams.set('src', src);
+        if (r) u.searchParams.set('r', r);
+        a.href = u.toString();
+      });
+    });
+  } catch (e) {}
 </script>
 </body>
 </html>

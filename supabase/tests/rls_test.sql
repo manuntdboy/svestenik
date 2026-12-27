@@ -1413,4 +1413,28 @@ select t.as_user(:'D');
 select public.set_member_office(:'cid9', :'C', false) \g /dev/null
 select t.ok((select role from church_members where church_id = :'cid9' and user_id = :'C') = 'priest', 'канцеларията се връща за свещеник');
 reset role;
+\echo '== Поддръжка и табло'
+set role authenticated;
+select t.as_user(:'B');
+select t.fails($$select public.creator_dashboard(30)$$, 'таблото е само за създателя', 'forbidden');
+select t.fails(format($$select public.support_reset_token(%L)$$, :'C'), 'връзка за парола – само създателят', 'forbidden');
+select public.bump_counters(array['open', 'screen:home', 'лошо име']) \g /dev/null
+select t.fails('select * from app_counters', 'броячите не се четат от потребител');
+select public.set_signup_source('share', :'D') \g /dev/null
+select public.set_signup_source('google', null) \g /dev/null
+select t.ok((select signup_source = 'share' and referred_by = :'D' from profiles where id = :'B'), 'откъде е дошъл – веднъж, и от кого');
+select t.as_user(:'A');
+select t.ok((public.creator_dashboard(30))->'kpi' ? 'people', 'създателят вижда таблото');
+select t.ok(exists (select 1 from jsonb_array_elements((public.creator_dashboard(30))->'counters') x
+                     where x->>'key' = 'open' and (x->>'n')::int >= 1), 'броячът на отварянията работи');
+select t.ok(length(public.support_reset_token(:'C')) = 48, 'връзка за нова парола');
+select t.ok(jsonb_array_length(public.support_find('')) > 0, 'търсене на човек');
+select t.ok((public.support_person(:'C'))->>'id' = :'C', 'подробности за човек');
+select public.support_unlock(:'C') \g /dev/null
+select t.ok(jsonb_array_length((public.creator_dashboard(7))->'support_log') >= 2, 'дневник на поддръжката');
+reset role;
+select public.site_hit('/svali/', 'google', 'phone', null) \g /dev/null
+select public.site_hit('/svali/', 'нещо', 'phone', :'D') \g /dev/null
+select t.ok((select sum(n) from site_hits where path = '/svali/') = 2 and (select count(*) from referral_clicks) = 1,
+            'броячът на сайта (без бисквитки) и препоръките');
 \echo '== ВСИЧКИ ПРОВЕРКИ МИНАХА'

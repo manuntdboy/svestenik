@@ -160,8 +160,14 @@ async function handle(req: Request): Promise<Response> {
 
   // Кой извиква?
   const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  const { data: who } = await admin.auth.getUser(jwt);
-  const caller = who?.user;
+  // Системно извикване (сутрешното обобщение от GitHub) – със служебния ключ.
+  const sysKeys = [Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""];
+  try {
+    sysKeys.push(...Object.values(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}") as Record<string, string>));
+  } catch { /* няма */ }
+  const system = jwt.length > 20 && sysKeys.includes(jwt);
+  const { data: who } = system ? { data: null } : await admin.auth.getUser(jwt);
+  const caller = system ? { id: "00000000-0000-0000-0000-000000000000" } : who?.user;
   if (!caller) return json(401, { error: "not_authenticated" });
 
   let body: Record<string, unknown>;
@@ -363,6 +369,14 @@ async function handle(req: Request): Promise<Response> {
     const { data: cs } = await admin.from("app_creators").select("user_id");
     recipients = (cs ?? []).map((c) => c.user_id);
     data = { type: "creator", kind };
+  } else if (type === "creator_digest") {
+    // Сутрешно обобщение / сигнал до създателя – само системно извикване.
+    if (!system) return json(403, { error: "forbidden" });
+    const { data: cs } = await admin.from("app_creators").select("user_id");
+    recipients = (cs ?? []).map((c) => c.user_id);
+    title = String(body.title ?? "Кайрос").slice(0, 80);
+    text = String(body.text ?? "").slice(0, 400);
+    data = { type: "creator", kind: "digest" };
   } else if (type === "version_reminder") {
     // Напомняне за нова версия → до всички. Само по решение на създателя
     // (бутон в „Кайрос в числа“), най-много веднъж на 24 часа.

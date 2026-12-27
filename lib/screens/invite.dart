@@ -31,13 +31,15 @@ class InviteScreen extends StatelessWidget {
   (String link, String message) _invite(AppState s) {
     final c = churchId == null ? null : s.myChurches.where((x) => x.id == churchId).firstOrNull;
     if (c == null) {
+      // Връзката носи кой препоръчва – за да знаем на кого да благодарим.
+      final mine = s.currentUser == null ? kDownloadPage : '$kDownloadPage?r=${s.currentUser!.id}';
       return (
-        kDownloadPage,
+        mine,
         'Кайрос – Вашият верен помощник в храма.\n\n'
             'Службите, дежурствата, почивките, касата и складът на храма – подредени на едно място, '
             'плюс чат с колегите.\n\n'
             'На Android се изтегля като приложение, на iPhone се отваря в браузъра – оттук:\n'
-            '$kDownloadPage\n\n'
+            '$mine\n\n'
             'След регистрацията изберете своя храм и председателят ще Ви одобри.'
       );
     }
@@ -67,7 +69,7 @@ class InviteScreen extends StatelessWidget {
     final p = Palette.of(context);
     final s = AppScope.of(context);
     final (link, message) = _invite(s);
-    final withCode = link != kDownloadPage;
+    final withCode = churchId != null;
     return Scaffold(
       appBar: AppBar(title: Text(withCode ? 'Покани в храма' : 'Препоръчай Кайрос')),
       body: Center(

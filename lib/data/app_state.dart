@@ -21,6 +21,19 @@ import '../widgets/whats_new.dart' show buildNumber;
 /// Адрес и публичен ключ на Supabase. Подават се при изграждането
 /// (--dart-define) от GitHub Secrets.
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+
+const _kSignupSrc = 'signup_source';
+
+/// Сайтът е отворен от „Свали Кайрос“ с ?src=…&r=… – пазим го до регистрацията.
+Future<void> rememberSignupSource(String? src, String? r) async {
+  if (src == null || !RegExp(r'^[a-z:0-9_-]{1,40}$').hasMatch(src)) return;
+  try {
+    final sp = await SharedPreferences.getInstance();
+    if (sp.getString(_kSignupSrc) != null) return;
+    final ref = r != null && RegExp(r'^[0-9a-f-]{36}$').hasMatch(r) ? r : '';
+    await sp.setString(_kSignupSrc, '$src|$ref');
+  } catch (_) {}
+}
 const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 bool get supabaseConfigured => supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
 
@@ -1346,6 +1359,7 @@ class AppState extends ChangeNotifier {
         await _db.rpc('privacy_accept', params: {'p_version': kPrivacyVersion});
       } catch (_) {}
       unawaited(_invokeNotify({'type': 'creator_event', 'kind': 'new_user'}));
+      unawaited(_sendSignupSource());
       currentChurchId = null;
       await _prefs.remove(_kChurch);
       loading = true;
@@ -2917,6 +2931,42 @@ class AppState extends ChangeNotifier {
   Future<CashEntry?> _cashRow(String id) async {
     final r = await _db.from('cash_entries').select().eq('id', id).maybeSingle();
     return r == null ? null : CashEntry.fromRow(r);
+  }
+
+  /// Откъде е дошъл новият човек: от сайта (?src, ?r) или по покана с код.
+  Future<void> _sendSignupSource() async {
+    try {
+      final saved = _prefs.getString(_kSignupSrc);
+      final parts = (saved ?? '').split('|');
+      var src = parts.first;
+      final ref = parts.length > 1 && parts[1].isNotEmpty ? parts[1] : null;
+      if (src.isEmpty) src = (_prefs.getString('pending_join_code') ?? '').isNotEmpty ? 'invite' : '';
+      if (src.isEmpty) return;
+      await _db.rpc('set_signup_source', params: {'p_source': src, 'p_r': ref});
+      await _prefs.remove(_kSignupSrc);
+    } catch (_) {}
+  }
+
+  // ---------------------------------------------------------- броячи
+  // Само общи бройки на ден (без връзка с човека): отваряния, екрани, глас.
+  final Set<String> _countQueue = {};
+  Timer? _countTimer;
+
+  void count(String key) {
+    if (_db.auth.currentUser == null) return;
+    _countQueue.add(key);
+    _countTimer ??= Timer(const Duration(seconds: 20), flushCounts);
+  }
+
+  Future<void> flushCounts() async {
+    _countTimer?.cancel();
+    _countTimer = null;
+    if (_countQueue.isEmpty) return;
+    final keys = _countQueue.toList();
+    _countQueue.clear();
+    try {
+      await _db.rpc('bump_counters', params: {'p_keys': keys});
+    } catch (_) {}
   }
 
   /// Кой е предал прихода – поправка от формата „Поправи“.
