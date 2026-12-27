@@ -747,6 +747,22 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Отговор на лично писмо от Кайрос – отива в „Отзиви“ при създателя.
+  Future<void> replyToAnnouncement(Announcement a, String body) async {
+    try {
+      await _db.from('feedback').insert({
+        'body': body.trim(),
+        'build': buildNumber,
+        'church_id': currentChurchId,
+        'announcement_id': a.id,
+      });
+      unawaited(_invokeNotify({'type': 'creator_event', 'kind': 'feedback'}));
+    } catch (e) {
+      throw AppError(_friendly(e));
+    }
+    await ackAnnouncement(a);
+  }
+
   Future<void> sendFeedback(String body, {Uint8List? photo}) async {
     final me = currentUser;
     if (me == null) return;
@@ -842,6 +858,16 @@ class AppState extends ChangeNotifier {
       final r = await _db.rpc('creator_announce', params: {'p_title': title, 'p_body': body, 'p_church': churchId});
       unawaited(_invokeNotify({'type': 'announcement', 'announcement_id': (r as Map)['id']}));
       await refresh();
+    } catch (e) {
+      throw AppError(_friendly(e));
+    }
+  }
+
+  /// Лично писмо от Кайрос до един човек.
+  Future<void> creatorMessage(String userId, String title, String body) async {
+    try {
+      final r = await _db.rpc('creator_message', params: {'p_user': userId, 'p_title': title, 'p_body': body});
+      unawaited(_invokeNotify({'type': 'announcement', 'announcement_id': (r as Map)['id']}));
     } catch (e) {
       throw AppError(_friendly(e));
     }

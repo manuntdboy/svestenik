@@ -2016,6 +2016,18 @@ class _FeedbackList extends StatelessWidget {
                     ]),
                     Text('${_ago(_dt(f['at']))} · версия ${f['build'] ?? '?'}${f['church'] == null ? '' : ' · ${f['church']}'}',
                         style: TextStyle(fontSize: 14, color: p.textMuted)),
+                    if (f['reply_to'] != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Row(children: [
+                          Icon(Icons.reply_rounded, size: 16, color: p.textMuted),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text('Отговор на „${f['reply_to']}“',
+                                style: TextStyle(fontSize: 14, color: p.textMuted, fontWeight: FontWeight.w600)),
+                          ),
+                        ]),
+                      ),
                     const SizedBox(height: 6),
                     SelectableText('${f['body']}', style: const TextStyle(fontSize: 16)),
                     if (f['photo'] != null)
@@ -2205,8 +2217,22 @@ class _Announce extends StatefulWidget {
 class _AnnounceState extends State<_Announce> {
   final _title = TextEditingController();
   final _body = TextEditingController();
-  String? _church; // null = всички
+  static const _one = '__one';
+  String? _church; // null = всички, _one = един човек
+  Map<String, dynamic>? _person;
   bool _busy = false;
+
+  String _personName(Map<String, dynamic> x) => withRank(ClergyRank.fromCode(x['rank']), '${x['name'] ?? '—'}');
+
+  Future<void> _pickPerson() async {
+    final picked = await showAppSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => const _PersonSearch(title: 'До кого е съобщението'),
+    );
+    if (picked != null && mounted) setState(() => _person = picked);
+  }
 
   @override
   void dispose() {
@@ -2220,13 +2246,30 @@ class _AnnounceState extends State<_Announce> {
       showMessage(context, 'Напишете заглавие.');
       return;
     }
+    if (_church == _one && _person == null) {
+      showMessage(context, 'Изберете човека.');
+      return;
+    }
     final churches = (widget.d['churches'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-    final target = _church == null ? 'всички' : '${churches.firstWhere((c) => c['id'] == _church)['name']}';
-    final ok = await confirm(context, 'Изпращане', 'Съобщението отива до: $target. Всеки ще получи известие.', 'Изпрати');
+    final ok = _church == _one
+        ? await confirm(context, 'Изпращане',
+            'Само ${_personName(_person!)} ще види съобщението и ще получи известие. Може да Ви отговори.', 'Изпрати')
+        : await confirm(
+            context,
+            'Изпращане',
+            'Съобщението отива до: ${_church == null ? 'всички' : '${churches.firstWhere((c) => c['id'] == _church)['name']}'}. '
+                'Всеки ще получи известие.',
+            'Изпрати');
     if (!ok || !mounted) return;
     setState(() => _busy = true);
     try {
-      await AppScope.read(context).creatorAnnounce(_title.text.trim(), _body.text.trim(), _church);
+      final s = AppScope.read(context);
+      if (_church == _one) {
+        await s.creatorMessage(_person!['user_id'] as String, _title.text.trim(), _body.text.trim());
+        _person = null;
+      } else {
+        await s.creatorAnnounce(_title.text.trim(), _body.text.trim(), _church);
+      }
       _title.clear();
       _body.clear();
       if (mounted) showMessage(context, 'Съобщението е изпратено.');
@@ -2258,11 +2301,28 @@ class _AnnounceState extends State<_Announce> {
             decoration: const InputDecoration(labelText: 'До'),
             items: [
               const DropdownMenuItem<String?>(value: null, child: Text('Всички')),
+              const DropdownMenuItem<String?>(value: _one, child: Text('Един човек')),
               for (final c in churches)
                 DropdownMenuItem<String?>(value: c['id'] as String, child: Text('${c['name']}', overflow: TextOverflow.ellipsis)),
             ],
-            onChanged: (v) => setState(() => _church = v),
+            onChanged: (v) {
+              setState(() => _church = v);
+              if (v == _one && _person == null) _pickPerson();
+            },
           ),
+          if (_church == _one) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), alignment: Alignment.centerLeft),
+              onPressed: _pickPerson,
+              icon: const Icon(Icons.person_search_rounded),
+              label: Text(_person == null ? 'Изберете човека' : _personName(_person!),
+                  overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16)),
+            ),
+            const SizedBox(height: 4),
+            Text('Вижда го само той. Под съобщението има „Отговори“ – отговорът идва в „Отзиви“.',
+                style: TextStyle(color: p.textMuted, fontSize: 14)),
+          ],
           const SizedBox(height: 10),
           TextField(
             controller: _title,
@@ -2294,7 +2354,16 @@ class _AnnounceState extends State<_Announce> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${a['title']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     if ((a['body'] as String?)?.isNotEmpty == true) Text('${a['body']}', style: const TextStyle(fontSize: 14)),
-                    Text('${_ago(_dt(a['at']))} · до ${a['church'] ?? 'всички'} · видели: ${a['seen']}',
+                    Text(
+                        a['to'] != null
+                            ? [
+                                '${_ago(_dt(a['at']))} · до ${withRank(ClergyRank.fromCode(a['to_rank']), '${a['to']}')}',
+                                a['read_at'] == null
+                                    ? 'непрочетено'
+                                    : 'прочетено ${DateFormat('d.MM, HH:mm').format(_dt(a['read_at'])!)}',
+                                if ((a['replies'] ?? 0) > 0) 'отговори: ${a['replies']}',
+                              ].join(' · ')
+                            : '${_ago(_dt(a['at']))} · до ${a['church'] ?? 'всички'} · видели: ${a['seen']}',
                         style: TextStyle(fontSize: 14, color: p.textMuted)),
                   ]),
                 ),

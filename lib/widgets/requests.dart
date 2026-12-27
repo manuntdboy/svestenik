@@ -37,7 +37,8 @@ Future<String?> askComment(BuildContext context,
     required String body,
     required String hint,
     required String action,
-    String label = 'Коментар'}) async {
+    String label = 'Коментар',
+    int maxLength = 300}) async {
   final c = TextEditingController();
   final ok = await showDialog<bool>(
     context: context,
@@ -48,7 +49,7 @@ Future<String?> askComment(BuildContext context,
         const SizedBox(height: 12),
         TextField(
           controller: c,
-          maxLength: 300,
+          maxLength: maxLength,
           minLines: 2,
           maxLines: 4,
           autofocus: true,
@@ -713,7 +714,16 @@ class _AckFrame extends StatefulWidget {
   final String title;
   final List<Widget> children;
   final Future<void> Function() onOk;
-  const _AckFrame({required this.color, required this.icon, required this.title, required this.children, required this.onOk});
+  final String? secondLabel; // втори бутон до „ОК“ (напр. „Отговори“)
+  final Future<void> Function()? onSecond;
+  const _AckFrame(
+      {required this.color,
+      required this.icon,
+      required this.title,
+      required this.children,
+      required this.onOk,
+      this.secondLabel,
+      this.onSecond});
 
   @override
   State<_AckFrame> createState() => _AckFrameState();
@@ -721,6 +731,23 @@ class _AckFrame extends StatefulWidget {
 
 class _AckFrameState extends State<_AckFrame> {
   bool _busy = false;
+
+  Future<void> _run(Future<void> Function() f) async {
+    setState(() => _busy = true);
+    try {
+      await f();
+    } on AppError catch (e) {
+      if (mounted) showMessage(context, e.message);
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Widget _ok() => FilledButton(
+        style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(50), backgroundColor: widget.color, foregroundColor: Colors.white),
+        onPressed: _busy ? null : () => _run(widget.onOk),
+        child: const Text('ОК', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -741,22 +768,23 @@ class _AckFrameState extends State<_AckFrame> {
         const SizedBox(height: 8),
         ...widget.children,
         const SizedBox(height: 12),
-        FilledButton(
-          style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(50), backgroundColor: widget.color, foregroundColor: Colors.white),
-          onPressed: _busy
-              ? null
-              : () async {
-                  setState(() => _busy = true);
-                  try {
-                    await widget.onOk();
-                  } on AppError catch (e) {
-                    if (context.mounted) showMessage(context, e.message);
-                  }
-                  if (mounted) setState(() => _busy = false);
-                },
-          child: const Text('ОК', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        ),
+        if (widget.onSecond == null)
+          _ok()
+        else
+          Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(50),
+                    foregroundColor: p.text,
+                    side: BorderSide(color: widget.color, width: 1.5)),
+                onPressed: _busy ? null : () => _run(widget.onSecond!),
+                child: Text(widget.secondLabel ?? '', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: _ok()),
+          ]),
       ]),
     );
   }
@@ -846,10 +874,25 @@ class AnnouncementCard extends StatelessWidget {
       icon: Icons.campaign_rounded,
       title: item.title,
       onOk: () => s.ackAnnouncement(item),
+      secondLabel: item.canReply ? 'Отговори' : null,
+      onSecond: item.canReply
+          ? () async {
+              final text = await askComment(context,
+                  title: 'Отговор до Кайрос',
+                  body: item.title,
+                  hint: 'Вашият отговор',
+                  action: 'Изпрати',
+                  label: 'Отговор',
+                  maxLength: 1000);
+              if (text == null || text.trim().isEmpty) return;
+              await s.replyToAnnouncement(item, text);
+              if (context.mounted) showMessage(context, 'Отговорът е изпратен.');
+            }
+          : null,
       children: [
         if (item.body.isNotEmpty) Text(item.body, style: const TextStyle(fontSize: 16, height: 1.35)),
         const SizedBox(height: 4),
-        Text('Съобщение от създателя · ${DateFormat('d.MM.y').format(item.createdAt)}',
+        Text('${item.canReply ? 'Лично съобщение от Кайрос' : 'Съобщение от Кайрос'} · ${DateFormat('d.MM.y').format(item.createdAt)}',
             style: TextStyle(fontSize: 14, color: Palette.of(context).textMuted)),
       ],
     );

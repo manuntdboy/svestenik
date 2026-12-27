@@ -167,12 +167,19 @@ class Church {
 class Announcement {
   final String id;
   final String? churchId;
-  final String? recipientId; // лично съобщение (нова роля, изваждане от храм)
+  final String? recipientId; // лично съобщение (нова роля, изваждане от храм, писмо от Кайрос)
   final String title;
   final String body;
   final DateTime createdAt;
+  final bool canReply; // лично писмо от Кайрос – има „Отговори“
   Announcement(
-      {required this.id, this.churchId, this.recipientId, required this.title, this.body = '', required this.createdAt});
+      {required this.id,
+      this.churchId,
+      this.recipientId,
+      required this.title,
+      this.body = '',
+      required this.createdAt,
+      this.canReply = false});
 
   factory Announcement.fromRow(Map<String, dynamic> r) => Announcement(
         id: r['id'] as String,
@@ -181,6 +188,7 @@ class Announcement {
         title: r['title'] as String,
         body: (r['body'] as String?) ?? '',
         createdAt: DateTime.parse(r['created_at'] as String).toLocal(),
+        canReply: r['can_reply'] == true,
       );
 }
 

@@ -1297,4 +1297,27 @@ select t.ok(:demo_cash > 0 and ((public.creator_stats())->'totals'->>'churches')
 select t.ok(((public.creator_stats())->'totals'->>'cash')::int = :exp_cash, 'нито неговата каса');
 reset role;
 update churches set is_demo = false where id = :'bcid';
+\echo '== Лични съобщения от Кайрос'
+set role authenticated;
+select t.as_user(:'B');
+select t.fails($$select public.creator_message('00000000-0000-0000-0000-00000000000c', 'x', null)$$, 'само създателят пише лично', 'forbidden');
+select t.as_user(:'A');
+select (public.creator_message(:'C', 'Здравейте', 'Как върви?')).id as pm \gset
+select t.ok(not exists (select 1 from jsonb_array_elements((public.creator_extra())->'announcements') x
+                         where x->>'id' = :'pm' and x->>'read_at' is not null), 'още не е прочетено');
+select t.as_user(:'B');
+select t.ok((select count(*) from announcements where id = :'pm') = 0, 'другите не виждат личното съобщение');
+select t.fails($$insert into feedback (body, announcement_id) values ('чужд', '$$ || :'pm' || $$')$$,
+               'не може да се отговори на чуждо съобщение', 'row-level security');
+select t.as_user(:'C');
+select t.ok((select count(*) from announcements where id = :'pm' and can_reply) = 1, 'човекът вижда съобщението с „Отговори“');
+insert into feedback (body, announcement_id) values ('Добре, благодаря', :'pm');
+select public.announcement_ack(:'pm') \g /dev/null
+select t.as_user(:'A');
+select t.ok(exists (select 1 from jsonb_array_elements((public.creator_extra())->'announcements') x
+                     where x->>'id' = :'pm' and x->>'read_at' is not null and (x->>'replies')::int = 1 and x->>'to' is not null),
+            'създателят вижда кога е прочетено и че има отговор');
+select t.ok(exists (select 1 from jsonb_array_elements((public.creator_extra())->'feedback') x
+                     where x->>'body' = 'Добре, благодаря' and x->>'reply_to' = 'Здравейте'), 'отговорът е в „Отзиви“ с връзка');
+reset role;
 \echo '== ВСИЧКИ ПРОВЕРКИ МИНАХА'
