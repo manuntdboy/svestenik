@@ -66,7 +66,7 @@ class ChatListScreen extends StatelessWidget {
                           child: Text(title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                         ),
                         if (muted) Icon(Icons.notifications_off_outlined, size: 18, color: p.textMuted),
                         if (at != null)
@@ -91,7 +91,7 @@ class ChatListScreen extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(12)),
                       child: Text('$unread',
-                          style: TextStyle(color: p.onPrimary, fontWeight: FontWeight.w800, fontSize: 14)),
+                          style: TextStyle(color: p.onPrimary, fontWeight: FontWeight.w700, fontSize: 14)),
                     ),
                 ]),
               ),
@@ -123,7 +123,7 @@ class ChatListScreen extends StatelessWidget {
                     Expanded(
                       child: Text(
                           s.metroUnreadAll > 0 ? 'Митрополия · ${s.metroUnreadAll} нови' : 'Чат · Митрополия',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
                     ),
                     const Icon(Icons.chevron_right_rounded, color: Palette.yellow),
                   ]),
@@ -148,7 +148,7 @@ class ChatListScreen extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text('${c.name} · $n ${n == 1 ? 'ново съобщение' : 'нови съобщения'}',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Palette.onYellow)),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.onYellow)),
                     ),
                     const Text('отвори', style: TextStyle(fontWeight: FontWeight.w700, color: Palette.onYellow)),
                     const Icon(Icons.chevron_right_rounded, color: Palette.onYellow),
@@ -174,7 +174,7 @@ class ChatListScreen extends StatelessWidget {
           onTap: () => onOpen != null ? onOpen!('c') : openChat(context, 'c'),
         ),
         const SizedBox(height: 10),
-        Text('Лични съобщения', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.textMuted)),
+        Text('Лични съобщения', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.textMuted)),
         const SizedBox(height: 8),
         if (colleagues.isEmpty)
           Text('В храма още няма други свещеници.', style: TextStyle(fontSize: 16, color: p.textMuted)),
@@ -290,7 +290,7 @@ class _ChatScreenState extends State<ChatScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Заглушили чата на храма', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const Text('Заглушили чата на храма', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             if (ids.isEmpty) const Text('Никой – всички получават известия.', style: TextStyle(fontSize: 16)),
             for (final id in ids)
@@ -479,7 +479,7 @@ class _Bubble extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (showName)
-            Text(name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: who)),
+            Text(name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: who)),
           SelectableText(msg.body, style: TextStyle(fontSize: 16, color: onColor, height: 1.3)),
           Align(alignment: Alignment.centerRight, child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (mine && seen.isNotEmpty) ...[
@@ -554,7 +554,7 @@ void _showSeen(BuildContext context, AppState s, ChatMessage m, List<String> see
     showDragHandle: true,
     builder: (ctx) => SafeArea(
       child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), children: [
-        Text('Видяно от ${seen.length} от ${all.length}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        Text('Видяно от ${seen.length} от ${all.length}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         for (final u in seen)
           ListTile(
@@ -568,7 +568,7 @@ void _showSeen(BuildContext context, AppState s, ChatMessage m, List<String> see
           ),
         if (notYet.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text('Още не са видели', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.textMuted)),
+          Text('Още не са видели', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.textMuted)),
           for (final u in notYet)
             ListTile(
               contentPadding: EdgeInsets.zero,

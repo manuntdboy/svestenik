@@ -223,7 +223,7 @@ ThemeData buildTheme(Palette p) {
       foregroundColor: p.text,
       elevation: 0,
       scrolledUnderElevation: 0,
-      titleTextStyle: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.text),
+      titleTextStyle: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: p.text),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

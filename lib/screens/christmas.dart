@@ -88,7 +88,7 @@ class ChristmasCardScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 24),
                     const Text('Христос се роди!',
-                        style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                        style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
                     const SizedBox(height: 10),
                     Text(
                         'Светли Рождественски празници! Мир, здраве и благословена Нова година на Вас, '
@@ -106,7 +106,7 @@ class ChristmasCardScreen extends StatelessWidget {
                     onPressed: () => _close(context),
                     child: const Text('Честито Рождество Христово',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ]),
@@ -299,7 +299,7 @@ class ChristmasBanner extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               // От 1 януари лентата става новогодишна (звездата и снежинките остават до 6-и).
               Text(DateTime.now().month == 1 ? 'Честита Нова ${DateTime.now().year} година!' : 'Христос се роди!',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               Text(DateTime.now().month == 1 ? 'Мир, здраве и благословия' : 'Светли Рождественски празници',
                   style: TextStyle(fontSize: 14, color: p.textMuted)),
             ]),
@@ -489,7 +489,7 @@ class NewYearCardScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 24),
                     Text('Честита Нова $year година!',
-                        style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                        style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
                     const SizedBox(height: 10),
                     Text('Нека новата година бъде мирна, здрава и благословена – за Вас, за близките Ви и за Вашия храм.',
                         style: TextStyle(fontSize: 18, height: 1.5, color: p.textMuted)),
@@ -507,7 +507,7 @@ class NewYearCardScreen extends StatelessWidget {
                       if (context.mounted) Navigator.of(context).pop();
                     },
                     child: const Text('Честита Нова година!',
-                        textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                        textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ]),

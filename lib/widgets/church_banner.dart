@@ -37,7 +37,7 @@ class RoleBadge extends StatelessWidget {
           Icon(role.icon, size: small ? 14 : 16, color: role.onColor),
           const SizedBox(width: 4),
           Text(role.label,
-              style: TextStyle(fontSize: small ? 12.5 : 14, fontWeight: FontWeight.w800, color: role.onColor)),
+              style: TextStyle(fontSize: small ? 12.5 : 14, fontWeight: FontWeight.w700, color: role.onColor)),
         ]),
       );
 }
@@ -63,7 +63,7 @@ void pickChurch(BuildContext context) {
               children: [
                 const Padding(
                   padding: EdgeInsets.fromLTRB(20, 0, 20, 2),
-                  child: Text('Изберете храм', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                  child: Text('Изберете храм', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -108,7 +108,7 @@ class _ChurchPickTile extends StatelessWidget {
               Icon(icon, size: 16, color: fg),
               const SizedBox(width: 4),
               Text(n > 99 ? '99+' : '$n',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: fg)),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: fg)),
             ]),
           ),
         );
@@ -194,7 +194,7 @@ class ChurchBanner extends StatelessWidget {
                 Text(c.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 3),
                 Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   RoleBadge(role, small: true),
@@ -252,7 +252,7 @@ class ChurchConfirmLine extends StatelessWidget {
         Expanded(
           child: Text.rich(TextSpan(children: [
             const TextSpan(text: 'Записва се в: '),
-            TextSpan(text: c.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+            TextSpan(text: c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
           ]), style: const TextStyle(fontSize: 16)),
         ),
       ]),

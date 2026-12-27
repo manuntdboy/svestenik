@@ -162,7 +162,7 @@ class _ChurchConnectScreenState extends State<ChurchConnectScreen> {
             if (!widget.pushed) ...[
               const Text('Свържете се с храм',
                   style:
-                      TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                      TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -0.5)),
               const SizedBox(height: 6),
             ],
             Text(
@@ -185,7 +185,7 @@ class _ChurchConnectScreenState extends State<ChurchConnectScreen> {
                       const SizedBox(height: 10),
                       Text(c.name,
                           style: const TextStyle(
-                              fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
+                              fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
                       Text(c.place, style: TextStyle(fontSize: 16, color: p.heroMuted)),
                       const SizedBox(height: 8),
                       Text(
@@ -209,7 +209,7 @@ class _ChurchConnectScreenState extends State<ChurchConnectScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text('Имам код',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 12),
                   const FieldLabel('Код на храма'),
                   TextField(
@@ -223,7 +223,7 @@ class _ChurchConnectScreenState extends State<ChurchConnectScreen> {
                     },
                     onSubmitted: (_) => _join(),
                     style: const TextStyle(
-                        fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: 6),
+                        fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: 6),
                     decoration: InputDecoration(
                       hintText: '______',
                       counterText: '',
@@ -256,7 +256,7 @@ class _ChurchConnectScreenState extends State<ChurchConnectScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text('Създавам нов храм',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 12),
                   const FieldLabel('Име на храма'),
                   TextField(

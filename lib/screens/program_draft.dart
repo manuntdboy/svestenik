@@ -233,7 +233,7 @@ class _ProgramDraftScreenState extends State<ProgramDraftScreen> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+          Expanded(child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
           ...actions,
         ]),
         const SizedBox(height: 10),

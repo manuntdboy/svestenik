@@ -74,7 +74,7 @@ class EventDetailScreen extends StatelessWidget {
                         style: TextStyle(fontSize: 16, color: p.heroMuted)),
                     Text(fmtTime(e.startsAt),
                         style: const TextStyle(
-                            fontSize: 56, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: -2)),
+                            fontSize: 56, height: 1.1, fontWeight: FontWeight.w700, letterSpacing: -2)),
                     Text('до ${fmtTime(e.endsAt)} · ${fmtDuration(e.durationMinutes)}',
                         style: TextStyle(fontSize: 16, color: p.heroMuted)),
                     const SizedBox(height: 6),

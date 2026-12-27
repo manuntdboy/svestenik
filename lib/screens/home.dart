@@ -58,7 +58,7 @@ class HomeScreen extends StatelessWidget {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                    fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                                    fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
                           ),
                         ),
                         if (xmas) ...[const SizedBox(width: 6), const FestiveStar(size: 30)],
@@ -191,7 +191,7 @@ class _NextEventCard extends StatelessWidget {
                     children: [
                       Text(fmtTime(e.startsAt),
                           style: const TextStyle(
-                              fontSize: 32, height: 1, fontWeight: FontWeight.w800, letterSpacing: -1)),
+                              fontSize: 32, height: 1, fontWeight: FontWeight.w700, letterSpacing: -1)),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -275,7 +275,7 @@ class _PendingCardState extends State<_PendingCard> {
           ]),
           const SizedBox(height: 10),
           Text(widget.user.fullName,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           if (widget.user.username.isNotEmpty)
             Text('@${widget.user.username}', style: TextStyle(fontSize: 16, color: p.textMuted)),
           Text('въведе кода на храма и иска да се присъедини',
@@ -338,7 +338,7 @@ class _AloneCardState extends State<_AloneCard> {
           Icon(Icons.groups_outlined, color: p.primary, size: 28),
           const SizedBox(width: 10),
           const Expanded(
-            child: Text('Поканете колегите си', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            child: Text('Поканете колегите си', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           ),
         ]),
         const SizedBox(height: 8),
@@ -458,7 +458,7 @@ class _FirstStepsCardState extends State<_FirstStepsCard> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 const Expanded(
-                  child: Text('Първи стъпки', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  child: Text('Първи стъпки', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 ),
                 Text('$done от ${steps.length}',
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: green)),

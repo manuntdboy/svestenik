@@ -125,7 +125,7 @@ class _PinScreenState extends State<_PinScreen> {
             Icon(Icons.lock_rounded, size: 56, color: p.primary),
             const SizedBox(height: 12),
             Text('${widget.title} е заключен${widget.title == 'Каса' ? 'а' : ''}',
-                textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Text('Въведете своя ПИН.', textAlign: TextAlign.center, style: TextStyle(color: p.textMuted)),
             const SizedBox(height: 18),

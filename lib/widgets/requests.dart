@@ -112,7 +112,7 @@ Widget _eventTitle(BuildContext context, ChurchEvent e) {
     ]),
     const SizedBox(height: 6),
     if (e.forWhom.isNotEmpty)
-      Text(e.forWhom, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      Text(e.forWhom, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
     Text(e.placeLabel, style: TextStyle(fontSize: 16, color: p.textMuted)),
   ]);
 }
@@ -149,7 +149,7 @@ Future<void> showDeclineSheet(BuildContext context, ChurchEvent e) async {
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('Отказ от събитие',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               Text('Отказът отива при председателя. Двете полета са по желание.',
                   style: TextStyle(fontSize: 16, color: p.textMuted)),
@@ -372,7 +372,7 @@ class _ArchieraticCardState extends State<ArchieraticCard> {
     final s = AppScope.of(context);
     final e = widget.event;
     return _RequestFrame(tag: 'Моля, потвърдете', icon: Icons.church_outlined, children: [
-      const Text('Архиерейска Литургия', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      const Text('Архиерейска Литургия', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
       const SizedBox(height: 4),
       Text('${fmtDayLong(e.startsAt)}, ${fmtTime(e.startsAt)} – ${fmtTime(e.endsAt)}',
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
@@ -410,7 +410,7 @@ class ArchieraticConfirmations extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           const Expanded(
-            child: Text('Потвърждения', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            child: Text('Потвърждения', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           ),
           Text('$done от ${priests.length}',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.textMuted)),
@@ -484,7 +484,7 @@ class _LeaveReviewCardState extends State<LeaveReviewCard> {
         PriestBadge(name: s.priestName(l.userId), color: p.priest(s.priestIndex(l.churchId, l.userId)), size: 36, userId: l.userId),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(s.priestName(l.userId), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          child: Text(s.priestName(l.userId), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         ),
       ]),
       const SizedBox(height: 6),
@@ -551,7 +551,7 @@ class _ChairOfferCardState extends State<ChairOfferCard> {
     final c = widget.church;
     return _RequestFrame(tag: 'Предложение', icon: Icons.workspace_premium_outlined, children: [
       Text('Да станете председател на ${c.name}',
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
       const SizedBox(height: 4),
       Text('Предлага ${s.priestName(c.chairProposedById ?? '')}. Ако приемете, той става редови свещеник.',
           style: TextStyle(fontSize: 16, color: p.textMuted)),
@@ -682,7 +682,7 @@ class _DutySwapCardState extends State<DutySwapCard> {
       if (w.note.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text('„${w.note}“', style: TextStyle(fontSize: 16, fontStyle: FontStyle.italic, color: p.text)),
+          child: Text('„${w.note}“', style: TextStyle(fontSize: 16, color: p.text)),
         ),
       if (!forChair)
         Padding(
@@ -736,7 +736,7 @@ class _AckFrameState extends State<_AckFrame> {
         Row(children: [
           Icon(widget.icon, color: widget.color, size: 28),
           const SizedBox(width: 10),
-          Expanded(child: Text(widget.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+          Expanded(child: Text(widget.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
         ]),
         const SizedBox(height: 8),
         ...widget.children,
@@ -755,7 +755,7 @@ class _AckFrameState extends State<_AckFrame> {
                   }
                   if (mounted) setState(() => _busy = false);
                 },
-          child: const Text('ОК', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          child: const Text('ОК', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         ),
       ]),
     );
@@ -794,7 +794,7 @@ class LeaveDecisionCard extends StatelessWidget {
         if (note.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('„$note“', style: const TextStyle(fontSize: 16, fontStyle: FontStyle.italic)),
+            child: Text('„$note“', style: const TextStyle(fontSize: 16)),
           ),
       ],
     );
@@ -816,13 +816,13 @@ class CashReturnedCard extends StatelessWidget {
       title: 'Записът ви в касата е върнат',
       onOk: () => s.ackCashReturn(e),
       children: [
-        Text('${e.kindLabel} · ${fmtEur(e.amount.abs())}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        Text('${e.kindLabel} · ${fmtEur(e.amount.abs())}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         Text('${e.categoryLabel} · ${DateFormat('d.MM.y').format(e.date)}', style: const TextStyle(fontSize: 16)),
         if (e.decidedBy != null) Text('Върна: ${s.priestName(e.decidedBy!)}', style: const TextStyle(fontSize: 16)),
         if (e.returnReason.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('Причина: „${e.returnReason}“', style: const TextStyle(fontSize: 16, fontStyle: FontStyle.italic)),
+            child: Text('Причина: „${e.returnReason}“', style: const TextStyle(fontSize: 16)),
           ),
         const SizedBox(height: 4),
         const Text('Записът не влиза в книгите. Ако е нужно, въведете го отново поправен.',

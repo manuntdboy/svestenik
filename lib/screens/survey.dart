@@ -106,7 +106,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
         sourceOther: _source == 'other' && _sourceOther.text.trim().isNotEmpty ? _sourceOther.text.trim() : null,
       );
       if (!mounted) return;
-      showMessage(context, 'Благодарим за отделеното време!');
+      showMessage(context, 'Благодарим за отделеното време.');
       Navigator.pop(context);
     } on AppError catch (e) {
       if (mounted) showMessage(context, e.message);
@@ -134,7 +134,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
           children: [
             const Text('Помогнете ни да подобрим Кайрос',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.2)),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1.2)),
             const SizedBox(height: 8),
             Text('Две минути. Оценете разделите, които ползвате – всяко мнение помага Кайрос да стане по-добър.',
                 style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.4)),

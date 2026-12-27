@@ -80,7 +80,7 @@ class _DeskPriestsScreenState extends State<DeskPriestsScreen> {
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Свещеници', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+              const Text('Свещеници', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
               if (church != null) Text(church.name, style: TextStyle(fontSize: 16, color: p.textMuted)),
             ]),
           ),

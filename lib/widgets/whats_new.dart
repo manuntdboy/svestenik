@@ -176,7 +176,7 @@ Future<void> showWhatsNew(BuildContext context) async {
             controller: scroll,
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             children: [
-              const Text('Какво е новото', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              const Text('Какво е новото', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
               if (buildNumber > 0)
                 Text('Тестова версия $buildNumber', style: TextStyle(fontSize: 16, color: p.textMuted)),
               Text('Отметнете всяка проверка, когато я изпробвате – при следващото отваряне изчезва.',
@@ -191,23 +191,23 @@ Future<void> showWhatsNew(BuildContext context) async {
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: p.border)),
                     child: Text(i == 0 ? 'Най-новото · ${r.date}' : 'По-рано · ${r.date}',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800,
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700,
                             color: i == 0 ? p.primary : p.textMuted)),
                   ),
                 const SizedBox(height: 10),
                 if (r.added.isNotEmpty) ...[
-                  const Text('Добавено', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  const Text('Добавено', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   for (final a in r.added) item(a, Icons.add_circle_outline_rounded, p.primary),
                 ],
                 if (r.test.any((t) => !hidden.contains(t))) ...[
                   const SizedBox(height: 6),
-                  const Text('Какво да тествате', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  const Text('Какво да тествате', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   for (final t in r.test)
                     if (!hidden.contains(t)) check(t),
                 ] else if (r.test.isNotEmpty)
-                  Text('Всичко от тази версия е изпробвано. Благодаря!',
+                  Text('Всичко от тази версия е изпробвано. Благодаря.',
                       style: TextStyle(fontSize: 16, color: p.textMuted)),
               ],
               const SizedBox(height: 12),

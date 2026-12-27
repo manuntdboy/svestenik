@@ -190,7 +190,7 @@ class _CashScreenState extends State<CashScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(color: Palette.yellow, borderRadius: BorderRadius.circular(12)),
                     child: Text('$pendingCount ${pendingCount == 1 ? 'запис чака' : 'записа чакат'} одобрение',
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Palette.onYellow)),
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.onYellow)),
                   ),
                 ),
               ),
@@ -199,7 +199,7 @@ class _CashScreenState extends State<CashScreen> {
                 style: TextStyle(
                     fontSize: 16,
                     color: cash < 0 ? Colors.white : p.heroMuted,
-                    fontWeight: cash < 0 ? FontWeight.w800 : FontWeight.w400)),
+                    fontWeight: cash < 0 ? FontWeight.w700 : FontWeight.w400)),
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -208,7 +208,7 @@ class _CashScreenState extends State<CashScreen> {
                   maxLines: 1,
                   style: TextStyle(
                       fontSize: wide ? 32 : 38,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: Colors.white,
                       fontFeatures: const [FontFeature.tabularFigures()])),
             ),
@@ -246,7 +246,7 @@ class _CashScreenState extends State<CashScreen> {
                         child: Text('Начално салдо · ${acc == 'bank' ? 'банка' : 'брой'}',
                             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                       ),
-                      Text(fmtEur(o.amount), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                      Text(fmtEur(o.amount), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                       Icon(Icons.chevron_right_rounded, color: p.textMuted),
                     ]),
                   ),
@@ -332,7 +332,7 @@ class _CashScreenState extends State<CashScreen> {
           Padding(padding: const EdgeInsets.only(top: 12), child: CloseMonthCard(period: per)),
         if (toDecide.isNotEmpty) ...[
           const SizedBox(height: 16),
-          const Text('Чакат вашето решение', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const Text('Чакат вашето решение', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           for (final e in toDecide)
             Padding(padding: const EdgeInsets.only(bottom: 12), child: CashReviewCard(entry: e)),
@@ -384,7 +384,7 @@ class _CashScreenState extends State<CashScreen> {
               decoration:
                   BoxDecoration(border: Border(left: BorderSide(color: _ret ? _returnedColor : bookColor(context, _tab), width: 5))),
               child: Text(_ret ? 'Върнати' : _tab == null ? 'Чакат одобрение' : _tab!.bookName,
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
             ),
           ),
           TextButton.icon(
@@ -447,7 +447,7 @@ class _CashScreenState extends State<CashScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: TextStyle(fontSize: 14, color: p.heroMuted)),
-          Text(fmtEur(v), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c)),
+          Text(fmtEur(v), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c)),
         ],
       );
 
@@ -475,7 +475,7 @@ class _CashScreenState extends State<CashScreen> {
               style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.4)),
         ),
         const SizedBox(height: 16),
-        const Text('Моите предадени приходи', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        const Text('Моите предадени приходи', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         if (mine.isEmpty)
           Text('Още няма предадени приходи.', style: TextStyle(fontSize: 16, color: p.textMuted)),
@@ -587,7 +587,7 @@ class _BookTile extends StatelessWidget {
             Text(label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: selected ? onC : p.text)),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: selected ? onC : p.text)),
             Text(returned
                     ? (count == 0 ? 'няма' : '$count записа')
                     : book == null
@@ -651,7 +651,7 @@ class CashList extends StatelessWidget {
                           : ('одобрен', Colors.green.shade600);
               final cross = e.isReturned || e.reversedBy != null;
               return <Widget>[
-                Text(e.ref.isEmpty ? '—' : e.ref, style: TextStyle(fontWeight: FontWeight.w800, color: p.primary)),
+                Text(e.ref.isEmpty ? '—' : e.ref, style: TextStyle(fontWeight: FontWeight.w700, color: p.primary)),
                 Text(_dayShort.format(e.date)),
                 Text('${e.isReversal ? 'Сторно · ' : ''}${e.book == CashBook.transfer ? e.kindLabel : e.categoryLabel}',
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -677,7 +677,7 @@ class CashList extends StatelessWidget {
                 ),
                 Text(fmtEur(amount),
                     style: TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       fontFeatures: const [FontFeature.tabularFigures()],
                       color: cross
                           ? p.textMuted
@@ -734,7 +734,7 @@ class CashRow extends StatelessWidget {
               SizedBox(
                 width: 54,
                 child: Text(e.ref.isEmpty ? '—' : e.ref,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.primary)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.primary)),
               ),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -754,7 +754,7 @@ class CashRow extends StatelessWidget {
               Text(fmtEur(shownAmount),
                   style: TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],
                     color: e.isReturned || e.reversedBy != null
                         ? p.textMuted
@@ -799,9 +799,9 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('${e.kindLabel}${e.ref.isEmpty ? '' : ' · ${e.ref}'}',
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            Text(fmtEur(e.amount.abs()), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+            Text(fmtEur(e.amount.abs()), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             if (e.book != CashBook.transfer) row('Вид', e.categoryLabel),
             if (e.donor.isNotEmpty) row('Дарител', e.donor),
@@ -811,7 +811,7 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
             if (ev != null) row('Събитие', '${ev.kind.label} · ${fmtDayLong(ev.startsAt)}'),
             if (e.backdated) row('Задна дата', 'Записан в приключен месец – с второ одобрение'),
             const SizedBox(height: 8),
-            const Text('История', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const Text('История', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             ..._history(ctx, s, e),
             const SizedBox(height: 8),
@@ -994,7 +994,7 @@ class _CashReviewCardState extends State<CashReviewCard> {
           ),
         ]),
         const SizedBox(height: 6),
-        Text(fmtEur(e.amount.abs()), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+        Text(fmtEur(e.amount.abs()), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
         Text(
             [
               if (e.book != CashBook.transfer) e.categoryLabel,
@@ -1190,7 +1190,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
                 controller: _amount,
                 autofocus: widget.event != null,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
                 decoration: const InputDecoration(hintText: '0,00', suffixText: '€'),
               ),
             ),

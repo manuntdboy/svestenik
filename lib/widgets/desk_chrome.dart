@@ -162,8 +162,9 @@ extension on DeskFrame {
           height: 30,
           decoration: BoxDecoration(color: logoColor, borderRadius: BorderRadius.circular(8)),
           child: Center(
-              child: Text(chipIcon,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _on(logoColor)))),
+              child: chipIcon == '⛪'
+                  ? Icon(Icons.church_rounded, size: 18, color: _on(logoColor))
+                  : Text(chipIcon, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _on(logoColor)))),
         ),
         const SizedBox(width: 10),
         ConstrainedBox(
@@ -203,7 +204,7 @@ extension on DeskFrame {
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                     child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic, children: [
-                      Text('Кайрос', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: logoColor)),
+                      Text('Кайрос', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: logoColor)),
                       if (logoSuffix != null) ...[
                         const SizedBox(width: 6),
                         Text(logoSuffix!, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.textMuted)),
@@ -306,7 +307,7 @@ extension on DeskFrame {
                   radius: 17,
                   backgroundColor: p.primary,
                   child: Text(userInitials,
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onPrimary)),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onPrimary)),
                 ),
                 const SizedBox(width: 10),
                 ConstrainedBox(

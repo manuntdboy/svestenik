@@ -54,7 +54,7 @@ class PrivacyText extends StatelessWidget {
     final p = Palette.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       for (final (t, b) in _sections) ...[
-        Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text(b, style: TextStyle(fontSize: 16, height: 1.4, color: p.text)),
         const SizedBox(height: 14),

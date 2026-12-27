@@ -228,8 +228,8 @@ class _MetroShellState extends State<MetroShell> with WidgetsBindingObserver {
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(18, 7, 18, 7),
                     decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.border))),
-                    child: Text('МИТРОПОЛИЯ · ${role.toUpperCase()}',
-                        style: TextStyle(fontSize: 12, letterSpacing: 1.4, color: p.primary, fontWeight: FontWeight.w600)),
+                    child: Text('Митрополия · $role',
+                        style: TextStyle(fontSize: 14, color: p.primary, fontWeight: FontWeight.w600)),
                   ),
                 ),
               ),
@@ -358,7 +358,7 @@ class _Header extends StatelessWidget {
       const SizedBox(width: 14),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+          Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           Text(subtitle, style: TextStyle(fontSize: 16, color: p.textMuted)),
         ]),
       ),
@@ -438,7 +438,7 @@ class _MetroProfile extends StatelessWidget {
       appBar: AppBar(title: const Text('Профил'), automaticallyImplyLeading: false),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         Text(me == null ? '' : withRank(me.rank, me.name),
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         if (me != null) Text('@${me.username}', style: TextStyle(color: p.textMuted)),
         const SizedBox(height: 6),
         for (final e in s.myStaff)

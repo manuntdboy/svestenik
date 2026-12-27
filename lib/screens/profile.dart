@@ -40,10 +40,8 @@ class ProfileScreen extends StatelessWidget {
           leading: Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(
-                color: (c ?? p.primary).withValues(alpha: p.dark ? .22 : .15),
-                borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, size: 20, color: c ?? p.primary),
+            decoration: BoxDecoration(color: p.chipBg, shape: BoxShape.circle),
+            child: Icon(icon, size: 20, color: c ?? p.text),
           ),
           title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           subtitle: subtitle.isEmpty ? null : Text(subtitle, style: TextStyle(fontSize: 14, color: p.textMuted)),
@@ -75,7 +73,7 @@ class ProfileScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
       children: [
         const Text('Профил',
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
         const SizedBox(height: 12),
         Material(
           color: p.surface,
@@ -88,7 +86,7 @@ class ProfileScreen extends StatelessWidget {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(u.fullName, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                    Text(u.fullName, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
                     Text('@${u.username}', style: TextStyle(fontSize: 16, color: p.textMuted)),
                     if (u.email.isNotEmpty) Text(u.email, style: TextStyle(fontSize: 16, color: p.textMuted)),
                     const SizedBox(height: 4),
@@ -149,7 +147,7 @@ class _Sub extends StatelessWidget {
 
 Widget _heading(String t) => Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 8),
-      child: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      child: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
     );
 
 ButtonStyle get _segStyle => SegmentedButton.styleFrom(
@@ -395,7 +393,7 @@ class _HelpHubScreen extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('За приложението', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const Text('За приложението', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text('Кайрос${buildNumber > 0 ? ' · версия $buildNumber' : ''}',
                     style: TextStyle(fontSize: 16, color: p.textMuted)),

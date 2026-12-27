@@ -61,7 +61,7 @@ class _CalendarFeedScreenState extends State<CalendarFeedScreen> {
     Widget step(String n, String t) => Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 22, child: Text(n, style: TextStyle(fontWeight: FontWeight.w800, color: p.primary))),
+            SizedBox(width: 22, child: Text(n, style: TextStyle(fontWeight: FontWeight.w700, color: p.primary))),
             Expanded(child: Text(t, style: const TextStyle(fontSize: 16, height: 1.35))),
           ]),
         );
@@ -100,8 +100,8 @@ class _CalendarFeedScreenState extends State<CalendarFeedScreen> {
                     onChanged: (v) => _set(names: v),
                   ),
                   const SizedBox(height: 10),
-                  Text('ВАШАТА ЛИЧНА ВРЪЗКА',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.4, color: p.primary)),
+                  Text('Вашата лична връзка',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.primary)),
                   const SizedBox(height: 6),
                   Container(
                     padding: const EdgeInsets.all(12),
@@ -120,7 +120,7 @@ class _CalendarFeedScreenState extends State<CalendarFeedScreen> {
                     },
                   ),
                   const SizedBox(height: 22),
-                  Text('Google Calendar (Android)', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  Text('Google Calendar (Android)', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   step('1', 'Натиснете „Добави в Google Calendar“ (бутона отдолу). Отваря се страница на Google.'),
                   step('2', 'Ако пита за профил – изберете същия Google профил, който е на телефона.'),
@@ -137,7 +137,7 @@ class _CalendarFeedScreenState extends State<CalendarFeedScreen> {
                         _open('https://calendar.google.com/calendar/r?cid=${Uri.encodeComponent(_webcal)}'),
                   ),
                   const SizedBox(height: 22),
-                  Text('iPhone', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  Text('iPhone', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   step('1', 'Натиснете „Добави в календара на iPhone“ (бутона отдолу).'),
                   step('2', 'Натиснете „Абониране“, после „Добави“.'),

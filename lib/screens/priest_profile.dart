@@ -75,7 +75,7 @@ class PriestProfileScreen extends StatelessWidget {
             const SizedBox(height: 12),
             Text(u.fullName,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
             Text(
                 [m.isManager ? 'Председател' : (m.isCashier ? 'Свещеник · касиер' : 'Свещеник'), s.churchName(churchId)].join(' · '),
                 textAlign: TextAlign.center,
@@ -128,7 +128,7 @@ class PriestProfileScreen extends StatelessWidget {
               return SurfaceCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   const Text('Лични данни',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
                   if (d == null)
                     Text('Още не е попълнил личния си профил.',
@@ -144,7 +144,7 @@ class PriestProfileScreen extends StatelessWidget {
             }),
             const SizedBox(height: 20),
             Text(me ? 'Моите предстоящи събития' : 'Предстоящи събития',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             if (upcoming.isEmpty)
               Text('Няма предстоящи събития, които виждате.',
@@ -188,7 +188,7 @@ class PriestProfileScreen extends StatelessWidget {
               ),
             if (canRemove && !m.isManager) ...[
               const SizedBox(height: 20),
-              const Text('Права', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const Text('Права', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Container(
                 decoration: BoxDecoration(
@@ -226,7 +226,7 @@ class PriestProfileScreen extends StatelessWidget {
             ],
             if (canRemove && !m.isManager) ...[
               const SizedBox(height: 20),
-              const Text('Председателство', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const Text('Председателство', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Builder(builder: (context) {
                 final church = s.myChurches.firstWhere((c) => c.id == churchId);
@@ -350,7 +350,7 @@ Future<void> showTempPassword(BuildContext context, String churchId, String user
         const SizedBox(height: 10),
         if (uname.isNotEmpty) Text('Потребител: $uname', style: const TextStyle(fontSize: 18)),
         SelectableText(pass,
-            style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 3)),
+            style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: 3)),
         const SizedBox(height: 8),
         const Text('Паролата се показва само сега.', style: TextStyle(fontSize: 14)),
       ]),

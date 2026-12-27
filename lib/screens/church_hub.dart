@@ -108,7 +108,7 @@ class ChurchHubScreen extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
           children: [
-            const Text('Храм', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+            const Text('Храм', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
             const SizedBox(height: 12),
             const ChurchBanner(),
             const SizedBox(height: 8),
@@ -277,9 +277,7 @@ class HubTile extends StatelessWidget {
                   Container(
                     width: 32,
                     height: 32,
-                    decoration: BoxDecoration(
-                        color: color == null ? p.chipBg : color!.withValues(alpha: p.dark ? .22 : .15),
-                        borderRadius: BorderRadius.circular(9)),
+                    decoration: BoxDecoration(color: p.chipBg, shape: BoxShape.circle),
                     child: Icon(icon, size: 18, color: color ?? p.chipText),
                   ),
                   const Spacer(),
@@ -347,9 +345,8 @@ class WideHubTile extends StatelessWidget {
                 Container(
                   width: 38,
                   height: 38,
-                  decoration: BoxDecoration(
-                      color: color.withValues(alpha: p.dark ? .22 : .15), borderRadius: BorderRadius.circular(8)),
-                  child: Icon(icon, size: 21, color: color),
+                  decoration: BoxDecoration(color: p.chipBg, shape: BoxShape.circle),
+                  child: Icon(icon, size: 21, color: p.text),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

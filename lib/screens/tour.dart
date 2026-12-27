@@ -253,7 +253,7 @@ class _TourScreenState extends State<TourScreen> {
                         SizedBox(height: 260, child: Center(child: c.art(p))),
                         const SizedBox(height: 24),
                         Text(c.title,
-                            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
                         const SizedBox(height: 10),
                         Text(c.text, style: TextStyle(fontSize: 18, height: 1.45, color: p.textMuted)),
                       ]),
@@ -409,7 +409,7 @@ Widget _artHome(Palette p) => Column(mainAxisSize: MainAxisSize.min, children: [
             CircleAvatar(
                 radius: 18,
                 backgroundColor: p.primary,
-                child: Text('НП', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.onPrimary))),
+                child: Text('НП', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.onPrimary))),
             const SizedBox(width: 12),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Дежурен тази седмица', style: TextStyle(fontSize: 12, color: p.textMuted)),
@@ -427,10 +427,10 @@ Widget _artHome(Palette p) => Column(mainAxisSize: MainAxisSize.min, children: [
         ),
         child: Row(children: [
           const Text('11:00',
-              style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: Colors.white, height: 1)),
+              style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: Colors.white, height: 1)),
           const SizedBox(width: 14),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('УТРЕ', style: TextStyle(fontSize: 12, letterSpacing: 1.2, color: p.heroMuted)),
+            Text('Утре', style: TextStyle(fontSize: 12, color: p.heroMuted)),
             const Text('Кръщене',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
           ]),
@@ -477,12 +477,12 @@ Widget _artLeave(Palette p) {
             const CircleAvatar(
                 radius: 22,
                 backgroundColor: Color(0xFFEF86B8),
-                child: Text('ГИ', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF2A0E1C)))),
+                child: Text('ГИ', style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF2A0E1C)))),
             Icon(Icons.swap_horiz_rounded, size: 36, color: p.textMuted),
             CircleAvatar(
                 radius: 22,
                 backgroundColor: p.primary,
-                child: Text('НП', style: TextStyle(fontWeight: FontWeight.w800, color: p.onPrimary))),
+                child: Text('НП', style: TextStyle(fontWeight: FontWeight.w700, color: p.onPrimary))),
           ])),
     ]),
     Positioned(
@@ -504,7 +504,7 @@ Widget _artNotify(Palette p) => Row(mainAxisSize: MainAxisSize.min, children: [
             height: 26,
             alignment: Alignment.center,
             decoration: const BoxDecoration(color: Color(0xFFE57373), shape: BoxShape.circle),
-            child: const Text('2', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+            child: const Text('2', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
           ),
         ),
       ]),
@@ -533,7 +533,7 @@ Widget _artNotify(Palette p) => Row(mainAxisSize: MainAxisSize.min, children: [
 Widget _artChair(Palette p) => Column(mainAxisSize: MainAxisSize.min, children: [
       _box(p,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('ЗАЯВКА ЗА ПОЧИВКА', style: TextStyle(fontSize: 12, letterSpacing: 1.2, color: p.textMuted)),
+            Text('Заявка за почивка', style: TextStyle(fontSize: 12, color: p.textMuted)),
             const SizedBox(height: 4),
             const Text('о. Георги · 22–24 дек.', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
@@ -832,7 +832,7 @@ Widget _amt(Palette p, String amt, String what, Color c, {bool struck = false}) 
           child: Text(amt,
               style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: struck ? p.text : c,
                   decoration: struck ? TextDecoration.lineThrough : null)),
         ),
@@ -873,12 +873,12 @@ Widget _artCashApprove(Palette p) => _box(p,
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       Row(children: [
         const Expanded(
-            child: Text('− 230,00 €', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _cRed))),
+            child: Text('− 230,00 €', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _cRed))),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(color: _cOrange.withValues(alpha: .2), borderRadius: BorderRadius.circular(8)),
           child: const Text('Чака одобрение',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _cOrange)),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _cOrange)),
         ),
       ]),
       const SizedBox(height: 4),
@@ -918,7 +918,7 @@ Widget _artCashStock(Palette p) {
           ]),
         ),
         Text(qty,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: low ? _cRed : p.text)),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: low ? _cRed : p.text)),
       ]);
   return _rows(p, [
     row('Свещи 0,50 €', '14 кг'),
@@ -937,7 +937,7 @@ Widget _artCashMonth(Palette p) => SizedBox(
               _tintIcon(Icons.notifications_outlined, _cOrange, size: 38),
               const SizedBox(width: 12),
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Приключете касата', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                const Text('Приключете касата', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 Text('31 декември · 18:00', style: TextStyle(fontSize: 14, color: p.textMuted)),
               ]),
             ])),
@@ -969,7 +969,7 @@ Widget _artCashGuide(Palette p) => SizedBox(
             padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
             child: Row(children: [
               const Expanded(
-                  child: Text('Каса на храма', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+                  child: Text('Каса на храма', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
               Container(
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
@@ -1006,7 +1006,7 @@ Widget _artCashOrders(Palette p) => Stack(clipBehavior: Clip.none, children: [
           const Center(
             child: Text('КАСОВ ОРДЕР',
                 style: TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: .5, color: Color(0xFF2A2A2A))),
+                    fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: .5, color: Color(0xFF2A2A2A))),
           ),
           const SizedBox(height: 10),
           Container(height: 1, color: const Color(0xFFC9BFA8)),

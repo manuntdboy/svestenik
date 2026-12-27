@@ -110,7 +110,7 @@ class SvestenikApp extends StatelessWidget {
                                     SizedBox(width: 8),
                                     Text('Има нова версия – Обнови',
                                         style: TextStyle(
-                                            color: Color(0xFF12161C), fontWeight: FontWeight.w800, fontSize: 16)),
+                                            color: Color(0xFF12161C), fontWeight: FontWeight.w700, fontSize: 16)),
                                   ]),
                                 ),
                               ),
@@ -243,7 +243,7 @@ class _SuspendedScreenState extends State<_SuspendedScreen> {
           child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Icon(Icons.pause_circle_rounded, size: 56),
             const SizedBox(height: 16),
-            const Text('Профилът е временно спрян', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+            const Text('Профилът е временно спрян', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             const Text('Свържете се с председателя на храма или със създателя на Кайрос. '
                 'Щом профилът бъде пуснат, приложението продължава само.', style: TextStyle(fontSize: 18)),

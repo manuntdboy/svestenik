@@ -458,7 +458,7 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
             child: Column(
               children: [
                 Text(fmtDuration(_duration),
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
                 Text('до ${fmtTime(_start.add(Duration(minutes: _duration)))}',
                     style: TextStyle(fontSize: 16, color: p.textMuted)),
               ],

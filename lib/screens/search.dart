@@ -88,7 +88,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                   padding: EdgeInsets.only(top: i == 0 ? 4 : 14, bottom: 8),
                                   child: Text(header,
                                       style: const TextStyle(
-                                          fontSize: 16, fontWeight: FontWeight.w800)),
+                                          fontSize: 16, fontWeight: FontWeight.w700)),
                                 ),
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 8),

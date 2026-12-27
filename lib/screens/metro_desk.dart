@@ -65,8 +65,7 @@ class DeskCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
-            child: Text(title.toUpperCase(),
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.6, color: p.primary)),
+            child: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.primary)),
           ),
           if (trailing != null) trailing!,
           if (action != null)
@@ -156,7 +155,7 @@ class _MetroTodayCardState extends State<MetroTodayCard> {
                     Text('${d.day}',
                         style: TextStyle(
                             fontSize: 18,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: d == _today ? p.primary : (d.isBefore(_today) ? p.textMuted : p.text))),
                     Container(
                       width: 5,
@@ -205,7 +204,7 @@ class MetroEventRow extends StatelessWidget {
           SizedBox(
             width: 66,
             child: Text(e.allDay ? 'цял ден' : hm(e.startsAt),
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.primary)),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.primary)),
           ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -214,7 +213,7 @@ class MetroEventRow extends StatelessWidget {
                 Text(
                     [
                       if ((e.place ?? '').isNotEmpty) e.place!,
-                      if (e.private) '🔒 само за мен',
+                      if (e.private) 'само за мен',
                     ].join(' · '),
                     style: TextStyle(fontSize: 14, color: p.textMuted)),
             ]),
@@ -332,7 +331,7 @@ Future<void> showNoteDetails(BuildContext context, MetroNote note) async {
       final p = Palette.of(ctx);
       final n = AppScope.of(ctx).metroNotes.where((x) => x.id == note.id).firstOrNull ?? note;
       return ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-        Text(n.body, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        Text(n.body, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text(
             [
@@ -343,7 +342,7 @@ Future<void> showNoteDetails(BuildContext context, MetroNote note) async {
             style: TextStyle(color: p.textMuted)),
         const SizedBox(height: 14),
         if (n.assignees.isNotEmpty) ...[
-          Text('Възложено на', style: TextStyle(fontWeight: FontWeight.w800, color: p.primary)),
+          Text('Възложено на', style: TextStyle(fontWeight: FontWeight.w700, color: p.primary)),
           for (final a in n.assignees)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
@@ -485,7 +484,7 @@ Future<void> editMetroNote(BuildContext context, {MetroNote? note, DateTime? day
       return Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-          Text(note == null ? 'Бележка' : 'Промяна', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          Text(note == null ? 'Бележка' : 'Промяна', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           TextField(
             controller: body,
@@ -498,7 +497,7 @@ Future<void> editMetroNote(BuildContext context, {MetroNote? note, DateTime? day
                 hintText: 'Какво трябва да се свърши…', helperText: 'Може и с диктовка – микрофонът на клавиатурата.'),
           ),
           const SizedBox(height: 12),
-          Text('Възложи на (по желание)', style: TextStyle(fontWeight: FontWeight.w800, color: p.primary)),
+          Text('Възложи на (по желание)', style: TextStyle(fontWeight: FontWeight.w700, color: p.primary)),
           const SizedBox(height: 6),
           if (people.isEmpty) Text('Няма хора в администрацията.', style: TextStyle(color: p.textMuted)),
           Wrap(spacing: 8, runSpacing: 6, children: [
@@ -510,7 +509,7 @@ Future<void> editMetroNote(BuildContext context, {MetroNote? note, DateTime? day
               ),
           ]),
           const SizedBox(height: 14),
-          Text('Срок (по желание)', style: TextStyle(fontWeight: FontWeight.w800, color: p.primary)),
+          Text('Срок (по желание)', style: TextStyle(fontWeight: FontWeight.w700, color: p.primary)),
           const SizedBox(height: 6),
           Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
             OutlinedButton.icon(
@@ -635,7 +634,7 @@ class _OperativkaScreenState extends State<OperativkaScreen> {
                     },
                     child: Text(capitalize(_dayF.format(day)) + (day == _today ? ' · днес' : ''),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   ),
                 ),
                 IconButton(
@@ -852,7 +851,7 @@ class _MetroMonthCalendarState extends State<MetroMonthCalendar> {
               child: Text('${d.day}',
                   style: TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: sel ? p.onPrimary : (inMonth ? p.text : p.textMuted.withValues(alpha: .55)),
                   )),
             ),
@@ -913,7 +912,7 @@ class _MetroMonthCalendarState extends State<MetroMonthCalendar> {
             ),
             Expanded(
               child: Text(capitalize(_monthF.format(month)),
-                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
             ),
             IconButton(
               icon: const Icon(Icons.chevron_right_rounded, size: 32),

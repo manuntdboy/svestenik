@@ -62,7 +62,7 @@ class _MetroChatScreenState extends State<MetroChatScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                    Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     Text(th.isEmpty ? sub : th.last.body,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -75,7 +75,7 @@ class _MetroChatScreenState extends State<MetroChatScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(12)),
-                    child: Text('$unread', style: TextStyle(color: p.onPrimary, fontWeight: FontWeight.w800)),
+                    child: Text('$unread', style: TextStyle(color: p.onPrimary, fontWeight: FontWeight.w700)),
                   ),
               ]),
             ),
@@ -106,8 +106,8 @@ class _MetroChatScreenState extends State<MetroChatScreen> {
           if (people.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
-              child: Text('ЛИЧНИ РАЗГОВОРИ',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.6, color: p.primary)),
+              child: Text('Лични разговори',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.primary)),
             ),
           for (final x in people)
             row(
@@ -239,7 +239,7 @@ class _MetroThreadScreenState extends State<MetroThreadScreen> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             if (!mine && widget.thread == 'c')
                               Text(who(m.senderId),
-                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.primary)),
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.primary)),
                             Text(m.body, style: const TextStyle(fontSize: 16)),
                             Text(_hm(m.createdAt), style: TextStyle(fontSize: 12, color: p.textMuted)),
                           ]),

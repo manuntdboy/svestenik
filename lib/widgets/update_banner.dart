@@ -88,7 +88,7 @@ class UpdateBanner extends StatelessWidget {
                           : 'Нова версия – отворете App Tester',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Palette.onYellow)),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.onYellow)),
             ),
             if (u.available)
               FilledButton(

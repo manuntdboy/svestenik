@@ -250,7 +250,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
               Icon(Icons.mic_off_rounded, size: 64, color: p.textMuted),
               const SizedBox(height: 16),
               const Text('Гласовото въвеждане не работи тук',
-                  textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Text(
                   'На телефон с Android работи винаги. В браузъра – само в Chrome. '
@@ -376,7 +376,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
           Expanded(
             child: Text(ok ? (value ?? '') : hint,
                 style: ok
-                    ? TextStyle(fontSize: big ? 24 : 17, fontWeight: FontWeight.w800, letterSpacing: big ? 1 : 0)
+                    ? TextStyle(fontSize: big ? 24 : 17, fontWeight: FontWeight.w700, letterSpacing: big ? 1 : 0)
                     : TextStyle(fontSize: 14, color: p.textMuted.withValues(alpha: .85))),
           ),
         ]),

@@ -155,7 +155,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           maxLines: 1,
                           softWrap: false,
                           style: const TextStyle(
-                              fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                              fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.5)),
                     ),
                   ),
                 ),
@@ -218,7 +218,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Text(monthTitle,
-                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
                       ),
                       _RoundButton(Icons.chevron_right_rounded, 'Следващ месец', () => _shift(1), size: 40),
                       const Spacer(),
@@ -307,7 +307,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
           children: [
             Expanded(
               child: Text(fmtDayHeading(day),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             ),
             Text(eventsCount(events.length), style: TextStyle(fontSize: 14, color: p.textMuted)),
           ],
@@ -536,7 +536,7 @@ class _DayCell extends StatelessWidget {
               child: Text('${day.day}',
                   style: TextStyle(
                       fontSize: 18,
-                      fontWeight: selected || today ? FontWeight.w800 : FontWeight.w600,
+                      fontWeight: selected || today ? FontWeight.w700 : FontWeight.w600,
                       color: selected
                           ? p.onPrimary
                           : dimmed
@@ -561,7 +561,7 @@ class _DayCell extends StatelessWidget {
                   ),
                 if (dots.length > (leaves.isEmpty ? 3 : 2))
                   Text('+${dots.length - (leaves.isEmpty ? 3 : 2)}',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.textMuted)),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.textMuted)),
                 if (leaves.isNotEmpty)
                   Icon(Icons.beach_access_rounded, size: 12, color: leaves.first),
               ],
@@ -767,7 +767,7 @@ class _BigMonth extends StatelessWidget {
                   child: Text('${d.day}',
                       style: TextStyle(
                           fontSize: 14,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: isToday ? p.onPrimary : p.text)),
                 ),
                 const SizedBox(width: 6),
@@ -786,7 +786,7 @@ class _BigMonth extends StatelessWidget {
                 Text('почивка: ${short(s.priestName(l.userId))}${leaves.length > 1 ? ' +${leaves.length - 1}' : ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: p.textMuted, fontStyle: FontStyle.italic)),
+                    style: TextStyle(fontSize: 12, color: p.textMuted)),
               const SizedBox(height: 2),
               for (final e in events.take(max))
                 Container(
@@ -799,7 +799,7 @@ class _BigMonth extends StatelessWidget {
                     TextSpan(children: [
                       TextSpan(
                           text: '${fmtTime(e.startsAt)} ',
-                          style: const TextStyle(fontWeight: FontWeight.w800)),
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
                       TextSpan(text: e.kind.label),
                       TextSpan(
                           text: ' · ${short(s.priestName(e.assigneeId))}',
@@ -920,7 +920,7 @@ class _EventRow extends StatelessWidget {
                     Text(fmtTime(e.startsAt),
                         style: TextStyle(
                             fontSize: dark ? 24 : 20,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: past ? p.textMuted : mainColor)),
                     Text('до ${fmtTime(e.endsAt)}',
                         style: TextStyle(fontSize: 14, color: subColor)),

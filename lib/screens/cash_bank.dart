@@ -55,7 +55,7 @@ class BankStatementSection extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Банково извлечение за месеца',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.primary)),
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.primary)),
                   const SizedBox(height: 2),
                   Text(
                       hasOpening
@@ -182,7 +182,7 @@ class _BankStatementScreenState extends State<BankStatementScreen> {
         children: [
           SurfaceCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Text(text, style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.4)),
             ]),
@@ -197,7 +197,7 @@ class _BankStatementScreenState extends State<BankStatementScreen> {
           TextField(
             controller: c,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
             decoration: const InputDecoration(hintText: '0,00', suffixText: '€'),
             onChanged: (_) => setState(() {}),
           ),
@@ -251,7 +251,7 @@ class _BankStatementScreenState extends State<BankStatementScreen> {
           padding: const EdgeInsets.symmetric(vertical: 2.5),
           child: Row(children: [
             Expanded(child: Text(a, style: TextStyle(fontSize: 16, color: p.textMuted))),
-            Text(b, style: TextStyle(fontSize: 16, fontWeight: bold ? FontWeight.w800 : FontWeight.w700, color: c)),
+            Text(b, style: TextStyle(fontSize: 16, fontWeight: bold ? FontWeight.w700 : FontWeight.w700, color: c)),
           ]),
         );
 
@@ -379,7 +379,7 @@ Future<void> showBankStatement(BuildContext context, CashBankStatement st) async
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('Извлечение · ${bankMonthName(st.month)}',
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             if (st.openingMonth)
               row('Вид', 'Месецът на началното салдо – само наличността в края')

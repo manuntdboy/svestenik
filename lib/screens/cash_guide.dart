@@ -167,9 +167,8 @@ class CashGuideScreen extends StatelessWidget {
         leading: Container(
           width: 36,
           height: 36,
-          decoration:
-              BoxDecoration(color: color.withValues(alpha: .2), borderRadius: BorderRadius.circular(10)),
-          child: Icon(icon, size: 20, color: color),
+          decoration: BoxDecoration(color: p.chipBg, shape: BoxShape.circle),
+          child: Icon(icon, size: 20, color: p.text),
         ),
         title: Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.text)),
         children: [

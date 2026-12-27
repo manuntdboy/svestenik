@@ -90,7 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.textMuted)),
             const SizedBox(height: 14),
             const Text('Добре дошли',
-                style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -0.5)),
             const SizedBox(height: 4),
             Text('Влезте, за да видите календара си.',
                 style: TextStyle(fontSize: 18, color: p.textMuted)),
@@ -194,7 +194,7 @@ void _showAbout(BuildContext context) {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Кайрос', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+            const Text('Кайрос', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
             Text('Храмът ви – в джоба.',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: p.primary)),
             const SizedBox(height: 16),

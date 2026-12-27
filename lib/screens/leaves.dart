@@ -141,7 +141,7 @@ class LeavesScreen extends StatelessWidget {
 
     Widget heading(String t) => Padding(
           padding: const EdgeInsets.only(top: 18, bottom: 8),
-          child: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          child: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         );
 
     return Scaffold(
@@ -218,7 +218,7 @@ class LeaveRequestScreen extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(s.priestName(l.userId),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             ),
           ]),
           const SizedBox(height: 10),
@@ -294,7 +294,7 @@ bool _isOver(LeaveRequest l) {
 /// Коментари към почивката: решение на председателя и прекратяване.
 List<Widget> leaveNotes(BuildContext context, LeaveRequest l) {
   final p = Palette.of(context);
-  final style = TextStyle(fontSize: 14, color: p.text, fontStyle: FontStyle.italic);
+  final style = TextStyle(fontSize: 14, color: p.text);
   final dm = DateFormat('d.MM');
   return [
     if (l.decisionNote.isNotEmpty)

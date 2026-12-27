@@ -31,7 +31,7 @@ class ChurchPriestsScreen extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
-              Text(church.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+              Text(church.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
               Text(church.place, style: TextStyle(fontSize: 16, color: p.textMuted)),
               const SizedBox(height: 6),
               Text('Всеки свещеник има свой цвят. Със същия цвят са точките в календара и знакът до всяко събитие.',

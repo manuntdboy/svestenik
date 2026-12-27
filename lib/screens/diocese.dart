@@ -225,7 +225,7 @@ class _DioceseScreenState extends State<DioceseScreen> {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${sec['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                        Text('${sec['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                         Text(
                             [
                               if (headOf(sec) != null)
@@ -243,7 +243,7 @@ class _DioceseScreenState extends State<DioceseScreen> {
       ),
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(10, 16, 20, 32), children: [
-          Text('${sel['name']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          Text('${sel['name']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           Text(
               [
                 if (h != null) '${sel['is_center'] == true ? 'Протосингел' : 'Наместник'}: ${_person(h)}',
@@ -309,7 +309,7 @@ class _DioceseScreenState extends State<DioceseScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16)),
                 child: Column(children: [
-                  Text(n.$1, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: p.primary)),
+                  Text(n.$1, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: p.primary)),
                   Text(n.$2, style: TextStyle(fontSize: 14, color: p.textMuted)),
                 ]),
               ),
@@ -320,8 +320,8 @@ class _DioceseScreenState extends State<DioceseScreen> {
         if (staff.isNotEmpty) {
           children.add(SurfaceCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('МИТРОПОЛИЯТА',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.6, color: p.primary)),
+              Text('Митрополията',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.primary)),
               const SizedBox(height: 6),
               for (final st in staff..sort((a, b) =>
                   (StaffRole.fromCode(a['role'])?.index ?? 9).compareTo(StaffRole.fromCode(b['role'])?.index ?? 9)))
@@ -386,7 +386,7 @@ class _DioceseScreenState extends State<DioceseScreen> {
             margin: const EdgeInsets.only(bottom: 10),
             child: ExpansionTile(
               shape: const Border(),
-              title: Text('${sec['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              title: Text('${sec['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               subtitle: Text(
                   [
                     '${cs.length} ${cs.length == 1 ? 'храм' : 'храма'}',

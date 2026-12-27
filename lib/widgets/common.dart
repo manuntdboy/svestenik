@@ -116,7 +116,7 @@ class OverlapNotice extends StatelessWidget {
                         (overlaps.length == 1
                             ? 'Застъпва се с друго събитие'
                             : 'Застъпва се с ${overlaps.length} събития'),
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: fg)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: fg)),
                 const SizedBox(height: 4),
                 for (final o in overlaps)
                   Text(
@@ -284,7 +284,7 @@ class PriestBadge extends StatelessWidget {
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         child: Text(priestInitials(name),
             style: TextStyle(
-                fontSize: size * 0.4, fontWeight: FontWeight.w800, color: p.onPriest())),
+                fontSize: size * 0.4, fontWeight: FontWeight.w700, color: p.onPriest())),
       ),
     );
   }
