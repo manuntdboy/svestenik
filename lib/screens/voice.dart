@@ -250,7 +250,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
               Icon(Icons.mic_off_rounded, size: 64, color: p.textMuted),
               const SizedBox(height: 16),
               const Text('Гласовото въвеждане не работи тук',
-                  textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               Text(
                   'На телефон с Android работи винаги. В браузъра – само в Chrome. '
@@ -261,7 +261,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
               FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: _continue,
-                child: const Text('Попълни на ръка', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                child: const Text('Попълни на ръка', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               ),
             ] else ...[
               const SizedBox(height: 8),
@@ -292,7 +292,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
                         ? 'Включвам микрофона…'
                         : 'Натиснете микрофона, за да кажете пак.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: listening ? _red : p.text),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: listening ? _red : p.text),
               ),
               const SizedBox(height: 16),
               if (_text.isEmpty && _error.isEmpty && _st != _St.done)
@@ -302,12 +302,12 @@ class _VoiceScreenState extends State<VoiceScreen> {
                     'Ключовите думи „адрес“ и „телефон“ помагат на Кайрос да разбере по-лесно – '
                     'кажете ги преди самия адрес и номер.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 15.5, color: p.textMuted, height: 1.4),
+                    style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.4),
                   ),
                 ),
               if (_text.isNotEmpty)
                 SurfaceCard(
-                  child: Text('„$_text“', style: const TextStyle(fontSize: 19, height: 1.35)),
+                  child: Text('„$_text“', style: const TextStyle(fontSize: 18, height: 1.35)),
                 ),
               if (_st == _St.listening || _st == _St.starting) ...[
                 const SizedBox(height: 12),
@@ -330,7 +330,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                   onPressed: _continue,
                   child: Text(_text.isEmpty ? 'Попълни на ръка' : 'Продължи към формата',
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
@@ -372,12 +372,12 @@ class _VoiceScreenState extends State<VoiceScreen> {
           SizedBox(
               width: 78,
               child: Text(label,
-                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: ok ? p.text : p.textMuted))),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ok ? p.text : p.textMuted))),
           Expanded(
             child: Text(ok ? (value ?? '') : hint,
                 style: ok
                     ? TextStyle(fontSize: big ? 24 : 17, fontWeight: FontWeight.w800, letterSpacing: big ? 1 : 0)
-                    : TextStyle(fontSize: 14.5, color: p.textMuted.withValues(alpha: .85))),
+                    : TextStyle(fontSize: 14, color: p.textMuted.withValues(alpha: .85))),
           ),
         ]),
       );

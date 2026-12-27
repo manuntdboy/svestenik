@@ -89,7 +89,7 @@ class _ProgramDraftScreenState extends State<ProgramDraftScreen> {
       child: Material(
         elevation: 6,
         color: p.surface,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 300, maxWidth: 420),
           child: ListView(
@@ -150,7 +150,7 @@ class _ProgramDraftScreenState extends State<ProgramDraftScreen> {
         opts,
         (k) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(k.fullName, style: const TextStyle(fontWeight: FontWeight.w700)),
-          if (k.role.isNotEmpty) Text(k.role, style: TextStyle(fontSize: 13, color: p.textMuted)),
+          if (k.role.isNotEmpty) Text(k.role, style: TextStyle(fontSize: 14, color: p.textMuted)),
         ]),
       ),
     );
@@ -289,7 +289,7 @@ class _ProgramDraftScreenState extends State<ProgramDraftScreen> {
         opts,
         (c) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(c.label, style: const TextStyle(fontWeight: FontWeight.w700)),
-          if (c.driver.isNotEmpty) Text('шофьор: ${c.driver}', style: TextStyle(fontSize: 13, color: p.textMuted)),
+          if (c.driver.isNotEmpty) Text('шофьор: ${c.driver}', style: TextStyle(fontSize: 14, color: p.textMuted)),
         ]),
       ),
     );

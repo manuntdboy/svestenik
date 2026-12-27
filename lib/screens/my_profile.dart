@@ -205,7 +205,7 @@ class MyProfileScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(
                     color: p.surface,
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: p.border),
                   ),
                   child: Column(children: [
@@ -227,7 +227,7 @@ class MyProfileScreen extends StatelessWidget {
                                     color: blueBg, borderRadius: BorderRadius.circular(12)),
                                 child: Text(daysLabel(days),
                                     style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w700,
                                         color: p.primary)),
                               )),

@@ -140,7 +140,7 @@ Future<CashFilter?> showCashFilter(BuildContext context, CashFilter current, Str
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text('${from == null ? '…' : _dShort.format(from!)} – ${to == null ? '…' : _dShort.format(to!)}',
-                    style: TextStyle(fontSize: 15, color: p.textMuted)),
+                    style: TextStyle(fontSize: 16, color: p.textMuted)),
               ),
             const SizedBox(height: 16),
             const FieldLabel('Вид'),
@@ -390,7 +390,7 @@ class _CashReportScreenState extends State<CashReportScreen> {
             ..._openings(context, all),
             const SizedBox(height: 14),
             Text('Справката е по влезлите в книгите записи (със сторната). Началното салдо и движенията с банката не се броят.',
-                style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                style: TextStyle(fontSize: 14, color: p.textMuted)),
           ],
         ),
       ),
@@ -451,7 +451,7 @@ class _CashReportScreenState extends State<CashReportScreen> {
             child: Row(children: [
               Expanded(
                 child: Text('${o.account == 'bank' ? 'Банка' : 'Брой'} · ${o.ref} · ${_dShort.format(o.date)}',
-                    style: TextStyle(fontSize: 15, color: p.textMuted)),
+                    style: TextStyle(fontSize: 16, color: p.textMuted)),
               ),
               Text(fmtEur(o.amount), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               Icon(Icons.chevron_right_rounded, size: 20, color: p.textMuted),
@@ -467,7 +467,7 @@ class _CashReportScreenState extends State<CashReportScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: c.withValues(alpha: p.dark ? .18 : .10),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: c.withValues(alpha: .5)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -482,7 +482,7 @@ class _CashReportScreenState extends State<CashReportScreen> {
 
   Widget _compareHeader(BuildContext context, String prev, String? lastYear) {
     final p = Palette.of(context);
-    final st = TextStyle(fontSize: 13, color: p.textMuted, fontWeight: FontWeight.w700);
+    final st = TextStyle(fontSize: 14, color: p.textMuted, fontWeight: FontWeight.w700);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(children: [
@@ -504,7 +504,7 @@ class _CashReportScreenState extends State<CashReportScreen> {
           : (up == good ? Colors.green.shade700 : Theme.of(context).colorScheme.error);
       return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Text('${up ? '▲' : down ? '▼' : '='} ${fmtEur(d.abs())}',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c)),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c)),
         Text(pct == null ? 'преди: ${fmtEur(base)}' : '${pct >= 0 ? '+' : ''}${pct.toStringAsFixed(0)}% · преди ${fmtEur(base)}',
             style: TextStyle(fontSize: 12, color: Palette.of(context).textMuted)),
       ]);
@@ -527,18 +527,18 @@ class _CashReportScreenState extends State<CashReportScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       const SizedBox(height: 8),
-      if (rows.isEmpty) Text('Няма записи за периода.', style: TextStyle(fontSize: 15, color: p.textMuted)),
+      if (rows.isEmpty) Text('Няма записи за периода.', style: TextStyle(fontSize: 16, color: p.textMuted)),
       for (final r in rows)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Expanded(child: Text(r.key, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600))),
-              Text(fmtEur(r.value), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+              Expanded(child: Text(r.key, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+              Text(fmtEur(r.value), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               SizedBox(
                 width: 48,
                 child: Text(total.abs() < 0.005 ? '' : '${(r.value / total * 100).toStringAsFixed(0)}%',
-                    textAlign: TextAlign.end, style: TextStyle(fontSize: 13, color: p.textMuted)),
+                    textAlign: TextAlign.end, style: TextStyle(fontSize: 14, color: p.textMuted)),
               ),
             ]),
             const SizedBox(height: 4),
@@ -586,7 +586,7 @@ class CashMonthsScreen extends StatelessWidget {
                   cashier == null
                       ? 'Няма касиер: председателят приключва месеца сам. След приключване запис с дата в месеца може да се добави само със задна дата.'
                       : 'Касиерът приключва месеца, председателят одобрява. След това запис с дата в месеца се добавя само със задна дата и с одобрение от другия.',
-                  style: TextStyle(fontSize: 15, color: p.textMuted, height: 1.4)),
+                  style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.4)),
               const SizedBox(height: 14),
               for (final per in s.closesToApprove(church))
                 Padding(padding: const EdgeInsets.only(bottom: 12), child: CloseMonthCard(period: per)),
@@ -616,7 +616,7 @@ class CashMonthsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: per != null && !per.isClosed ? Palette.yellow.withValues(alpha: .22) : p.surface,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: per?.isClosed == true ? Colors.green.shade600 : p.border),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -626,11 +626,11 @@ class CashMonthsScreen extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(monthLabel(m), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                Text(monthLabel(m), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 Text('приходи ${fmtEur(inc)} · разходи ${fmtEur(exp)}',
-                    style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                    style: TextStyle(fontSize: 14, color: p.textMuted)),
                 Text(pending > 0 ? '$label · $pending чакащи записа' : label,
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: color)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color)),
               ]),
             ),
           ]),
@@ -704,7 +704,7 @@ class _CloseMonthCardState extends State<CloseMonthCard> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: p.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Palette.yellow, width: 2),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -720,7 +720,7 @@ class _CloseMonthCardState extends State<CloseMonthCard> {
             '${s.priestName(per.requestedBy ?? '')} иска да го приключи · приходи '
             '${fmtEur(cashTotal(all, CashBook.income, per.month, next))} · разходи '
             '${fmtEur(cashTotal(all, CashBook.expense, per.month, next))}',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         const SizedBox(height: 12),
         Row(children: [
           Expanded(child: OutlinedButton(onPressed: _busy ? null : () => go(false), child: const Text('Върни'))),
@@ -748,7 +748,7 @@ class _YearTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     TextStyle st({bool b = false, Color? c}) =>
-        TextStyle(fontSize: 15, fontWeight: b ? FontWeight.w800 : FontWeight.w500, color: c,
+        TextStyle(fontSize: 16, fontWeight: b ? FontWeight.w800 : FontWeight.w500, color: c,
             fontFeatures: const [FontFeature.tabularFigures()]);
     Widget cell(String t, {bool left = false, bool b = false, Color? c}) => Expanded(
           flex: left ? 3 : 4,
@@ -764,7 +764,7 @@ class _YearTable extends StatelessWidget {
         );
     final inc = bookColor(context, CashBook.income), exp = bookColor(context, CashBook.expense);
     return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: p.border)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: p.border)),
       clipBehavior: Clip.antiAlias,
       child: Column(children: [
         row([

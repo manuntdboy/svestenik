@@ -48,9 +48,8 @@ class BankStatementSection extends StatelessWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(
-                    color: p.primary.withValues(alpha: .18), borderRadius: BorderRadius.circular(10)),
-                child: Icon(Icons.account_balance_rounded, color: p.primary, size: 22),
+                decoration: BoxDecoration(color: p.chipBg, shape: BoxShape.circle),
+                child: Icon(Icons.account_balance_rounded, color: p.text, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -62,7 +61,7 @@ class BankStatementSection extends StatelessWidget {
                       hasOpening
                           ? 'Въведете общите суми от извлечението'
                           : 'Първо въведете началното салдо по банката',
-                      style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                      style: TextStyle(fontSize: 14, color: p.textMuted)),
                 ]),
               ),
               Icon(Icons.chevron_right_rounded, color: p.textMuted),
@@ -75,7 +74,7 @@ class BankStatementSection extends StatelessWidget {
           padding: const EdgeInsets.only(top: 8),
           child: Material(
             color: p.surface,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: p.border)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: p.border)),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => showBankStatement(context, st),
@@ -88,13 +87,13 @@ class BankStatementSection extends StatelessWidget {
                   Expanded(
                     child: Text('Извлечение · ${bankMonthName(st.month)}',
                         style: TextStyle(
-                            fontSize: 15,
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
                             color: st.isActive ? p.text : p.textMuted,
                             decoration: st.isActive ? null : TextDecoration.lineThrough)),
                   ),
                   Text(st.isActive ? 'сверено' : 'сторнирано',
-                      style: TextStyle(fontSize: 13, color: st.isActive ? Colors.green.shade500 : p.textMuted)),
+                      style: TextStyle(fontSize: 14, color: st.isActive ? Colors.green.shade500 : p.textMuted)),
                   Icon(Icons.chevron_right_rounded, color: p.textMuted),
                 ]),
               ),
@@ -185,7 +184,7 @@ class _BankStatementScreenState extends State<BankStatementScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
-              Text(text, style: TextStyle(fontSize: 15.5, color: p.textMuted, height: 1.4)),
+              Text(text, style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.4)),
             ]),
           ),
         ],
@@ -251,8 +250,8 @@ class _BankStatementScreenState extends State<BankStatementScreen> {
     Widget line(String a, String b, {Color? c, bool bold = false}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 2.5),
           child: Row(children: [
-            Expanded(child: Text(a, style: TextStyle(fontSize: 15, color: p.textMuted))),
-            Text(b, style: TextStyle(fontSize: 15.5, fontWeight: bold ? FontWeight.w800 : FontWeight.w700, color: c)),
+            Expanded(child: Text(a, style: TextStyle(fontSize: 16, color: p.textMuted))),
+            Text(b, style: TextStyle(fontSize: 16, fontWeight: bold ? FontWeight.w800 : FontWeight.w700, color: c)),
           ]),
         );
 
@@ -284,12 +283,12 @@ class _BankStatementScreenState extends State<BankStatementScreen> {
           Text(
               'Това е месецът на началното салдо по банката. Въведете само наличността в края на месеца '
               'от извлечението – Кайрос записва разликата. От следващия месец се въвеждат и постъпленията и плащанията.',
-              style: TextStyle(fontSize: 14.5, color: p.textMuted, height: 1.4)),
+              style: TextStyle(fontSize: 14, color: p.textMuted, height: 1.4)),
           const SizedBox(height: 12),
           _money(_end, 'Наличност в края на месеца (по извлечението)'),
         ] else ...[
           Text('Преписвате само общите суми от извлечението, не всеки превод поотделно.',
-              style: TextStyle(fontSize: 14.5, color: p.textMuted, height: 1.4)),
+              style: TextStyle(fontSize: 14, color: p.textMuted, height: 1.4)),
           const SizedBox(height: 12),
           _money(_in, 'Общо постъпления по извлечението'),
           _money(_out, 'Общо плащания по извлечението (и таксите)'),
@@ -300,13 +299,13 @@ class _BankStatementScreenState extends State<BankStatementScreen> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: Palette.yellow.withValues(alpha: .14),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Palette.yellow.withValues(alpha: .6)),
             ),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Icon(Icons.warning_amber_rounded, color: Palette.yellow),
               const SizedBox(width: 10),
-              Expanded(child: Text(problem, style: const TextStyle(fontSize: 15, height: 1.35))),
+              Expanded(child: Text(problem, style: const TextStyle(fontSize: 16, height: 1.35))),
             ]),
           )
         else if (otherIn != null && otherOut != null)
@@ -330,7 +329,7 @@ class _BankStatementScreenState extends State<BankStatementScreen> {
                   c: Colors.green.shade500, bold: true),
               const SizedBox(height: 6),
               Text('Записите влизат в „Приходна“ и „Разходна“ (по банката) с дата ${_dayFmt.format(end)}.',
-                  style: TextStyle(fontSize: 13, color: p.textMuted)),
+                  style: TextStyle(fontSize: 14, color: p.textMuted)),
             ]),
           ),
         const SizedBox(height: 18),
@@ -350,7 +349,7 @@ class _BankStatementScreenState extends State<BankStatementScreen> {
                     if (context.mounted) showMessage(context, e.message);
                   }
                 },
-          child: Text(_busy ? 'Записва се…' : 'Запиши', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          child: Text(_busy ? 'Записва се…' : 'Запиши', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         ),
       ],
     );
@@ -371,8 +370,8 @@ Future<void> showBankStatement(BuildContext context, CashBankStatement st) async
       Widget row(String a, String b) => Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(width: 150, child: Text(a, style: TextStyle(fontSize: 15, color: p.textMuted))),
-              Expanded(child: Text(b, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600))),
+              SizedBox(width: 150, child: Text(a, style: TextStyle(fontSize: 16, color: p.textMuted))),
+              Expanded(child: Text(b, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
             ]),
           );
       return SafeArea(
@@ -380,7 +379,7 @@ Future<void> showBankStatement(BuildContext context, CashBankStatement st) async
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('Извлечение · ${bankMonthName(st.month)}',
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             if (st.openingMonth)
               row('Вид', 'Месецът на началното салдо – само наличността в края')
@@ -415,7 +414,7 @@ Future<void> showBankStatement(BuildContext context, CashBankStatement st) async
               ),
               const SizedBox(height: 6),
               Text('И двата му записа се сторнират наведнъж. Нищо не се изтрива – следата остава.',
-                  style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                  style: TextStyle(fontSize: 14, color: p.textMuted)),
             ],
           ]),
         ),

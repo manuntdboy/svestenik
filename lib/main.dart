@@ -98,10 +98,10 @@ class SvestenikApp extends StatelessWidget {
                             bottom: 16,
                             child: Material(
                               elevation: 6,
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(12),
                               color: const Color(0xFFF2C230),
                               child: InkWell(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(12),
                                 onTap: WebUpdate.reload,
                                 child: const Padding(
                                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -110,7 +110,7 @@ class SvestenikApp extends StatelessWidget {
                                     SizedBox(width: 8),
                                     Text('Има нова версия – Обнови',
                                         style: TextStyle(
-                                            color: Color(0xFF12161C), fontWeight: FontWeight.w800, fontSize: 15)),
+                                            color: Color(0xFF12161C), fontWeight: FontWeight.w800, fontSize: 16)),
                                   ]),
                                 ),
                               ),
@@ -243,10 +243,10 @@ class _SuspendedScreenState extends State<_SuspendedScreen> {
           child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Icon(Icons.pause_circle_rounded, size: 56),
             const SizedBox(height: 16),
-            const Text('Профилът е временно спрян', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+            const Text('Профилът е временно спрян', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             const Text('Свържете се с председателя на храма или със създателя на Кайрос. '
-                'Щом профилът бъде пуснат, приложението продължава само.', style: TextStyle(fontSize: 17)),
+                'Щом профилът бъде пуснат, приложението продължава само.', style: TextStyle(fontSize: 18)),
             const SizedBox(height: 24),
             Wrap(spacing: 12, runSpacing: 8, children: [
               FilledButton.icon(

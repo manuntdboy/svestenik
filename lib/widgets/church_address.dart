@@ -44,7 +44,7 @@ class NavigateButtons extends StatelessWidget {
             ),
             onPressed: onTap,
             icon: Icon(icon, size: 20),
-            label: Text(label, maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            label: Text(label, maxLines: 1, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           ),
         );
     return Row(children: [
@@ -230,7 +230,7 @@ class ChurchAddressBlock extends StatelessWidget {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.account_balance_outlined, size: 20, color: p.textMuted),
           const SizedBox(width: 8),
-          Expanded(child: Text(place, style: const TextStyle(fontSize: 15))),
+          Expanded(child: Text(place, style: const TextStyle(fontSize: 16))),
           if (AppScope.of(context).isCreator)
             IconButton(
               tooltip: 'Смени околията',
@@ -239,7 +239,7 @@ class ChurchAddressBlock extends StatelessWidget {
               onPressed: () async {
                 final ok = await editChurchVicariate(context,
                     churchId: church.id, dioceseId: church.dioceseId, vicariateId: church.vicariateId);
-                if (ok && context.mounted) showMessage(context, 'Записано.');
+                if (ok && context.mounted) showMessage(context, 'Запазено.');
               },
             ),
         ]),
@@ -251,8 +251,8 @@ class ChurchAddressBlock extends StatelessWidget {
         Expanded(
           child: addr.isEmpty
               ? Text(canEdit ? 'Адресът не е въведен – добавете го, за да се намира лесно.' : 'Адресът не е въведен.',
-                  style: TextStyle(fontSize: 15, color: p.textMuted))
-              : SelectableText('$addr, ${church.settlement}', style: const TextStyle(fontSize: 15)),
+                  style: TextStyle(fontSize: 16, color: p.textMuted))
+              : SelectableText('$addr, ${church.settlement}', style: const TextStyle(fontSize: 16)),
         ),
       ]),
       if (bul.isNotEmpty) ...[
@@ -260,7 +260,7 @@ class ChurchAddressBlock extends StatelessWidget {
         Row(children: [
           Icon(Icons.badge_outlined, size: 20, color: p.textMuted),
           const SizedBox(width: 8),
-          Expanded(child: SelectableText('Булстат $bul', style: const TextStyle(fontSize: 15))),
+          Expanded(child: SelectableText('Булстат $bul', style: const TextStyle(fontSize: 16))),
           IconButton(
             tooltip: 'Копирай Булстата',
             visualDensity: VisualDensity.compact,
@@ -282,7 +282,7 @@ class ChurchAddressBlock extends StatelessWidget {
             label: Text(addr.isEmpty && bul.isEmpty ? 'Добави адрес и Булстат' : 'Редактирай адреса и Булстата'),
             onPressed: () async {
               final ok = await editChurchInfo(context, churchId: church.id, address: church.address, bulstat: church.bulstat);
-              if (ok && context.mounted) showMessage(context, 'Записано.');
+              if (ok && context.mounted) showMessage(context, 'Запазено.');
             },
           ),
         ),

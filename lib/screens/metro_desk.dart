@@ -66,7 +66,7 @@ class DeskCard extends StatelessWidget {
         Row(children: [
           Expanded(
             child: Text(title.toUpperCase(),
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 1.6, color: p.primary)),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.6, color: p.primary)),
           ),
           if (trailing != null) trailing!,
           if (action != null)
@@ -103,7 +103,7 @@ class _Tag extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: c.withValues(alpha: .6)),
       ),
-      child: Text(text, style: TextStyle(fontSize: 13, color: c, fontWeight: FontWeight.w600)),
+      child: Text(text, style: TextStyle(fontSize: 14, color: c, fontWeight: FontWeight.w600)),
     );
   }
 }
@@ -152,10 +152,10 @@ class _MetroTodayCardState extends State<MetroTodayCard> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(children: [
-                    Text(_wd[i], style: TextStyle(fontSize: 13, color: p.textMuted)),
+                    Text(_wd[i], style: TextStyle(fontSize: 14, color: p.textMuted)),
                     Text('${d.day}',
                         style: TextStyle(
-                            fontSize: 19,
+                            fontSize: 18,
                             fontWeight: FontWeight.w800,
                             color: d == _today ? p.primary : (d.isBefore(_today) ? p.textMuted : p.text))),
                     Container(
@@ -197,7 +197,7 @@ class MetroEventRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       onTap: () => editMetroEvent(context, e: e),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
@@ -209,7 +209,7 @@ class MetroEventRow extends StatelessWidget {
           ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(e.title, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600)),
+              Text(e.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               if ((e.place ?? '').isNotEmpty || e.private)
                 Text(
                     [
@@ -282,7 +282,7 @@ class NoteRow extends StatelessWidget {
       if (showDay) _Tag(_dmF.format(n.day), color: p.textMuted),
     ];
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       onTap: () => showNoteDetails(context, n),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
@@ -303,7 +303,7 @@ class NoteRow extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(n.body,
                     style: TextStyle(
-                      fontSize: 16.5,
+                      fontSize: 16,
                       height: 1.3,
                       color: n.complete ? p.textMuted : p.text,
                       decoration: n.complete ? TextDecoration.lineThrough : null,
@@ -332,7 +332,7 @@ Future<void> showNoteDetails(BuildContext context, MetroNote note) async {
       final p = Palette.of(ctx);
       final n = AppScope.of(ctx).metroNotes.where((x) => x.id == note.id).firstOrNull ?? note;
       return ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-        Text(n.body, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+        Text(n.body, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
         Text(
             [
@@ -551,7 +551,7 @@ Future<void> editMetroNote(BuildContext context, {MetroNote? note, DateTime? day
                   time == null
                       ? 'Изпълнителят получава напомняне в 9:00 в деня на срока.'
                       : 'Изпълнителят получава напомняне час преди срока.',
-                  style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                  style: TextStyle(fontSize: 14, color: p.textMuted)),
             ),
           const SizedBox(height: 18),
           FilledButton(
@@ -695,12 +695,12 @@ class WaitingCard extends StatelessWidget {
         for (final it in items)
           InkWell(
             onTap: it.$3,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 7),
               child: Row(children: [
                 Expanded(
-                    child: Text(it.$1, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16.5))),
+                    child: Text(it.$1, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16))),
                 const SizedBox(width: 8),
                 _Tag(it.$2, filled: true),
               ]),
@@ -771,7 +771,7 @@ class _TaskRow extends StatelessWidget {
     }
 
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       onTap: toggle,
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Checkbox(value: a.done, onChanged: (_) => toggle()),
@@ -781,7 +781,7 @@ class _TaskRow extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(n.body,
                   style: TextStyle(
-                    fontSize: 16.5,
+                    fontSize: 16,
                     height: 1.3,
                     color: a.done ? p.textMuted : p.text,
                     decoration: a.done ? TextDecoration.lineThrough : null,
@@ -832,7 +832,7 @@ class _MetroMonthCalendarState extends State<MetroMonthCalendar> {
       final isToday = d == _today;
       final n = metroEventsOn(s, d).length;
       return InkWell(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         onTap: () => setState(() {
           day = d;
           if (!inMonth) month = DateTime(d.year, d.month);
@@ -851,7 +851,7 @@ class _MetroMonthCalendarState extends State<MetroMonthCalendar> {
               ),
               child: Text('${d.day}',
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: 18,
                     fontWeight: FontWeight.w800,
                     color: sel ? p.onPrimary : (inMonth ? p.text : p.textMuted.withValues(alpha: .55)),
                   )),

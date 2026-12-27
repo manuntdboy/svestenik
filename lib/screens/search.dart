@@ -70,7 +70,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         padding: const EdgeInsets.all(24),
                         child: Text('Няма намерени събития.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 17, color: p.textMuted)),
+                            style: TextStyle(fontSize: 18, color: p.textMuted)),
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
@@ -95,7 +95,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                 child: Material(
                                   color: p.surface,
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(18),
+                                      borderRadius: BorderRadius.circular(16),
                                       side: BorderSide(color: p.border)),
                                   clipBehavior: Clip.antiAlias,
                                   child: InkWell(
@@ -114,11 +114,11 @@ class _SearchScreenState extends State<SearchScreen> {
                                               Text(
                                                   '${fmtDayLong(e.startsAt)} ${e.startsAt.year}, ${fmtTime(e.startsAt)}',
                                                   style: const TextStyle(
-                                                      fontSize: 15, fontWeight: FontWeight.w700)),
+                                                      fontSize: 16, fontWeight: FontWeight.w700)),
                                               Text(
                                                   e.forWhom.isEmpty ? e.kind.label : e.forWhom,
                                                   style: TextStyle(
-                                                      fontSize: 17,
+                                                      fontSize: 18,
                                                       fontWeight: FontWeight.w700,
                                                       decoration: e.isCancelled
                                                           ? TextDecoration.lineThrough

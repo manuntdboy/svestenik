@@ -125,7 +125,7 @@ class OverlapNotice extends StatelessWidget {
                           (otherChurch == null || otherChurch!(o).isEmpty
                               ? ''
                               : ' (${otherChurch!(o)})'),
-                      style: TextStyle(fontSize: 15, color: fg)),
+                      style: TextStyle(fontSize: 16, color: fg)),
               ],
             ),
           ),
@@ -222,7 +222,7 @@ Future<bool> confirm(BuildContext context, String title, String body, String act
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(title),
-      content: Text(body, style: const TextStyle(fontSize: 17)),
+      content: Text(body, style: const TextStyle(fontSize: 18)),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отказ')),
         TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
@@ -383,11 +383,11 @@ class StaffBadge extends StatelessWidget {
         padding: const EdgeInsets.only(top: 3),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(color: Palette.of(context).heroBg, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: Palette.of(context).heroBg, borderRadius: BorderRadius.circular(8)),
           child: Text('☦ $label',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.yellow)),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.yellow)),
         ),
       );
 }
@@ -414,7 +414,7 @@ Future<T?> showAppSheet<T>({
     builder: (ctx) => Dialog(
       insetPadding: const EdgeInsets.all(24),
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 640, maxHeight: size.height * .85),
         child: Padding(

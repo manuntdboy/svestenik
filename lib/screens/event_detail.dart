@@ -36,7 +36,7 @@ class EventDetailScreen extends StatelessWidget {
                     Text(label, style: TextStyle(fontSize: 14, color: p.textMuted)),
                     const SizedBox(height: 2),
                     Text(value,
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -369,7 +369,7 @@ class _StatusButtons extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: Palette.of(context).surface,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Palette.of(context).border),
             ),
             child: Row(children: [
@@ -379,7 +379,7 @@ class _StatusButtons extends StatelessWidget {
                 child: Text(
                     'Приходът от събитието е записан в касата, затова то не може да се върне като предстоящо. '
                     'Ако е грешка, първо сторнирайте прихода.',
-                    style: TextStyle(fontSize: 14.5, color: Palette.of(context).textMuted)),
+                    style: TextStyle(fontSize: 14, color: Palette.of(context).textMuted)),
               ),
             ]),
           )

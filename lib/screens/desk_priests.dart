@@ -92,7 +92,7 @@ class _DeskPriestsScreenState extends State<DeskPriestsScreen> {
           SizedBox(
             width: 160,
             child: Text(capitalize(title),
-                textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           ),
           IconButton(
             tooltip: 'Следващ месец',

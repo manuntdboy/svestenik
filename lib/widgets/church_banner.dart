@@ -63,12 +63,12 @@ void pickChurch(BuildContext context) {
               children: [
                 const Padding(
                   padding: EdgeInsets.fromLTRB(20, 0, 20, 2),
-                  child: Text('Изберете храм', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                  child: Text('Изберете храм', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                   child: Text('★ – основен храм: най-отгоре и с него се отваря Кайрос.',
-                      style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                      style: TextStyle(fontSize: 14, color: p.textMuted)),
                 ),
                 for (final c in s.myChurches)
                   _ChurchPickTile(church: c, onPick: () {
@@ -190,28 +190,38 @@ class ChurchBanner extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (title != null)
-                  Text(title!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.textMuted)),
+                  Text(title!, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.textMuted)),
                 Text(c.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 3),
                 Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   RoleBadge(role, small: true),
-                  Text(c.settlement, style: TextStyle(fontSize: 13, color: p.textMuted)),
+                  Text(c.settlement, style: TextStyle(fontSize: 14, color: p.textMuted)),
                 ]),
               ]),
             ),
             if (many)
-              Column(mainAxisSize: MainAxisSize.min, children: [
-                // Червена точка – нови съобщения или нещо чакащо в друг мой храм.
-                Badge(
-                  isLabelVisible: (s.chatOn && s.chatUnreadOther().isNotEmpty) || s.waitingElsewhere,
-                  smallSize: 10,
-                  child: const Icon(Icons.unfold_more_rounded),
+              // Ясен бутон вместо дребното „смени“ (натиска се цялата лента).
+              // Червена точка – нови съобщения или нещо чакащо в друг мой храм.
+              Badge(
+                isLabelVisible: (s.chatOn && s.chatUnreadOther().isNotEmpty) || s.waitingElsewhere,
+                smallSize: 10,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                      color: p.surface,
+                      border: Border.all(color: p.border),
+                      borderRadius: BorderRadius.circular(8)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.swap_horiz_rounded, size: 18, color: p.text),
+                    const SizedBox(width: 4),
+                    Text('Смени', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.text)),
+                  ]),
                 ),
-                Text('смени', style: TextStyle(fontSize: 11.5, color: p.textMuted)),
-              ]),
+              ),
           ]),
         ),
       ),
@@ -233,7 +243,7 @@ class ChurchConfirmLine extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: role.color.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: role.color.withValues(alpha: .6)),
       ),
       child: Row(children: [
@@ -243,7 +253,7 @@ class ChurchConfirmLine extends StatelessWidget {
           child: Text.rich(TextSpan(children: [
             const TextSpan(text: 'Записва се в: '),
             TextSpan(text: c.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-          ]), style: const TextStyle(fontSize: 15.5)),
+          ]), style: const TextStyle(fontSize: 16)),
         ),
       ]),
     );

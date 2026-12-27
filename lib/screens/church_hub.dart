@@ -108,7 +108,7 @@ class ChurchHubScreen extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
           children: [
-            const Text('Храм', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+            const Text('Храм', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
             const SizedBox(height: 12),
             const ChurchBanner(),
             const SizedBox(height: 8),
@@ -289,12 +289,12 @@ class HubTile extends StatelessWidget {
                   Text(title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   Text(subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: danger ? red : p.textMuted,
                           fontWeight: danger || warn ? FontWeight.w700 : FontWeight.w400)),
                 ]),
@@ -348,14 +348,14 @@ class WideHubTile extends StatelessWidget {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                      color: color.withValues(alpha: p.dark ? .22 : .15), borderRadius: BorderRadius.circular(10)),
+                      color: color.withValues(alpha: p.dark ? .22 : .15), borderRadius: BorderRadius.circular(8)),
                   child: Icon(icon, size: 21, color: color),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                    Text(subtitle, style: TextStyle(fontSize: 13, color: p.textMuted)),
+                    Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    Text(subtitle, style: TextStyle(fontSize: 14, color: p.textMuted)),
                   ]),
                 ),
                 Icon(Icons.chevron_right_rounded, color: p.textMuted),

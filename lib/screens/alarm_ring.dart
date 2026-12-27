@@ -32,7 +32,7 @@ class AlarmRingScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 Text(n.title.replaceFirst('⏰ ', ''),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
                 Text(n.body,
                     textAlign: TextAlign.center,
@@ -42,7 +42,7 @@ class AlarmRingScreen extends StatelessWidget {
                   height: 72,
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      textStyle: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                      textStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                     ),
                     onPressed: () async {
                       await Notifier.stopAlarm(alarm.id);

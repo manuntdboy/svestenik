@@ -176,7 +176,7 @@ class _ChurchConnectScreenState extends State<ChurchConnectScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: p.heroBg,
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(20),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,13 +185,13 @@ class _ChurchConnectScreenState extends State<ChurchConnectScreen> {
                       const SizedBox(height: 10),
                       Text(c.name,
                           style: const TextStyle(
-                              fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
-                      Text(c.place, style: TextStyle(fontSize: 15, color: p.heroMuted)),
+                              fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
+                      Text(c.place, style: TextStyle(fontSize: 16, color: p.heroMuted)),
                       const SizedBox(height: 8),
                       Text(
                           'Председателят получи известие. Щом ви одобри, ще ви дойде известие '
                           'и храмът ще се отвори тук.',
-                          style: TextStyle(fontSize: 15, color: p.heroMuted)),
+                          style: TextStyle(fontSize: 16, color: p.heroMuted)),
                       const SizedBox(height: 10),
                       OutlinedButton(
                         onPressed: state.refresh,
@@ -223,7 +223,7 @@ class _ChurchConnectScreenState extends State<ChurchConnectScreen> {
                     },
                     onSubmitted: (_) => _join(),
                     style: const TextStyle(
-                        fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 6),
+                        fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: 6),
                     decoration: InputDecoration(
                       hintText: '______',
                       counterText: '',
@@ -262,7 +262,7 @@ class _ChurchConnectScreenState extends State<ChurchConnectScreen> {
                   TextField(
                     controller: _name,
                     textCapitalization: TextCapitalization.sentences,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                     decoration: const InputDecoration(hintText: 'например Св. Николай'),
                   ),
                   const SizedBox(height: 12),
@@ -270,14 +270,14 @@ class _ChurchConnectScreenState extends State<ChurchConnectScreen> {
                   TextField(
                     controller: _place,
                     textCapitalization: TextCapitalization.words,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 12),
                   const FieldLabel('Община'),
                   TextField(
                     controller: _mun,
                     textCapitalization: TextCapitalization.words,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                   ),
                   if (state.currentUser?.dioceseId != null) ...[
                     const SizedBox(height: 12),
@@ -305,7 +305,7 @@ class _ChurchConnectScreenState extends State<ChurchConnectScreen> {
                     const SizedBox(height: 8),
                     Text(_createError!,
                         style: TextStyle(
-                            fontSize: 15,
+                            fontSize: 16,
                             color: Theme.of(context).colorScheme.error,
                             fontWeight: FontWeight.w600)),
                   ],

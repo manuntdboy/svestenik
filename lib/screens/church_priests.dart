@@ -31,11 +31,11 @@ class ChurchPriestsScreen extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
-              Text(church.name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+              Text(church.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
               Text(church.place, style: TextStyle(fontSize: 16, color: p.textMuted)),
               const SizedBox(height: 6),
               Text('Всеки свещеник има свой цвят. Със същия цвят са точките в календара и знакът до всяко събитие.',
-                  style: TextStyle(fontSize: 15, color: p.textMuted)),
+                  style: TextStyle(fontSize: 16, color: p.textMuted)),
               const SizedBox(height: 16),
               for (final (u, m) in priests)
                 Padding(
@@ -65,7 +65,7 @@ class ChurchPriestsScreen extends StatelessWidget {
                               Text(u.id == s.currentUser?.id ? '${u.fullName} (аз)' : u.fullName,
                                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                               Text(m.isManager ? 'Председател' : (m.isCashier ? 'Свещеник · касиер' : 'Свещеник'),
-                                  style: TextStyle(fontSize: 15, color: p.textMuted)),
+                                  style: TextStyle(fontSize: 16, color: p.textMuted)),
                               if (s.staffBadge(u.id) != null) StaffBadge(s.staffBadge(u.id)!),
                               Builder(builder: (context) {
                                 final n = s.visibleEvents
@@ -77,7 +77,7 @@ class ChurchPriestsScreen extends StatelessWidget {
                                         : n == 1
                                             ? '1 предстоящо събитие'
                                             : '$n предстоящи събития',
-                                    style: TextStyle(fontSize: 15, color: p.textMuted));
+                                    style: TextStyle(fontSize: 16, color: p.textMuted));
                               }),
                             ],
                           ),

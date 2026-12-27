@@ -1332,6 +1332,9 @@ class AppState extends ChangeNotifier {
         return 'Имейлът още не е потвърден. Отворете писмото от Кайрос.';
       }
       if (d.contains('suspended')) return kSuspendedText;
+      if (d.contains('too_many_attempts') || e.status == 429) {
+        return 'Твърде много грешни опита. Изчакайте 15 минути или натиснете „Забравена парола?“.';
+      }
       if (e.status == 401 || e.status == 400) return 'Грешно потребителско име или парола.';
       return _friendly(e);
     } on AuthException catch (e) {

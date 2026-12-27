@@ -30,7 +30,7 @@ class ChurchCodeScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
             Text(church.name,
-                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
             Text(church.place, style: TextStyle(fontSize: 16, color: p.textMuted)),
             const SizedBox(height: 16),
             SurfaceCard(
@@ -39,7 +39,7 @@ class ChurchCodeScreen extends StatelessWidget {
                 children: [
                   Text('Код за присъединяване',
                       style: TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w600, color: p.textMuted)),
+                          fontSize: 16, fontWeight: FontWeight.w600, color: p.textMuted)),
                   const SizedBox(height: 6),
                   SelectableText(church.joinCode,
                       style: const TextStyle(
@@ -108,7 +108,7 @@ class ChurchCodeScreen extends StatelessWidget {
                           children: [
                             Text(u.fullName,
                                 style:
-                                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                             Text(m.isManager ? 'Председател' : (m.isCashier ? 'Свещеник · касиер' : 'Свещеник'),
                                 style: TextStyle(fontSize: 14, color: p.textMuted)),
                           ],

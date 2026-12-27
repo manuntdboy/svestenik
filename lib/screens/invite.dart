@@ -93,7 +93,7 @@ class InviteScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Center(
               child: SelectableText(link,
-                  textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: p.textMuted)),
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: p.textMuted)),
             ),
             const SizedBox(height: 22),
             FilledButton.icon(

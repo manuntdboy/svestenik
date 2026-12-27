@@ -159,7 +159,7 @@ class _MetroShellState extends State<MetroShell> with WidgetsBindingObserver {
             Text(where, style: TextStyle(color: Palette.of(ctx).textMuted)),
             const SizedBox(height: 10),
             SelectableText(phone.isEmpty ? 'Няма въведен телефон.' : phone,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           ]),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Затвори'))],
         ),
@@ -358,8 +358,8 @@ class _Header extends StatelessWidget {
       const SizedBox(width: 14),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-          Text(subtitle, style: TextStyle(fontSize: 15, color: p.textMuted)),
+          Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+          Text(subtitle, style: TextStyle(fontSize: 16, color: p.textMuted)),
         ]),
       ),
     ]);
@@ -378,9 +378,9 @@ class _Tiles extends StatelessWidget {
     Widget tile(IconData i, String t, String tab, [int badge = 0]) => Expanded(
           child: Material(
             color: p.surface,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             child: InkWell(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(16),
               onTap: () => onOpen(tab),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -389,7 +389,7 @@ class _Tiles extends StatelessWidget {
                       ? Badge(label: Text('$badge'), child: Icon(i, color: p.primary, size: 26))
                       : Icon(i, color: p.primary, size: 26),
                   const SizedBox(height: 8),
-                  Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 ]),
               ),
             ),
@@ -420,7 +420,7 @@ class _Soon extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(20), children: [
         const YellowTag('Предстои'),
         const SizedBox(height: 12),
-        Text(text, style: TextStyle(fontSize: 17, color: p.textMuted)),
+        Text(text, style: TextStyle(fontSize: 18, color: p.textMuted)),
       ]),
     );
   }
@@ -448,7 +448,7 @@ class _MetroProfile extends StatelessWidget {
                 s.dioceseName(e.dioceseId) ?? '',
                 if (e.vicariateId != null) s.vicariateName(e.vicariateId) ?? '',
               ].where((x) => x.isNotEmpty).join(' · '),
-              style: TextStyle(fontSize: 15, color: p.textMuted)),
+              style: TextStyle(fontSize: 16, color: p.textMuted)),
         if (s.isMetropolitan) ...[
           const SizedBox(height: 20),
           const CallButton(),
@@ -464,7 +464,7 @@ class _MetroProfile extends StatelessWidget {
           ),
         if (s.myChurches.isNotEmpty && s.isAdmin) ...[
           const SizedBox(height: 18),
-          Text('Кайрос започва от', style: TextStyle(fontSize: 15, color: Palette.of(context).textMuted)),
+          Text('Кайрос започва от', style: TextStyle(fontSize: 16, color: Palette.of(context).textMuted)),
           const SizedBox(height: 6),
           SegmentedButton<bool>(
             showSelectedIcon: false,

@@ -122,7 +122,7 @@ class HelpScreen extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 760),
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
             Text('Кратко ръководство за всичко, което Кайрос може за храма. Натиснете раздел, за да го отворите.',
-                style: TextStyle(fontSize: 15.5, color: p.textMuted)),
+                style: TextStyle(fontSize: 16, color: p.textMuted)),
             const SizedBox(height: 12),
             for (final (icon, title, lines) in _sections)
               Padding(
@@ -135,7 +135,7 @@ class HelpScreen extends StatelessWidget {
                   child: ExpansionTile(
                     shape: const Border(),
                     leading: Icon(icon, color: p.primary),
-                    title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                     expandedCrossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -150,7 +150,7 @@ class HelpScreen extends StatelessWidget {
                                   height: 6,
                                   decoration: BoxDecoration(color: p.primary, shape: BoxShape.circle)),
                             ),
-                            Expanded(child: _Linked(l, style: const TextStyle(fontSize: 15.5, height: 1.4))),
+                            Expanded(child: _Linked(l, style: const TextStyle(fontSize: 16, height: 1.4))),
                           ]),
                         ),
                     ],
@@ -159,7 +159,7 @@ class HelpScreen extends StatelessWidget {
               ),
             const SizedBox(height: 8),
             _Linked('Нещо не е ясно или не работи? Пишете на създателя на приложението от „Обратна връзка“ в профила или ми пишете по Viber на 0888 177 738.',
-                style: TextStyle(fontSize: 14.5, color: p.textMuted)),
+                style: TextStyle(fontSize: 14, color: p.textMuted)),
           ]),
         ),
       ),

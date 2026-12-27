@@ -59,7 +59,7 @@ class _CashScreenState extends State<CashScreen> {
         appBar: AppBar(title: const Text('Каса')),
         body: const Padding(
           padding: EdgeInsets.all(24),
-          child: Text('Касата е изключена за този храм.', style: TextStyle(fontSize: 17)),
+          child: Text('Касата е изключена за този храм.', style: TextStyle(fontSize: 18)),
         ),
       );
     }
@@ -146,7 +146,7 @@ class _CashScreenState extends State<CashScreen> {
               label: Text(
                   '${t == null ? 'Чакащи' : t == CashBook.income ? 'Приходна' : t == CashBook.expense ? 'Разходна' : 'Банка'}'
                   ' · ${t == null ? waiting.length : all.where((e) => e.isApproved && e.book == t).length}',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               onSelected: (_) => setState(() {
                 _tab = t;
                 _ret = false;
@@ -155,7 +155,7 @@ class _CashScreenState extends State<CashScreen> {
           ChoiceChip(
             selected: _ret,
             showCheckmark: false,
-            label: Text('Върнати · ${returned.length}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            label: Text('Върнати · ${returned.length}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             onSelected: (_) => setState(() => _ret = true),
           ),
         ]);
@@ -171,7 +171,7 @@ class _CashScreenState extends State<CashScreen> {
           padding: EdgeInsets.all(wide ? 16 : 20),
           decoration: BoxDecoration(
             color: cash < 0 || cash + bank < 0 ? _negativeBg : p.heroBg,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(20),
             border: pendingCount > 0 ? Border.all(color: Palette.yellow, width: 4) : null,
             boxShadow: pendingCount > 0
                 ? [BoxShadow(color: Palette.yellow.withValues(alpha: .45), blurRadius: 18, spreadRadius: 1)]
@@ -197,7 +197,7 @@ class _CashScreenState extends State<CashScreen> {
             // Едро – парите в брой в храма; банката и общото – отдолу.
             Text(cash < 0 ? 'Касата е на минус' : 'В брой в храма',
                 style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 16,
                     color: cash < 0 ? Colors.white : p.heroMuted,
                     fontWeight: cash < 0 ? FontWeight.w800 : FontWeight.w400)),
             const SizedBox(height: 4),
@@ -233,7 +233,7 @@ class _CashScreenState extends State<CashScreen> {
               child: Material(
                 color: p.surface,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14), side: BorderSide(color: p.border)),
+                    borderRadius: BorderRadius.circular(12), side: BorderSide(color: p.border)),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () => showCashEntry(context, o),
@@ -244,9 +244,9 @@ class _CashScreenState extends State<CashScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text('Начално салдо · ${acc == 'bank' ? 'банка' : 'брой'}',
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                       ),
-                      Text(fmtEur(o.amount), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                      Text(fmtEur(o.amount), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                       Icon(Icons.chevron_right_rounded, color: p.textMuted),
                     ]),
                   ),
@@ -273,7 +273,7 @@ class _CashScreenState extends State<CashScreen> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text('Второто одобрение е изключено (проба) – всичко влиза веднага.',
-                    style: TextStyle(fontSize: 13.5, color: Colors.orange.shade700, fontWeight: FontWeight.w700)),
+                    style: TextStyle(fontSize: 14, color: Colors.orange.shade700, fontWeight: FontWeight.w700)),
               ),
             ]),
           ),
@@ -284,7 +284,7 @@ class _CashScreenState extends State<CashScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: Colors.orange.withValues(alpha: .15),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.orange.shade700, width: 2),
               ),
               child: const Row(children: [
@@ -292,7 +292,7 @@ class _CashScreenState extends State<CashScreen> {
                 SizedBox(width: 10),
                 Expanded(
                   child: Text('Второто одобрение е изключено (проба). Всичко влиза веднага.',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
               ]),
             ),
@@ -384,7 +384,7 @@ class _CashScreenState extends State<CashScreen> {
               decoration:
                   BoxDecoration(border: Border(left: BorderSide(color: _ret ? _returnedColor : bookColor(context, _tab), width: 5))),
               child: Text(_ret ? 'Върнати' : _tab == null ? 'Чакат одобрение' : _tab!.bookName,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             ),
           ),
           TextButton.icon(
@@ -436,7 +436,7 @@ class _CashScreenState extends State<CashScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text('Върнатите не влизат в книгите и не се броят. Пазят се, защото записите не се трият.',
-                style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                style: TextStyle(fontSize: 14, color: p.textMuted)),
           ),
       ],
     );
@@ -446,7 +446,7 @@ class _CashScreenState extends State<CashScreen> {
   Widget _heroStat(Palette p, String label, double v, Color c) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 13, color: p.heroMuted)),
+          Text(label, style: TextStyle(fontSize: 14, color: p.heroMuted)),
           Text(fmtEur(v), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c)),
         ],
       );
@@ -515,7 +515,7 @@ class _CashScreenState extends State<CashScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text('Второто одобрение е задължително (решение на създателя).',
-                        style: TextStyle(fontSize: 14.5, color: Palette.of(ctx).textMuted)),
+                        style: TextStyle(fontSize: 14, color: Palette.of(ctx).textMuted)),
                   ),
                 ]),
               )
@@ -573,7 +573,7 @@ class _BookTile extends StatelessWidget {
     return Material(
       color: selected ? c : c.withValues(alpha: p.dark ? .18 : .10),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: alert || selected ? c : c.withValues(alpha: .45), width: alert ? 3 : 1.5),
       ),
       clipBehavior: Clip.antiAlias,
@@ -593,7 +593,7 @@ class _BookTile extends StatelessWidget {
                     : book == null
                         ? (count == 0 ? 'няма' : '$count чакат')
                         : '$count записа',
-                style: TextStyle(fontSize: 13, color: selected ? onC.withValues(alpha: .85) : p.textMuted)),
+                style: TextStyle(fontSize: 14, color: selected ? onC.withValues(alpha: .85) : p.textMuted)),
           ]),
         ),
       ),
@@ -659,13 +659,21 @@ class CashList extends StatelessWidget {
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.textMuted)),
                 Text(s.priestName(e.createdBy), maxLines: 1, overflow: TextOverflow.ellipsis),
                 Text(e.account == 'bank' ? 'банка' : 'в брой'),
+                // Състояние: лек оттенък + цветна точка + неутрален текст (без „цветно върху цветно“).
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-                  decoration: BoxDecoration(color: color.withValues(alpha: .18), borderRadius: BorderRadius.circular(20)),
-                  child: Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                      color: color.withValues(alpha: p.dark ? .22 : .14), borderRadius: BorderRadius.circular(8)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.text)),
+                    ),
+                  ]),
                 ),
                 Text(fmtEur(amount),
                     style: TextStyle(
@@ -716,7 +724,7 @@ class CashRow extends StatelessWidget {
       child: Material(
         color: p.surface,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18), side: BorderSide(color: p.border)),
+            borderRadius: BorderRadius.circular(16), side: BorderSide(color: p.border)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => showCashEntry(context, e),
@@ -726,7 +734,7 @@ class CashRow extends StatelessWidget {
               SizedBox(
                 width: 54,
                 child: Text(e.ref.isEmpty ? '—' : e.ref,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.primary)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.primary)),
               ),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -740,12 +748,12 @@ class CashRow extends StatelessWidget {
                         if (e.account == 'bank' && e.book != CashBook.transfer) 'банка',
                         if (status.isNotEmpty) status,
                       ].join(' · '),
-                      style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                      style: TextStyle(fontSize: 14, color: p.textMuted)),
                 ]),
               ),
               Text(fmtEur(shownAmount),
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: 18,
                     fontWeight: FontWeight.w800,
                     fontFeatures: const [FontFeature.tabularFigures()],
                     color: e.isReturned || e.reversedBy != null
@@ -775,7 +783,7 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
       Widget row(String a, String b) => Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(width: 130, child: Text(a, style: TextStyle(fontSize: 15, color: p.textMuted))),
+              SizedBox(width: 130, child: Text(a, style: TextStyle(fontSize: 16, color: p.textMuted))),
               Expanded(child: Text(b, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
             ]),
           );
@@ -803,7 +811,7 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
             if (ev != null) row('Събитие', '${ev.kind.label} · ${fmtDayLong(ev.startsAt)}'),
             if (e.backdated) row('Задна дата', 'Записан в приключен месец – с второ одобрение'),
             const SizedBox(height: 8),
-            const Text('История', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const Text('История', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             ..._history(ctx, s, e),
             const SizedBox(height: 8),
@@ -831,7 +839,7 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
               const SizedBox(height: 10),
               Text('Записът е от банковото извлечение. Ако е грешно, сторнира се цялото извлечение – '
                   'от „Банка“ → редът на извлечението.',
-                  style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                  style: TextStyle(fontSize: 14, color: p.textMuted)),
             ],
             if (canReverse) ...[
               const SizedBox(height: 14),
@@ -855,7 +863,7 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
               ),
               const SizedBox(height: 6),
               Text('Записите не се изтриват. Сторното е обратен запис със същата сума и причина.',
-                  style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                  style: TextStyle(fontSize: 14, color: p.textMuted)),
             ],
           ]),
         ),
@@ -898,8 +906,8 @@ List<Widget> _history(BuildContext context, AppState s, CashEntry e) {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(icon, size: 20, color: color),
           const SizedBox(width: 10),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600))),
-          if (at != null) Text(_stamp.format(at), style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+          if (at != null) Text(_stamp.format(at), style: TextStyle(fontSize: 14, color: p.textMuted)),
         ]),
       ),
   ];
@@ -973,7 +981,7 @@ class _CashReviewCardState extends State<CashReviewCard> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: p.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Palette.yellow, width: 2),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -986,7 +994,7 @@ class _CashReviewCardState extends State<CashReviewCard> {
           ),
         ]),
         const SizedBox(height: 6),
-        Text(fmtEur(e.amount.abs()), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+        Text(fmtEur(e.amount.abs()), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
         Text(
             [
               if (e.book != CashBook.transfer) e.categoryLabel,
@@ -994,7 +1002,7 @@ class _CashReviewCardState extends State<CashReviewCard> {
               s.priestName(e.createdBy),
             ].join(' · '),
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-        if (e.note.isNotEmpty) Text(e.note, style: TextStyle(fontSize: 15, color: p.textMuted)),
+        if (e.note.isNotEmpty) Text(e.note, style: TextStyle(fontSize: 16, color: p.textMuted)),
         const SizedBox(height: 12),
         Row(children: [
           Expanded(child: OutlinedButton(onPressed: _busy ? null : () => go(false), child: const Text('Върни'))),
@@ -1194,7 +1202,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
                     'Въвежда се веднъж${st.hasBank ? ' за брой и веднъж за банката' : ''}. '
                     'Ако е сгрешено: натиснете го в касата → „Сторно“ с причина → въведете ново. '
                     'Не се брои като приход.',
-                    style: TextStyle(fontSize: 15, color: p.textMuted)),
+                    style: TextStyle(fontSize: 16, color: p.textMuted)),
               ),
             if (_book != CashBook.transfer && _book != CashBook.opening) ...[
               section(
@@ -1275,12 +1283,12 @@ class _CashEntryFormState extends State<CashEntryForm> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                       color: Palette.yellow.withValues(alpha: .25),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: Palette.yellow)),
                   child: Text(
                       'Месецът на тази дата е приключен. Записът ще е „със задна дата“ и '
                       '${s.cashierOf(s.currentChurchId!) == null ? 'ще бъде отбелязан така' : 'ще чака одобрение от другия от двамата'}.',
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 ),
               ),
             section(
@@ -1309,7 +1317,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
                             : _book == CashBook.expense
                                 ? 'До ${fmtEur(st.limitEur)} на ден влиза направо; над това чака другия от двамата.'
                                 : 'Движението с банката чака одобрение от другия от двамата.',
-                style: TextStyle(fontSize: 14.5, color: p.textMuted)),
+                style: TextStyle(fontSize: 14, color: p.textMuted)),
             const SizedBox(height: 16),
             const ChurchConfirmLine(),
             const SizedBox(height: 12),

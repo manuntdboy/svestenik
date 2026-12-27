@@ -45,7 +45,7 @@ class ProfileScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10)),
             child: Icon(icon, size: 20, color: c ?? p.primary),
           ),
-          title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           subtitle: subtitle.isEmpty ? null : Text(subtitle, style: TextStyle(fontSize: 14, color: p.textMuted)),
           trailing: Icon(Icons.chevron_right_rounded, color: p.textMuted),
           onTap: onTap,
@@ -75,11 +75,11 @@ class ProfileScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
       children: [
         const Text('Профил',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
         const SizedBox(height: 12),
         Material(
           color: p.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: p.border)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: p.border)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => go(const MyProfileScreen()),
@@ -88,11 +88,11 @@ class ProfileScreen extends StatelessWidget {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(u.fullName, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
-                    Text('@${u.username}', style: TextStyle(fontSize: 15, color: p.textMuted)),
-                    if (u.email.isNotEmpty) Text(u.email, style: TextStyle(fontSize: 15, color: p.textMuted)),
+                    Text(u.fullName, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                    Text('@${u.username}', style: TextStyle(fontSize: 16, color: p.textMuted)),
+                    if (u.email.isNotEmpty) Text(u.email, style: TextStyle(fontSize: 16, color: p.textMuted)),
                     const SizedBox(height: 4),
-                    Text('Моят профил', style: TextStyle(fontSize: 15, color: p.primary, fontWeight: FontWeight.w700)),
+                    Text('Моят профил', style: TextStyle(fontSize: 16, color: p.primary, fontWeight: FontWeight.w700)),
                   ]),
                 ),
                 Icon(Icons.chevron_right_rounded, color: p.textMuted),
@@ -240,7 +240,7 @@ class _NotifyScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text('Напомнянията идват като известия на телефона, дори когато приложението е затворено.',
-                  style: TextStyle(fontSize: 15, color: p.textMuted)),
+                  style: TextStyle(fontSize: 16, color: p.textMuted)),
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () async {
@@ -398,7 +398,7 @@ class _HelpHubScreen extends StatelessWidget {
                 const Text('За приложението', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
                 Text('Кайрос${buildNumber > 0 ? ' · версия $buildNumber' : ''}',
-                    style: TextStyle(fontSize: 15, color: p.textMuted)),
+                    style: TextStyle(fontSize: 16, color: p.textMuted)),
                 const SizedBox(height: 4),
                 const Text('Димитър Костадинов (създател)',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
@@ -469,7 +469,7 @@ class _WidgetSettingsState extends State<_WidgetSettings> {
         Text(
             'Задръжте пръст на празно място на началния екран → „Уиджети“ → Кайрос. '
             'Има три: „Следващо“, „Днес и утре“ (с дежурния) и „Месец“. Докосване отваря деня.',
-            style: TextStyle(fontSize: 15, color: p.textMuted, height: 1.35)),
+            style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.35)),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _hide,
@@ -517,7 +517,7 @@ class _WebPushCardState extends State<_WebPushCard> {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(icon, color: s.webPush == 'granted' ? p.primary : p.textMuted),
           const SizedBox(width: 12),
-          Expanded(child: Text(text, style: TextStyle(fontSize: 15, color: p.textMuted, height: 1.35))),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.35))),
         ]),
         if (s.webPush == 'default') ...[
           const SizedBox(height: 12),

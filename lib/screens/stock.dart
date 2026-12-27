@@ -43,7 +43,7 @@ class _StockScreenState extends State<StockScreen> {
         appBar: AppBar(title: const Text('Склад')),
         body: const Padding(
           padding: EdgeInsets.all(24),
-          child: Text('Складът е изключен за този храм.', style: TextStyle(fontSize: 17)),
+          child: Text('Складът е изключен за този храм.', style: TextStyle(fontSize: 18)),
         ),
       );
     }
@@ -53,7 +53,7 @@ class _StockScreenState extends State<StockScreen> {
         body: Padding(
           padding: const EdgeInsets.all(24),
           child: Text('Складът се води от председателя и касиера.',
-              style: TextStyle(fontSize: 17, color: p.textMuted)),
+              style: TextStyle(fontSize: 18, color: p.textMuted)),
         ),
       );
     }
@@ -188,7 +188,7 @@ class _SectionTile extends StatelessWidget {
     return Material(
       color: selected ? c : c.withValues(alpha: p.dark ? .18 : .10),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: alert ?? (selected ? c : c.withValues(alpha: .45)), width: alert != null ? 3 : 1.5),
       ),
       clipBehavior: Clip.antiAlias,
@@ -201,9 +201,9 @@ class _SectionTile extends StatelessWidget {
                 color: selected ? Colors.white : c),
             const SizedBox(height: 6),
             Text(section == StockSection.candles ? 'Свещи' : 'Ценни книжа',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: selected ? Colors.white : p.text)),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: selected ? Colors.white : p.text)),
             Text(section == StockSection.candles ? 'в килограми' : 'на брой',
-                style: TextStyle(fontSize: 13, color: selected ? Colors.white70 : p.textMuted)),
+                style: TextStyle(fontSize: 14, color: selected ? Colors.white70 : p.textMuted)),
           ]),
         ),
       ),
@@ -244,17 +244,17 @@ class _ItemCard extends StatelessWidget {
                             ? 'Под границата (${item.qty(min)}) – заредете'
                             : 'Предупреждение при ${item.qty(min)}',
                     style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 14,
                         fontWeight: alert != null ? FontWeight.w700 : FontWeight.w400,
                         color: alert == _red ? _red : p.textMuted)),
                 if (s.stockPrice(church, item) case final pr?)
                   Text('Покупна: ${fmtEur(pr)} за ${item.section == StockSection.candles ? 'кг' : 'брой'}',
-                      style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                      style: TextStyle(fontSize: 14, color: p.textMuted)),
               ]),
             ),
             Text(item.qty(qty),
                 style: TextStyle(
-                    fontSize: 26,
+                    fontSize: 28,
                     fontWeight: FontWeight.w800,
                     color: alert == _red ? _red : p.text,
                     fontFeatures: const [FontFeature.tabularFigures()])),
@@ -362,7 +362,7 @@ class _ItemCard extends StatelessWidget {
                 controlAffinity: ListTileControlAffinity.leading,
                 value: toCash,
                 onChanged: (v) => set(() => toCash = v ?? false),
-                title: Text('Запиши и разход в касата (${fmtEur(total)})', style: const TextStyle(fontSize: 15)),
+                title: Text('Запиши и разход в касата (${fmtEur(total)})', style: const TextStyle(fontSize: 16)),
                 subtitle: Text(item.section == StockSection.candles ? 'Свещи (доставка)' : 'Ценни книжа (доставка)'),
               ),
           ],
@@ -381,7 +381,7 @@ class _ItemCard extends StatelessWidget {
                 s.cashSettings(church).approvalsOff || s.cashierOf(church) == null
                     ? 'Изписването влиза веднага.'
                     : 'Изписването чака одобрение от другия от двамата.',
-                style: TextStyle(fontSize: 13.5, color: Palette.of(ctx).textMuted)),
+                style: TextStyle(fontSize: 14, color: Palette.of(ctx).textMuted)),
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отказ')),
@@ -549,7 +549,7 @@ Future<void> showStockHistory(BuildContext context, StockItem item) async {
                                 s.eventById(m.eventId!)!.forWhom,
                               if (m.note.isNotEmpty) m.note,
                             ].where((x) => x.isNotEmpty).join(' · '),
-                            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                         Text(
                             [
                               s.priestName(m.createdBy),
@@ -562,7 +562,7 @@ Future<void> showStockHistory(BuildContext context, StockItem item) async {
                               if (m.autoReason == 'single') 'без второ одобрение',
                               if (m.autoReason == 'off') 'одобрението е изключено',
                             ].join(' · '),
-                            style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                            style: TextStyle(fontSize: 14, color: p.textMuted)),
                       ]),
                     ),
                     Text('${m.qty > 0 ? '+' : '−'}${item.qty(m.qty.abs())}',
@@ -592,25 +592,32 @@ class LowStockCard extends StatelessWidget {
     final church = s.currentChurchId!;
     final bal = s.stockOf(church);
     final out = items.any((i) => bal[i]! <= 0);
+    final p = Palette.of(context);
+    // Неутрална карта с цветна черта вляво; червен кръг само когато нещо е свършило.
     return Material(
-      color: (out ? _red : Palette.yellow).withValues(alpha: .18),
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20), side: BorderSide(color: out ? _red : Palette.yellow, width: 2)),
+      color: p.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: p.border)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockScreen())),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
+        child: Container(
+          decoration: BoxDecoration(border: Border(left: BorderSide(color: out ? _red : Palette.yellow, width: 3))),
+          padding: const EdgeInsets.fromLTRB(13, 16, 16, 16),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.inventory_2_outlined, color: out ? _red : null),
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: out ? _red : p.chipBg, shape: BoxShape.circle),
+              child: Icon(Icons.inventory_2_outlined, size: 22, color: out ? Colors.white : p.text),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Склад: заредете', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                const Text('Склад: заредете', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 for (final i in items)
                   Text('${i.label}: остават ${i.qty(bal[i]!)}',
-                      style: TextStyle(fontSize: 15, fontWeight: bal[i]! <= 0 ? FontWeight.w800 : FontWeight.w500)),
+                      style: TextStyle(fontSize: 16, fontWeight: bal[i]! <= 0 ? FontWeight.w800 : FontWeight.w500)),
               ]),
             ),
           ]),
@@ -672,7 +679,7 @@ class _StockReviewCardState extends State<StockReviewCard> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: p.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Palette.yellow, width: 2),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -680,8 +687,8 @@ class _StockReviewCardState extends State<StockReviewCard> {
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.textMuted)),
         const SizedBox(height: 6),
         Text('${m.item.label}: −${m.item.qty(m.qty.abs())}',
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        Text('${m.note} · ${s.priestName(m.createdBy)}', style: const TextStyle(fontSize: 15)),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        Text('${m.note} · ${s.priestName(m.createdBy)}', style: const TextStyle(fontSize: 16)),
         const SizedBox(height: 12),
         Row(children: [
           Expanded(child: OutlinedButton(onPressed: _busy ? null : () => go(false), child: const Text('Върни'))),
@@ -863,7 +870,7 @@ List<Widget> auditArchive(BuildContext context, AppState s, String church) {
             Row(children: [
               Expanded(
                 child: Text('Ревизия · ${_stamp.format(b.first.createdAt)}',
-                    style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               ),
               if (manager)
                 IconButton(
@@ -882,7 +889,7 @@ List<Widget> auditArchive(BuildContext context, AppState s, String church) {
                   },
                 ),
             ]),
-            Text('Извърши: ${s.priestName(b.first.createdBy)}', style: const TextStyle(fontSize: 15)),
+            Text('Извърши: ${s.priestName(b.first.createdBy)}', style: const TextStyle(fontSize: 16)),
             if (b.first.note.isNotEmpty)
               Text(b.first.note, style: TextStyle(fontSize: 14, color: p.textMuted)),
             const SizedBox(height: 8),
@@ -890,10 +897,10 @@ List<Widget> auditArchive(BuildContext context, AppState s, String church) {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: (b.every((a) => a.diff == 0) ? Colors.green : Colors.orange).withValues(alpha: .12),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Text('Резултат: ${summary(b)}',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             ),
             const SizedBox(height: 6),
             for (final a in b) _AuditLine(audit: a),
@@ -947,8 +954,8 @@ class _AuditLine extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(children: [
-        Expanded(child: Text(a.item.label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
-        Text('книга ${a.bookQty} · преброено ${a.counted}', style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+        Expanded(child: Text(a.item.label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+        Text('книга ${a.bookQty} · преброено ${a.counted}', style: TextStyle(fontSize: 14, color: p.textMuted)),
         const SizedBox(width: 10),
         SizedBox(
           width: 70,
@@ -956,7 +963,7 @@ class _AuditLine extends StatelessWidget {
               d == 0 ? 'точно' : '${d > 0 ? '+' : '−'}${a.item.qty(d.abs())}',
               textAlign: TextAlign.end,
               style: TextStyle(
-                  fontSize: 14.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: d == 0 ? Colors.green.shade700 : (d < 0 ? _red : Colors.orange.shade700))),
         ),
@@ -1002,11 +1009,11 @@ class _StockAuditScreenState extends State<StockAuditScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(i.label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              Text('по книга ${i.qty(bal[i]!)}', style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+              Text('по книга ${i.qty(bal[i]!)}', style: TextStyle(fontSize: 14, color: p.textMuted)),
               if (d != null)
                 Text(d == 0 ? 'съвпада' : (d < 0 ? 'липсват ${i.qty(-d)}' : 'в повече ${i.qty(d)}'),
                     style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: d == 0 ? Colors.green.shade700 : (d < 0 ? _red : Colors.orange.shade700))),
             ]),
@@ -1017,7 +1024,7 @@ class _StockAuditScreenState extends State<StockAuditScreen> {
               controller: _c[i],
               keyboardType: TextInputType.number,
               textAlign: TextAlign.end,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
               decoration: InputDecoration(hintText: 'преброено', suffixText: i.unit),
               onChanged: (_) => setState(() {}),
             ),
@@ -1035,7 +1042,7 @@ class _StockAuditScreenState extends State<StockAuditScreen> {
             Text(
                 'Преброете и въведете колко има реално. Попълнете само видовете, които сте броили. '
                 'Ревизията е проверка – не променя наличността и не влиза в складовата книга.',
-                style: TextStyle(fontSize: 14.5, color: p.textMuted, height: 1.4)),
+                style: TextStyle(fontSize: 14, color: p.textMuted, height: 1.4)),
             const SizedBox(height: 14),
             const Text('Свещи', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
@@ -1172,7 +1179,7 @@ class _StockOrderScreenState extends State<StockOrderScreen> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
             Text('Видовете под границата са най-отгоре. Попълнете колко да се поръча и изпратете списъка.',
-                style: TextStyle(fontSize: 14.5, color: p.textMuted, height: 1.4)),
+                style: TextStyle(fontSize: 14, color: p.textMuted, height: 1.4)),
             const SizedBox(height: 14),
             for (final i in items)
               Builder(builder: (context) {
@@ -1192,7 +1199,7 @@ class _StockOrderScreenState extends State<StockOrderScreen> {
                         Text('налично ${i.qty(bal[i]!)}${alert != null ? ' · под границата' : ''}'
                             '${s.stockPrice(church, i) == null ? '' : ' · ${fmtEur(s.stockPrice(church, i)!)}/${i.section == StockSection.candles ? 'кг' : 'бр.'}'}',
                             style: TextStyle(
-                                fontSize: 13.5,
+                                fontSize: 14,
                                 fontWeight: alert != null ? FontWeight.w700 : FontWeight.w400,
                                 color: alert == _red ? _red : p.textMuted)),
                       ]),
@@ -1203,7 +1210,7 @@ class _StockOrderScreenState extends State<StockOrderScreen> {
                         controller: _c[i],
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.end,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                         decoration: InputDecoration(hintText: '0', suffixText: i.unit),
                       ),
                     ),
@@ -1290,7 +1297,7 @@ class _BookRow extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${m.kindLabel} · ${m.item.label}',
-                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               Text(
                   [
                     if (ev != null) '${ev.kind.label}${ev.forWhom.isEmpty ? '' : ' – ${ev.forWhom}'}',
@@ -1299,13 +1306,13 @@ class _BookRow extends StatelessWidget {
                     DateFormat('HH:mm').format(m.createdAt),
                     ...status,
                   ].join(' · '),
-                  style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                  style: TextStyle(fontSize: 14, color: p.textMuted)),
             ]),
           ),
           const SizedBox(width: 10),
           Text('${inbound ? '+' : '−'}${m.item.qty(m.qty.abs())}',
               style: TextStyle(
-                  fontSize: 17,
+                  fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: m.isApproved ? (inbound ? Colors.green.shade700 : _red) : p.textMuted,
                   decoration: m.isReturned ? TextDecoration.lineThrough : null)),

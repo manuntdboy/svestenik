@@ -56,7 +56,7 @@ Future<void> showCallSheet(BuildContext context) async {
                 contentPadding: EdgeInsets.zero,
                 value: picked.contains(x['user_id']),
                 onChanged: (v) => set(() => v == true ? picked.add('${x['user_id']}') : picked.remove(x['user_id'])),
-                title: Text(_personName(x), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                title: Text(_personName(x), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 subtitle: Text(_staffRole(x)),
               ),
             const SizedBox(height: 8),
@@ -104,10 +104,10 @@ class CallsMadeCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('ПОВИКАНИ ДНЕС',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 1.6, color: p.primary)),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.6, color: p.primary)),
         const SizedBox(height: 6),
         for (final c in calls)
           Padding(
@@ -157,8 +157,8 @@ class CallButton extends StatelessWidget {
         height: 60,
         child: FilledButton.icon(
           style: FilledButton.styleFrom(
-              textStyle: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+              textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
           icon: const Icon(Icons.notifications_active_rounded, size: 26),
           label: const Text('Повикай'),
           onPressed: () => showCallSheet(context),
@@ -200,10 +200,10 @@ class UpcomingMetroEvents extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('ДНЕС И ПРЕДСТОЯЩИ',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 1.6, color: p.primary)),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.6, color: p.primary)),
             const SizedBox(height: 8),
             if (list.isEmpty)
-              Text('Няма записи в календара.', style: TextStyle(fontSize: 15, color: p.textMuted)),
+              Text('Няма записи в календара.', style: TextStyle(fontSize: 16, color: p.textMuted)),
             for (final e in list)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
@@ -212,7 +212,7 @@ class UpcomingMetroEvents extends StatelessWidget {
                     width: 92,
                     child: Text(
                         DateUtils.isSameDay(e.startsAt, today) ? 'днес\n${_when(e)}' : '${_dmF.format(e.startsAt)}\n${_when(e)}',
-                        style: TextStyle(color: p.textMuted, fontSize: 13.5)),
+                        style: TextStyle(color: p.textMuted, fontSize: 14)),
                   ),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -325,7 +325,7 @@ class _EventTile extends StatelessWidget {
               ),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(e.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  Text(e.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   if ((e.place ?? '').isNotEmpty) Text(e.place!, style: TextStyle(color: p.textMuted)),
                   if ((e.note ?? '').isNotEmpty)
                     Text(e.note!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.textMuted)),
@@ -536,7 +536,7 @@ class _DioceseChurchScreenState extends State<DioceseChurchScreen> {
         'България',
       ].where((x) => x.trim().isNotEmpty).join(', ');
       body = ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 32), children: [
-        Text('${d['name']}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+        Text('${d['name']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         Text('${d['settlement']}', style: TextStyle(fontSize: 16, color: p.textMuted)),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -544,14 +544,14 @@ class _DioceseChurchScreenState extends State<DioceseChurchScreen> {
           const SizedBox(width: 8),
           Expanded(
               child: Text(addr.isEmpty ? 'Адресът не е въведен.' : '$addr, ${d['settlement']}',
-                  style: TextStyle(fontSize: 15, color: addr.isEmpty ? p.textMuted : null))),
+                  style: TextStyle(fontSize: 16, color: addr.isEmpty ? p.textMuted : null))),
         ]),
         if (bul.isNotEmpty) ...[
           const SizedBox(height: 6),
           Row(children: [
             Icon(Icons.badge_outlined, size: 20, color: p.textMuted),
             const SizedBox(width: 8),
-            SelectableText('Булстат $bul', style: const TextStyle(fontSize: 15)),
+            SelectableText('Булстат $bul', style: const TextStyle(fontSize: 16)),
           ]),
         ],
         const SizedBox(height: 10),
@@ -620,7 +620,7 @@ class LockedGrid extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
         child: Text('ПРЕДСТОИ',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 1.6, color: p.textMuted)),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.6, color: p.textMuted)),
       ),
       Wrap(spacing: 10, runSpacing: 10, children: [
         for (final f in items)
@@ -635,7 +635,7 @@ class LockedGrid extends StatelessWidget {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(f.icon, color: p.textMuted, size: 22),
                   const SizedBox(width: 8),
-                  Text(f.title, style: TextStyle(fontSize: 15.5, color: p.textMuted, fontWeight: FontWeight.w600)),
+                  Text(f.title, style: TextStyle(fontSize: 16, color: p.textMuted, fontWeight: FontWeight.w600)),
                   const SizedBox(width: 6),
                   Icon(Icons.lock_outline_rounded, size: 16, color: p.textMuted),
                 ]),
@@ -664,7 +664,7 @@ class LockedScreen extends StatelessWidget {
           const YellowTag('Предстои'),
         ]),
         const SizedBox(height: 12),
-        Text(f.text, style: TextStyle(fontSize: 17, color: p.textMuted)),
+        Text(f.text, style: TextStyle(fontSize: 18, color: p.textMuted)),
       ]),
     );
   }

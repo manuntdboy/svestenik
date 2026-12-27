@@ -108,10 +108,10 @@ Future<void> answerCall(BuildContext context, MetroCall c) async {
       icon: Icon(Icons.notifications_active_rounded, size: 40, color: Notifier.callColor),
       title: const Text('Митрополитът ви вика'),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('$who ви вика в кабинета.', style: const TextStyle(fontSize: 17)),
+        Text('$who ви вика в кабинета.', style: const TextStyle(fontSize: 18)),
         if ((c.note ?? '').isNotEmpty) ...[
           const SizedBox(height: 10),
-          Text(c.note!, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          Text(c.note!, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         ],
         const SizedBox(height: 8),
         Text(hm(c.createdAt), style: TextStyle(color: p.textMuted)),

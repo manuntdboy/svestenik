@@ -215,8 +215,8 @@ ThemeData buildTheme(Palette p) {
   final t = base.textTheme.apply(bodyColor: p.text, displayColor: p.text);
   return base.copyWith(
     textTheme: t.copyWith(
-      bodyLarge: t.bodyLarge?.copyWith(fontSize: 17),
-      bodyMedium: t.bodyMedium?.copyWith(fontSize: 17),
+      bodyLarge: t.bodyLarge?.copyWith(fontSize: 18),
+      bodyMedium: t.bodyMedium?.copyWith(fontSize: 18),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: p.bg,
@@ -258,7 +258,7 @@ ThemeData buildTheme(Palette p) {
         minimumSize: const Size.fromHeight(52),
         shape: const StadiumBorder(),
         side: BorderSide(color: p.primary, width: 1.5),
-        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
       ),
     ),
     textButtonTheme: TextButtonThemeData(

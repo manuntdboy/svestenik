@@ -70,7 +70,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   child: Text(
                       'Влязохте с временна парола от председателя. Изберете своя парола – '
                       'с нея ще влизате от сега нататък.',
-                      style: TextStyle(fontSize: 16.5, color: p.textMuted, height: 1.4)),
+                      style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.4)),
                 ),
               TextField(
                 controller: _p1,
@@ -99,7 +99,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   padding: const EdgeInsets.only(top: 10),
                   child: Text(_error!,
                       style: TextStyle(
-                          fontSize: 15.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.error)),
+                          fontSize: 16, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.error)),
                 ),
               const SizedBox(height: 18),
               FilledButton(

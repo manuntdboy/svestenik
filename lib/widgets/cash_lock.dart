@@ -136,7 +136,7 @@ class _PinScreenState extends State<_PinScreen> {
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 26, letterSpacing: 10),
+              style: const TextStyle(fontSize: 28, letterSpacing: 10),
               decoration: InputDecoration(errorText: _error, hintText: '••••'),
               onSubmitted: (_) => _go(),
             ),

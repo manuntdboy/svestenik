@@ -120,7 +120,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
     final p = Palette.of(context);
     final s = AppScope.of(context);
     final visible = _visible(s);
-    final hint = TextStyle(fontSize: 13.5, color: p.textMuted);
+    final hint = TextStyle(fontSize: 14, color: p.textMuted);
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -134,10 +134,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
           children: [
             const Text('Помогнете ни да подобрим Кайрос',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.2)),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.2)),
             const SizedBox(height: 8),
             Text('Две минути. Оценете разделите, които ползвате – всяко мнение помага Кайрос да стане по-добър.',
-                style: TextStyle(fontSize: 15.5, color: p.textMuted, height: 1.4)),
+                style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.4)),
             const SizedBox(height: 14),
             SurfaceCard(
               padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
@@ -147,7 +147,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                 contentPadding: EdgeInsets.zero,
                 value: _anonymous,
                 onChanged: (v) => setState(() => _anonymous = v),
-                title: const Text('Анонимно', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+                title: const Text('Анонимно', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 subtitle: Text(_anonymous ? 'Създателят няма да вижда кой е писал' : 'Създателят ще вижда името Ви',
                     style: hint),
               ),
@@ -159,7 +159,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: SurfaceCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text(name, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+                    Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
                     Align(
                       alignment: Alignment.centerLeft,
@@ -187,7 +187,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
               ),
             SurfaceCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Text('Какво липсва?', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+                const Text('Какво липсва?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _missing,
@@ -207,7 +207,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
             SurfaceCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Text('Бихте ли препоръчали Кайрос на колега?',
-                    style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 Text('0 – не, 10 – непременно', style: hint),
                 const SizedBox(height: 10),
@@ -222,7 +222,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
             const SizedBox(height: 10),
             SurfaceCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Text('Колко често отваряте Кайрос?', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+                const Text('Колко често отваряте Кайрос?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final e in surveyFrequencyNames.entries)
@@ -237,7 +237,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
             const SizedBox(height: 10),
             SurfaceCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Text('Откъде разбрахте за Кайрос?', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+                const Text('Откъде разбрахте за Кайрос?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final e in surveySourceNames.entries)
@@ -331,11 +331,11 @@ class _Score extends StatelessWidget {
       child: Material(
         color: selected ? p.primary : Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(8),
           side: BorderSide(color: selected ? p.primary : p.border, width: 1.2),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(8),
           onTap: onTap,
           child: SizedBox(
             height: 42,
@@ -343,7 +343,7 @@ class _Score extends StatelessWidget {
               child: FittedBox(
                 child: Text('$n',
                     style: TextStyle(
-                        fontSize: 15.5, fontWeight: FontWeight.w700, color: selected ? p.onPrimary : p.text)),
+                        fontSize: 16, fontWeight: FontWeight.w700, color: selected ? p.onPrimary : p.text)),
               ),
             ),
           ),

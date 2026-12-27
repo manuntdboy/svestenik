@@ -62,7 +62,7 @@ class _CalendarFeedScreenState extends State<CalendarFeedScreen> {
           padding: const EdgeInsets.only(bottom: 6),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SizedBox(width: 22, child: Text(n, style: TextStyle(fontWeight: FontWeight.w800, color: p.primary))),
-            Expanded(child: Text(t, style: const TextStyle(fontSize: 15, height: 1.35))),
+            Expanded(child: Text(t, style: const TextStyle(fontSize: 16, height: 1.35))),
           ]),
         );
     return Scaffold(
@@ -75,7 +75,7 @@ class _CalendarFeedScreenState extends State<CalendarFeedScreen> {
                 child: ListView(padding: const EdgeInsets.fromLTRB(18, 10, 18, 32), children: [
                   Text('Събитията от Кайрос се появяват сами в календара на телефона ви – и в уиджета му. '
                       'Записвате само в Кайрос; Google и iPhone само ги показват.',
-                      style: TextStyle(fontSize: 15.5, color: p.textMuted)),
+                      style: TextStyle(fontSize: 16, color: p.textMuted)),
                   const SizedBox(height: 16),
                   SegmentedButton<String>(
                     segments: const [
@@ -90,7 +90,7 @@ class _CalendarFeedScreenState extends State<CalendarFeedScreen> {
                       f['scope'] == 'church'
                           ? 'Вашите събития и дежурства, плюс споделените събития и дежурствата на колегите.'
                           : 'Събитията, на които служите, личните ви събития, дежурствата и почивките ви.',
-                      style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                      style: TextStyle(fontSize: 14, color: p.textMuted)),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('С имената (за кого е събитието)'),
@@ -101,13 +101,13 @@ class _CalendarFeedScreenState extends State<CalendarFeedScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text('ВАШАТА ЛИЧНА ВРЪЗКА',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 1.4, color: p.primary)),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.4, color: p.primary)),
                   const SizedBox(height: 6),
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                         color: p.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: p.border)),
-                    child: SelectableText(_https, style: const TextStyle(fontSize: 13)),
+                    child: SelectableText(_https, style: const TextStyle(fontSize: 14)),
                   ),
                   const SizedBox(height: 10),
                   FilledButton.icon(

@@ -75,7 +75,7 @@ class PriestProfileScreen extends StatelessWidget {
             const SizedBox(height: 12),
             Text(u.fullName,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
             Text(
                 [m.isManager ? 'Председател' : (m.isCashier ? 'Свещеник · касиер' : 'Свещеник'), s.churchName(churchId)].join(' · '),
                 textAlign: TextAlign.center,
@@ -89,7 +89,7 @@ class PriestProfileScreen extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(me ? 'Вашият цвят в календара' : 'Цвят в календара',
-                  style: TextStyle(fontSize: 15, color: p.textMuted)),
+                  style: TextStyle(fontSize: 16, color: p.textMuted)),
             ]),
             if (me) ...[
               const SizedBox(height: 12),
@@ -104,7 +104,7 @@ class PriestProfileScreen extends StatelessWidget {
               SurfaceCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text('Телефон', style: TextStyle(fontSize: 14, color: p.textMuted)),
-                  Text(u.phone, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                  Text(u.phone, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 10),
                   ContactButtons(u.phone),
                 ]),
@@ -121,7 +121,7 @@ class PriestProfileScreen extends StatelessWidget {
                       Flexible(
                         child: Text(extra == null ? value : '$value\n$extra',
                             textAlign: TextAlign.end,
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                       ),
                     ]),
                   );
@@ -155,7 +155,7 @@ class PriestProfileScreen extends StatelessWidget {
                 child: Material(
                   color: p.surface,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18), side: BorderSide(color: p.border)),
+                      borderRadius: BorderRadius.circular(16), side: BorderSide(color: p.border)),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: () => Navigator.push(context,
@@ -193,19 +193,19 @@ class PriestProfileScreen extends StatelessWidget {
               Container(
                 decoration: BoxDecoration(
                   color: p.surface,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: p.border),
                 ),
                 child: SwitchListTile(
                   value: m.isCashier,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   title: const Text('Касиер',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   subtitle: Text(
                       'Вижда и води касата на храма. Останалите свещеници нямат достъп. '
                       'В храма може да има само един касиер.',
-                      style: TextStyle(fontSize: 15, color: p.textMuted)),
+                      style: TextStyle(fontSize: 16, color: p.textMuted)),
                   onChanged: (v) async {
                     try {
                       await s.setPermission(churchId, u.id, 'cash', v);
@@ -240,7 +240,7 @@ class PriestProfileScreen extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text('Предложихте ${u.fullName} за председател. Щом приеме, става председател, '
                           'а вие – редови свещеник.',
-                          style: TextStyle(fontSize: 15, color: p.textMuted)),
+                          style: TextStyle(fontSize: 16, color: p.textMuted)),
                       const SizedBox(height: 10),
                       OutlinedButton(
                         onPressed: () async {
@@ -348,7 +348,7 @@ Future<void> showTempPassword(BuildContext context, String churchId, String user
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Кажете на $name:', style: const TextStyle(fontSize: 16)),
         const SizedBox(height: 10),
-        if (uname.isNotEmpty) Text('Потребител: $uname', style: const TextStyle(fontSize: 17)),
+        if (uname.isNotEmpty) Text('Потребител: $uname', style: const TextStyle(fontSize: 18)),
         SelectableText(pass,
             style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 3)),
         const SizedBox(height: 8),

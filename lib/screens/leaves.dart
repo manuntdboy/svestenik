@@ -41,7 +41,7 @@ class LeavesScreen extends StatelessWidget {
             controller: note,
             maxLength: 500,
             textCapitalization: TextCapitalization.sentences,
-            style: const TextStyle(fontSize: 17),
+            style: const TextStyle(fontSize: 18),
             decoration: const InputDecoration(hintText: 'Бележка (по желание)'),
           ),
         ]),
@@ -111,7 +111,7 @@ class LeavesScreen extends StatelessWidget {
                   color: cut ? const Color(0xFFFBE7D3) : bg, borderRadius: BorderRadius.circular(12)),
               child: Text(l.statusLabel,
                   style: TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w700, color: cut ? const Color(0xFF7A3E0C) : fg)),
+                      fontSize: 14, fontWeight: FontWeight.w700, color: cut ? const Color(0xFF7A3E0C) : fg)),
             ),
             if (canEnd)
               TextButton(
@@ -154,7 +154,7 @@ class LeavesScreen extends StatelessWidget {
             children: [
               Text('Почивката е за цели дни. Одобрените виждат всички в храма в календара, '
                   'а в тези дни свещеникът не излиза за избор при записване на събитие.',
-                  style: TextStyle(fontSize: 15, color: p.textMuted)),
+                  style: TextStyle(fontSize: 16, color: p.textMuted)),
               const SizedBox(height: 14),
               FilledButton.icon(
                 onPressed: () => _request(context),
@@ -201,7 +201,7 @@ class LeaveRequestScreen extends StatelessWidget {
     Widget body;
     if (l == null) {
       body = Text('Заявката е оттеглена или отменена.',
-          style: TextStyle(fontSize: 17, color: p.textMuted));
+          style: TextStyle(fontSize: 18, color: p.textMuted));
     } else if (l.status == LeaveStatus.pending && s.isManagerOf(l.churchId)) {
       body = LeaveReviewCard(leave: l);
     } else {
@@ -218,13 +218,13 @@ class LeaveRequestScreen extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(s.priestName(l.userId),
-                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             ),
           ]),
           const SizedBox(height: 10),
           Text('${fmtLeavePeriod(l)} · ${l.days == 1 ? '1 ден' : '${l.days} дни'}',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          if (l.note.isNotEmpty) Text(l.note, style: TextStyle(fontSize: 15, color: p.textMuted)),
+          if (l.note.isNotEmpty) Text(l.note, style: TextStyle(fontSize: 16, color: p.textMuted)),
           const SizedBox(height: 14),
           Row(children: [
             Icon(
@@ -249,7 +249,7 @@ class LeaveRequestScreen extends StatelessWidget {
                             : rejected
                                 ? 'Не е одобрена'
                                 : 'Чака одобрение от председателя',
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           ]),
           ...leaveNotes(context, l),
           if (approved && s.isManagerOf(l.churchId) && !_isOver(l)) ...[
@@ -294,7 +294,7 @@ bool _isOver(LeaveRequest l) {
 /// Коментари към почивката: решение на председателя и прекратяване.
 List<Widget> leaveNotes(BuildContext context, LeaveRequest l) {
   final p = Palette.of(context);
-  final style = TextStyle(fontSize: 14.5, color: p.text, fontStyle: FontStyle.italic);
+  final style = TextStyle(fontSize: 14, color: p.text, fontStyle: FontStyle.italic);
   final dm = DateFormat('d.MM');
   return [
     if (l.decisionNote.isNotEmpty)
@@ -306,12 +306,12 @@ List<Widget> leaveNotes(BuildContext context, LeaveRequest l) {
       Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Text('Прекратена – по план до ${dm.format(l.plannedEnd!)}, последен ден ${dm.format(l.end)}.',
-            style: TextStyle(fontSize: 14.5, color: p.textMuted)),
+            style: TextStyle(fontSize: 14, color: p.textMuted)),
       ),
     if (l.status == LeaveStatus.ended)
       Padding(
         padding: const EdgeInsets.only(top: 4),
-        child: Text('Отменена от председателя преди да започне.', style: TextStyle(fontSize: 14.5, color: p.textMuted)),
+        child: Text('Отменена от председателя преди да започне.', style: TextStyle(fontSize: 14, color: p.textMuted)),
       ),
     if (l.endNote.isNotEmpty)
       Padding(

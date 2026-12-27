@@ -133,7 +133,7 @@ class CashGuideScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
                 child: Text('Всичко за касата и склада на едно място. Натиснете част, за да я отворите.',
-                    style: TextStyle(fontSize: 15.5, color: p.textMuted, height: 1.4)),
+                    style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.4)),
               ),
               Material(
                 color: p.surface,
@@ -171,14 +171,14 @@ class CashGuideScreen extends StatelessWidget {
               BoxDecoration(color: color.withValues(alpha: .2), borderRadius: BorderRadius.circular(10)),
           child: Icon(icon, size: 20, color: color),
         ),
-        title: Text(title, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: p.text)),
+        title: Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.text)),
         children: [
           for (final l in lines)
             Padding(
               padding: const EdgeInsets.only(bottom: 7),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('•  ', style: TextStyle(fontSize: 15, color: color, height: 1.45)),
-                Expanded(child: Text(l, style: TextStyle(fontSize: 15, height: 1.45, color: p.text))),
+                Text('•  ', style: TextStyle(fontSize: 16, color: color, height: 1.45)),
+                Expanded(child: Text(l, style: TextStyle(fontSize: 16, height: 1.45, color: p.text))),
               ]),
             ),
         ],

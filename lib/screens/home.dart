@@ -46,7 +46,7 @@ class HomeScreen extends StatelessWidget {
                     children: [
                       Text(fmtDayLong(now),
                           style: TextStyle(
-                              fontSize: 15, color: p.textMuted, fontWeight: FontWeight.w500)),
+                              fontSize: 16, color: p.textMuted, fontWeight: FontWeight.w500)),
                       const SizedBox(height: 2),
                       Row(children: [
                         Flexible(
@@ -58,7 +58,7 @@ class HomeScreen extends StatelessWidget {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                    fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                                    fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
                           ),
                         ),
                         if (xmas) ...[const SizedBox(width: 6), const FestiveStar(size: 30)],
@@ -100,7 +100,7 @@ class HomeScreen extends StatelessWidget {
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                   icon: const Icon(Icons.add_rounded),
-                  label: const Text('Нова служба', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  label: const Text('Нова служба', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   onPressed: () => Navigator.push(
                       context, MaterialPageRoute(builder: (_) => EventFormScreen(draft: s.newEventDraft(DateTime.now())))),
                 ),
@@ -184,7 +184,7 @@ class _NextEventCard extends StatelessWidget {
                       style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   Text('Натиснете тук, за да добавите събитие.',
-                      style: TextStyle(fontSize: 15, color: p.heroMuted)),
+                      style: TextStyle(fontSize: 16, color: p.heroMuted)),
                 ] else
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -262,7 +262,7 @@ class _PendingCardState extends State<_PendingCard> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: p.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Palette.yellow, width: 2),
       ),
       child: Column(
@@ -275,11 +275,11 @@ class _PendingCardState extends State<_PendingCard> {
           ]),
           const SizedBox(height: 10),
           Text(widget.user.fullName,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
           if (widget.user.username.isNotEmpty)
-            Text('@${widget.user.username}', style: TextStyle(fontSize: 15, color: p.textMuted)),
+            Text('@${widget.user.username}', style: TextStyle(fontSize: 16, color: p.textMuted)),
           Text('въведе кода на храма и иска да се присъедини',
-              style: TextStyle(fontSize: 15, color: p.textMuted)),
+              style: TextStyle(fontSize: 16, color: p.textMuted)),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(
@@ -343,7 +343,7 @@ class _AloneCardState extends State<_AloneCard> {
         ]),
         const SizedBox(height: 8),
         Text('Кайрос е най-полезен, когато целият храм е вътре. Поканете колегите си с едно докосване.',
-            style: TextStyle(fontSize: 15, color: p.textMuted, height: 1.4)),
+            style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.4)),
         const SizedBox(height: 12),
         FilledButton.icon(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
@@ -461,7 +461,7 @@ class _FirstStepsCardState extends State<_FirstStepsCard> {
                   child: Text('Първи стъпки', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 ),
                 Text('$done от ${steps.length}',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: green)),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: green)),
                 const SizedBox(width: 8),
               ]),
               const SizedBox(height: 8),
@@ -480,7 +480,7 @@ class _FirstStepsCardState extends State<_FirstStepsCard> {
               const SizedBox(height: 6),
               for (final (title, sub, ok, tap) in steps)
                 InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                   onTap: ok ? null : tap,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -497,7 +497,7 @@ class _FirstStepsCardState extends State<_FirstStepsCard> {
                                 color: ok ? p.textMuted : p.text,
                                 decoration: ok ? TextDecoration.lineThrough : null,
                               )),
-                          if (!ok) Text(sub, style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                          if (!ok) Text(sub, style: TextStyle(fontSize: 14, color: p.textMuted)),
                         ]),
                       ),
                       if (!ok) Icon(Icons.chevron_right_rounded, color: p.textMuted),

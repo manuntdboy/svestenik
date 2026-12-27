@@ -61,7 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
           'Обадете се на председателя на вашия храм.\n\n'
           'Той ще ви даде временна парола (от „Свещеници“ → вашето име). '
           'Влезте с нея и приложението ще ви помоли да изберете нова.',
-          style: TextStyle(fontSize: 17),
+          style: TextStyle(fontSize: 18),
         ),
       ),
     );
@@ -87,13 +87,13 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 14),
             Text('Кайрос · тестова версия',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.textMuted)),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.textMuted)),
             const SizedBox(height: 14),
             const Text('Добре дошли',
                 style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
             const SizedBox(height: 4),
             Text('Влезте, за да видите календара си.',
-                style: TextStyle(fontSize: 17, color: p.textMuted)),
+                style: TextStyle(fontSize: 18, color: p.textMuted)),
             const SizedBox(height: 24),
             const FieldLabel('Потребителско име или имейл'),
             TextField(
@@ -189,14 +189,14 @@ void _showAbout(BuildContext context) {
     showDragHandle: true,
     builder: (ctx) {
       final p = Palette.of(ctx);
-      const big = TextStyle(fontSize: 17.5, height: 1.45);
+      const big = TextStyle(fontSize: 18, height: 1.45);
       return SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Кайрос', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
             Text('Храмът ви – в джоба.',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: p.primary)),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: p.primary)),
             const SizedBox(height: 16),
             const Text(
                 'Службите, дежурствата, почивките, касата и разговорите между отците – на едно място и винаги актуални.',

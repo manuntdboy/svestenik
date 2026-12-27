@@ -72,7 +72,7 @@ class ChristmasCardScreen extends StatelessWidget {
                     AspectRatio(
                       aspectRatio: 360 / 300,
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(20),
                         child: const DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: RadialGradient(
@@ -95,8 +95,8 @@ class ChristmasCardScreen extends StatelessWidget {
                         'на семейството Ви и на Вашия храм.',
                         style: TextStyle(fontSize: 18, height: 1.5, color: p.textMuted)),
                     const SizedBox(height: 18),
-                    Text('Създателят на Кайрос', style: TextStyle(fontSize: 15.5, color: p.textMuted)),
-                    const Text('Димитър Костадинов', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                    Text('Създателят на Кайрос', style: TextStyle(fontSize: 16, color: p.textMuted)),
+                    const Text('Димитър Костадинов', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                   ]),
                 ),
                 Padding(
@@ -299,9 +299,9 @@ class ChristmasBanner extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               // От 1 януари лентата става новогодишна (звездата и снежинките остават до 6-и).
               Text(DateTime.now().month == 1 ? 'Честита Нова ${DateTime.now().year} година!' : 'Христос се роди!',
-                  style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               Text(DateTime.now().month == 1 ? 'Мир, здраве и благословия' : 'Светли Рождественски празници',
-                  style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                  style: TextStyle(fontSize: 14, color: p.textMuted)),
             ]),
           ),
         ]),
@@ -456,7 +456,7 @@ class NewYearCardScreen extends StatelessWidget {
                     AspectRatio(
                       aspectRatio: 360 / 300,
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(20),
                         child: DecoratedBox(
                           decoration: const BoxDecoration(
                             gradient: LinearGradient(
@@ -494,8 +494,8 @@ class NewYearCardScreen extends StatelessWidget {
                     Text('Нека новата година бъде мирна, здрава и благословена – за Вас, за близките Ви и за Вашия храм.',
                         style: TextStyle(fontSize: 18, height: 1.5, color: p.textMuted)),
                     const SizedBox(height: 18),
-                    Text('Създателят на Кайрос', style: TextStyle(fontSize: 15.5, color: p.textMuted)),
-                    const Text('Димитър Костадинов', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                    Text('Създателят на Кайрос', style: TextStyle(fontSize: 16, color: p.textMuted)),
+                    const Text('Димитър Костадинов', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                   ]),
                 ),
                 Padding(

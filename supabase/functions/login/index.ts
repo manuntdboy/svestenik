@@ -57,12 +57,29 @@ serveCors(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  // Твърде много грешни опита за това име през последните 15 минути?
+  const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+  const { count: fails } = await admin
+    .from("login_attempts")
+    .select("*", { count: "exact", head: true })
+    .eq("username", username)
+    .gte("at", since);
+  if ((fails ?? 0) >= 5) return json(429, { error: "too_many_attempts" });
+  const failed = async () => {
+    await admin.from("login_attempts").insert({ username });
+    // Старите опити не трябват.
+    await admin.from("login_attempts").delete().lt("at", new Date(Date.now() - 24 * 3600 * 1000).toISOString());
+  };
+
   const { data: profile } = await admin
     .from("profiles")
     .select("id")
     .eq("username", username)
     .maybeSingle();
-  if (!profile) return json(401, WRONG);
+  if (!profile) {
+    await failed();
+    return json(401, WRONG);
+  }
 
   const { data: userData, error: userErr } = await admin.auth.admin.getUserById(profile.id);
   const email = userData?.user?.email;
@@ -76,8 +93,11 @@ serveCors(async (req) => {
     if (error?.message?.toLowerCase().includes("banned")) {
       return json(401, { error: "suspended" });
     }
+    await failed();
     return json(401, WRONG);
   }
+  // Успешен вход – броенето започва отначало.
+  await admin.from("login_attempts").delete().eq("username", username);
 
   return json(200, {
     access_token: data.session.access_token,

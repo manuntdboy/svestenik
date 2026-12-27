@@ -218,7 +218,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Text(monthTitle,
-                            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
                       ),
                       _RoundButton(Icons.chevron_right_rounded, 'Следващ месец', () => _shift(1), size: 40),
                       const Spacer(),
@@ -284,7 +284,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             shape: const StadiumBorder(),
             icon: const Icon(Icons.add_rounded, size: 26),
             label: const Text('Ново събитие',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           ),
         ),
       ],
@@ -331,7 +331,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text('Дежурен: ${s.priestName(du.userId)} · ${fmtDutyPeriod(du.start, du.end)}',
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
               ]),
             ),
@@ -359,7 +359,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     '${s.priestName(l.userId)} – почивка'
                     '${l.start == l.end ? '' : ' (${fmtLeavePeriod(l)})'}'
                     '${l.status == LeaveStatus.pending ? ' · чака одобрение' : ''}',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.chipText)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: p.chipText)),
               ),
             ]),
           ),
@@ -368,7 +368,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         SurfaceCard(
           radius: 20,
           child: Text('Няма събития за този ден.',
-              style: TextStyle(fontSize: 17, color: p.textMuted)),
+              style: TextStyle(fontSize: 18, color: p.textMuted)),
         ),
       for (final e in events)
         Padding(
@@ -435,9 +435,9 @@ class _ViewSwitch extends StatelessWidget {
           button: true,
           child: Material(
             color: active ? p.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             child: InkWell(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               onTap: () => onChanged(v),
               child: SizedBox(
                 height: 44,
@@ -457,7 +457,7 @@ class _ViewSwitch extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: p.chipBg, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: p.chipBg, borderRadius: BorderRadius.circular(12)),
       child: Row(children: [
         item(CalView.day, 'Ден'),
         const SizedBox(width: 4),
@@ -535,7 +535,7 @@ class _DayCell extends StatelessWidget {
               ),
               child: Text('${day.day}',
                   style: TextStyle(
-                      fontSize: 17,
+                      fontSize: 18,
                       fontWeight: selected || today ? FontWeight.w800 : FontWeight.w600,
                       color: selected
                           ? p.onPrimary
@@ -561,7 +561,7 @@ class _DayCell extends StatelessWidget {
                   ),
                 if (dots.length > (leaves.isEmpty ? 3 : 2))
                   Text('+${dots.length - (leaves.isEmpty ? 3 : 2)}',
-                      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: p.textMuted)),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.textMuted)),
                 if (leaves.isNotEmpty)
                   Icon(Icons.beach_access_rounded, size: 12, color: leaves.first),
               ],
@@ -609,7 +609,7 @@ class _WeekStrip extends StatelessWidget {
                 children: [
                   Text(_weekdayShort[i],
                       style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: today ? p.text : p.textMuted,
                           fontWeight: today ? FontWeight.w700 : FontWeight.w400)),
                   const SizedBox(height: 2),
@@ -671,7 +671,7 @@ class _MonthGrid extends StatelessWidget {
                   width: 44,
                   child: Text(w,
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: p.textMuted)),
+                      style: TextStyle(fontSize: 14, color: p.textMuted)),
                 ),
             ],
           ),
@@ -766,7 +766,7 @@ class _BigMonth extends StatelessWidget {
                   decoration: isToday ? BoxDecoration(color: p.primary, shape: BoxShape.circle) : null,
                   child: Text('${d.day}',
                       style: TextStyle(
-                          fontSize: 14.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: isToday ? p.onPrimary : p.text)),
                 ),
@@ -777,7 +777,7 @@ class _BigMonth extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: p.priest(s.priestIndex(cid, duty.userId)))),
                   ),
@@ -786,7 +786,7 @@ class _BigMonth extends StatelessWidget {
                 Text('почивка: ${short(s.priestName(l.userId))}${leaves.length > 1 ? ' +${leaves.length - 1}' : ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: p.textMuted, fontStyle: FontStyle.italic)),
+                    style: TextStyle(fontSize: 12, color: p.textMuted, fontStyle: FontStyle.italic)),
               const SizedBox(height: 2),
               for (final e in events.take(max))
                 Container(
@@ -812,7 +812,7 @@ class _BigMonth extends StatelessWidget {
                 ),
               if (events.length > max)
                 Text('+ още ${events.length - max}',
-                    style: TextStyle(fontSize: 11.5, color: p.primary, fontWeight: FontWeight.w700)),
+                    style: TextStyle(fontSize: 12, color: p.primary, fontWeight: FontWeight.w700)),
             ]),
             );
             }),
@@ -836,7 +836,7 @@ class _BigMonth extends StatelessWidget {
               Expanded(
                 child: Text(w,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13.5, color: p.textMuted, fontWeight: FontWeight.w700)),
+                    style: TextStyle(fontSize: 14, color: p.textMuted, fontWeight: FontWeight.w700)),
               ),
           ]),
         ),
@@ -923,7 +923,7 @@ class _EventRow extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                             color: past ? p.textMuted : mainColor)),
                     Text('до ${fmtTime(e.endsAt)}',
-                        style: TextStyle(fontSize: 13, color: subColor)),
+                        style: TextStyle(fontSize: 14, color: subColor)),
                   ],
                 ),
               ),

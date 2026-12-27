@@ -172,7 +172,7 @@ extension on DeskFrame {
             Text(chipTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: p.text)),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.text)),
             Text(chipSubtitle,
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.textMuted)),
           ]),
@@ -197,16 +197,16 @@ extension on DeskFrame {
               child: Tooltip(
                 message: 'Начало и обновяване',
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                   onTap: onLogo,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                     child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic, children: [
-                      Text('Кайрос', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: logoColor)),
+                      Text('Кайрос', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: logoColor)),
                       if (logoSuffix != null) ...[
                         const SizedBox(width: 6),
-                        Text(logoSuffix!, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.textMuted)),
+                        Text(logoSuffix!, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.textMuted)),
                       ],
                     ]),
                   ),
@@ -241,7 +241,7 @@ extension on DeskFrame {
                 child: Material(
                   color: p.bg,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10), side: BorderSide(color: p.border)),
+                      borderRadius: BorderRadius.circular(8), side: BorderSide(color: p.border)),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: st._openSearch,
@@ -262,7 +262,7 @@ extension on DeskFrame {
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                           decoration: BoxDecoration(
                               border: Border.all(color: p.border), borderRadius: BorderRadius.circular(5)),
-                          child: Text(mac ? '⌘ K' : 'Ctrl K', style: TextStyle(fontSize: 11, color: p.textMuted)),
+                          child: Text(mac ? '⌘ K' : 'Ctrl K', style: TextStyle(fontSize: 12, color: p.textMuted)),
                         ),
                       ]),
                     ),
@@ -306,7 +306,7 @@ extension on DeskFrame {
                   radius: 17,
                   backgroundColor: p.primary,
                   child: Text(userInitials,
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.onPrimary)),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onPrimary)),
                 ),
                 const SizedBox(width: 10),
                 ConstrainedBox(
@@ -331,8 +331,7 @@ extension on DeskFrame {
       if (it.section != null) {
         children.add(Padding(
           padding: const EdgeInsets.fromLTRB(14, 16, 12, 6),
-          child: Text(it.section!.toUpperCase(),
-              style: TextStyle(fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w700, color: p.textMuted)),
+          child: Text(it.section!, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.textMuted)),
         ));
       }
       final on = it.id == current;
@@ -340,7 +339,7 @@ extension on DeskFrame {
         padding: const EdgeInsets.symmetric(vertical: 1),
         child: Material(
           color: on ? p.primary.withValues(alpha: .14) : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => onSelect(it.id),
@@ -359,7 +358,7 @@ extension on DeskFrame {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 15,
+                          fontSize: 16,
                           fontWeight: on ? FontWeight.w700 : FontWeight.w500,
                           color: on ? p.text : p.textMuted)),
                 ),
@@ -376,7 +375,7 @@ extension on DeskFrame {
         Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(10, 12, 10, 12), children: children)),
         Padding(
           padding: const EdgeInsets.fromLTRB(22, 8, 12, 14),
-          child: Text(footer, style: TextStyle(fontSize: 11.5, color: p.textMuted)),
+          child: Text(footer, style: TextStyle(fontSize: 12, color: p.textMuted)),
         ),
       ]),
     );
@@ -446,7 +445,7 @@ class _SearchDialogState extends State<_SearchDialog> {
               },
               child: TextField(
                 autofocus: true,
-                style: const TextStyle(fontSize: 17),
+                style: const TextStyle(fontSize: 18),
                 decoration: InputDecoration(
                   hintText: widget.hint,
                   prefixIcon: const Icon(Icons.search_rounded),
@@ -528,9 +527,7 @@ class DeskTable extends StatelessWidget {
             for (var i = 0; i < columns.length; i++)
               cell(
                   i,
-                  Text(columns[i].$1.toUpperCase(),
-                      style: TextStyle(
-                          fontSize: 11.5, letterSpacing: .8, fontWeight: FontWeight.w700, color: p.textMuted))),
+                  Text(columns[i].$1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.textMuted))),
           ]),
         ),
         for (var r = 0; r < rows.length; r++)

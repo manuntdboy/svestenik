@@ -321,7 +321,7 @@ Widget _box(Palette p, {required Widget child, double width = 270, EdgeInsets? p
       padding: padding ?? const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: p.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: p.border),
       ),
       child: child,
@@ -380,7 +380,7 @@ Widget _artCalendar(Palette p) {
             decoration: sel ? BoxDecoration(color: p.primary, shape: BoxShape.circle) : null,
             child: Text('$n',
                 style: TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w600, color: sel ? p.onPrimary : p.text)),
+                    fontSize: 14, fontWeight: FontWeight.w600, color: sel ? p.onPrimary : p.text)),
           ),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             for (final c in dots[n] ?? const <Color>[])
@@ -397,7 +397,7 @@ Widget _artCalendar(Palette p) {
 
   return _box(p,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Text('Декември', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        const Text('Декември', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         for (var r = 0; r < 4; r++) Row(children: [for (var c = 1; c <= 7; c++) cell(r * 7 + c)]),
       ]));
@@ -413,7 +413,7 @@ Widget _artHome(Palette p) => Column(mainAxisSize: MainAxisSize.min, children: [
             const SizedBox(width: 12),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Дежурен тази седмица', style: TextStyle(fontSize: 12, color: p.textMuted)),
-              const Text('о. Николай Петров', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              const Text('о. Николай Петров', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             ]),
           ])),
       const SizedBox(height: 12),
@@ -422,7 +422,7 @@ Widget _artHome(Palette p) => Column(mainAxisSize: MainAxisSize.min, children: [
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: p.heroBg,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: p.heroBorder),
         ),
         child: Row(children: [
@@ -430,7 +430,7 @@ Widget _artHome(Palette p) => Column(mainAxisSize: MainAxisSize.min, children: [
               style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: Colors.white, height: 1)),
           const SizedBox(width: 14),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('УТРЕ', style: TextStyle(fontSize: 11, letterSpacing: 1.2, color: p.heroMuted)),
+            Text('УТРЕ', style: TextStyle(fontSize: 12, letterSpacing: 1.2, color: p.heroMuted)),
             const Text('Кръщене',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
           ]),
@@ -453,15 +453,15 @@ Widget _artLeave(Palette p) {
                     margin: const EdgeInsets.symmetric(horizontal: 2),
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     decoration: (k >= 1 && k <= 3)
-                        ? BoxDecoration(color: teal, borderRadius: BorderRadius.circular(10))
+                        ? BoxDecoration(color: teal, borderRadius: BorderRadius.circular(8))
                         : null,
                     child: Column(children: [
                       Text(days[k],
                           style: TextStyle(
-                              fontSize: 11, color: (k >= 1 && k <= 3) ? Colors.white70 : p.textMuted)),
+                              fontSize: 12, color: (k >= 1 && k <= 3) ? Colors.white70 : p.textMuted)),
                       Text('${21 + k}',
                           style: TextStyle(
-                              fontSize: 15,
+                              fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: (k >= 1 && k <= 3) ? Colors.white : p.text)),
                     ]),
@@ -512,20 +512,20 @@ Widget _artNotify(Palette p) => Row(mainAxisSize: MainAxisSize.min, children: [
       Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: const Color(0xFF2F4F7A), borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: const Color(0xFF2F4F7A), borderRadius: BorderRadius.circular(16)),
             child: _bar(const Color(0xFFCFE0F7), 70)),
         const SizedBox(height: 10),
         Padding(
           padding: const EdgeInsets.only(left: 22),
           child: Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(18)),
+              decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(16)),
               child: _bar(p.onPrimary.withValues(alpha: .5), 60)),
         ),
         const SizedBox(height: 10),
         Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: const Color(0xFF2E6B52), borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: const Color(0xFF2E6B52), borderRadius: BorderRadius.circular(16)),
             child: _bar(const Color(0xFFD7EFE3), 52)),
       ]),
     ]);
@@ -533,9 +533,9 @@ Widget _artNotify(Palette p) => Row(mainAxisSize: MainAxisSize.min, children: [
 Widget _artChair(Palette p) => Column(mainAxisSize: MainAxisSize.min, children: [
       _box(p,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('ЗАЯВКА ЗА ПОЧИВКА', style: TextStyle(fontSize: 11, letterSpacing: 1.2, color: p.textMuted)),
+            Text('ЗАЯВКА ЗА ПОЧИВКА', style: TextStyle(fontSize: 12, letterSpacing: 1.2, color: p.textMuted)),
             const SizedBox(height: 4),
-            const Text('о. Георги · 22–24 дек.', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            const Text('о. Георги · 22–24 дек.', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             Row(children: [
               Expanded(child: _pill('Откажи', p.surfaceAlt, p.textMuted)),
@@ -558,7 +558,7 @@ Widget _artCash(Palette p) => Stack(clipBehavior: Clip.none, children: [
             decoration: const BoxDecoration(
                 color: Color(0xFF3F6FB5), borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
             child: const Text('Касова книга',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -642,7 +642,7 @@ Widget _artHub(Palette p) {
         height: 50,
         decoration: BoxDecoration(
           color: p.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: p.border),
         ),
         clipBehavior: Clip.antiAlias,
@@ -695,7 +695,7 @@ Widget _artProfile(Palette p) {
               const SizedBox(width: 11),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(rows[k].$2, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                  Text(rows[k].$2, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                   if (rows[k].$3.isNotEmpty)
                     Text(rows[k].$3, style: TextStyle(fontSize: 12, color: p.textMuted)),
                 ]),
@@ -720,13 +720,13 @@ Widget _artVoice(Palette p) {
           const SizedBox(width: 8),
           SizedBox(
               width: 62,
-              child: Text(label, style: TextStyle(fontSize: 13, color: value != null ? p.text : p.textMuted))),
+              child: Text(label, style: TextStyle(fontSize: 14, color: value != null ? p.text : p.textMuted))),
           Expanded(
             child: Text(value ?? '…',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    fontSize: 13.5, fontWeight: FontWeight.w700, color: value != null ? p.text : p.textMuted)),
+                    fontSize: 14, fontWeight: FontWeight.w700, color: value != null ? p.text : p.textMuted)),
           ),
         ]),
       );
@@ -838,7 +838,7 @@ Widget _amt(Palette p, String amt, String what, Color c, {bool struck = false}) 
         ),
         Expanded(
             child: Text(what,
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: p.textMuted))),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: p.textMuted))),
       ]),
     );
 
@@ -876,13 +876,13 @@ Widget _artCashApprove(Palette p) => _box(p,
             child: Text('− 230,00 €', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _cRed))),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(color: _cOrange.withValues(alpha: .2), borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: _cOrange.withValues(alpha: .2), borderRadius: BorderRadius.circular(8)),
           child: const Text('Чака одобрение',
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _cOrange)),
         ),
       ]),
       const SizedBox(height: 4),
-      Text('Ремонти и поддръжка · банка', style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+      Text('Ремонти и поддръжка · банка', style: TextStyle(fontSize: 14, color: p.textMuted)),
       const SizedBox(height: 12),
       Row(children: [
         Expanded(child: _pill('Одобри', _cGreen, Colors.white)),
@@ -911,7 +911,7 @@ Widget _artCashStock(Palette p) {
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+            Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
             if (low)
               const Text('под минимума',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _cRed)),
@@ -937,8 +937,8 @@ Widget _artCashMonth(Palette p) => SizedBox(
               _tintIcon(Icons.notifications_outlined, _cOrange, size: 38),
               const SizedBox(width: 12),
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Приключете касата', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-                Text('31 декември · 18:00', style: TextStyle(fontSize: 13, color: p.textMuted)),
+                const Text('Приключете касата', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                Text('31 декември · 18:00', style: TextStyle(fontSize: 14, color: p.textMuted)),
               ]),
             ])),
         const SizedBox(height: 10),
@@ -999,7 +999,7 @@ Widget _artCashOrders(Palette p) => Stack(clipBehavior: Clip.none, children: [
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
         decoration: BoxDecoration(
           color: const Color(0xFFF4EFE3),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFFD8CFBB)),
         ),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

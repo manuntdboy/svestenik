@@ -76,12 +76,12 @@ class DutyNowCard extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(now != null ? (mine ? 'Вие сте дежурен' : 'Дежурен') : 'Следващ дежурен',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.textMuted, letterSpacing: .3)),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.textMuted, letterSpacing: .3)),
                   Text(s.priestName(d.userId),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                  Text(fmtDutyPeriod(d.start, d.end), style: const TextStyle(fontSize: 14.5)),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  Text(fmtDutyPeriod(d.start, d.end), style: const TextStyle(fontSize: 14)),
                 ]),
               ),
               if (!mine && (user?.phone ?? '').isNotEmpty)
@@ -167,14 +167,14 @@ class _DutyScreenState extends State<DutyScreen> {
                 ]),
                 const SizedBox(height: 6),
                 Text('Вие избирате началото и края – всеки храм сменя дежурството в свой ден.',
-                    style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                    style: TextStyle(fontSize: 14, color: p.textMuted)),
                 const SizedBox(height: 12),
               ] else
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text('Графика прави председателят. Можете да предложите размяна на свое дежурство '
                       '– натиснете го в списъка.',
-                      style: TextStyle(fontSize: 14.5, color: p.textMuted)),
+                      style: TextStyle(fontSize: 14, color: p.textMuted)),
                 ),
               SegmentedButton<bool>(
                 showSelectedIcon: false,
@@ -194,13 +194,13 @@ class _DutyScreenState extends State<DutyScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 6, bottom: 8),
                     child: Text(capitalize(_month(d.start)),
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                   ),
                 _DutyRow(duty: d),
               ],
               if (mySwaps.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                const Text('Моите молби за размяна', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                const Text('Моите молби за размяна', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
                 for (final w in mySwaps) _MySwapRow(swap: w),
               ],
@@ -255,15 +255,15 @@ class _DutyRow extends StatelessWidget {
                     Row(children: [
                       Expanded(
                         child: Text(fmtDutyPeriod(d.start, d.end),
-                            style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                       ),
-                      Text(d.days == 1 ? '1 ден' : '${d.days} дни', style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                      Text(d.days == 1 ? '1 ден' : '${d.days} дни', style: TextStyle(fontSize: 14, color: p.textMuted)),
                     ]),
                     const SizedBox(height: 2),
-                    Text(s.priestName(d.userId), style: const TextStyle(fontSize: 15.5)),
+                    Text(s.priestName(d.userId), style: const TextStyle(fontSize: 16)),
                     if (d.note.isNotEmpty) Text(d.note, style: TextStyle(fontSize: 14, color: p.textMuted)),
                     if (current)
-                      Text('дежурен сега', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: color)),
+                      Text('дежурен сега', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: color)),
                     if (leave != null && future)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
@@ -276,11 +276,11 @@ class _DutyRow extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text('Размяна: ${swap.statusLabel}',
-                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFFB7791F))),
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFFB7791F))),
                       ),
                     if (!manager && mine && future && swap == null)
                       Text('Натиснете, за да предложите размяна',
-                          style: TextStyle(fontSize: 13, color: p.textMuted)),
+                          style: TextStyle(fontSize: 14, color: p.textMuted)),
                   ]),
                 ),
               ),
@@ -313,7 +313,7 @@ class _MySwapRow extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
                   '${a == null ? '' : fmtDutyPeriod(a.start, a.end)} ⇄ ${b == null ? '' : fmtDutyPeriod(b.start, b.end)}',
-                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               Text('с ${s.priestName(w.toUser)} · ${w.statusLabel}', style: TextStyle(fontSize: 14, color: p.textMuted)),
               if (w.reason.isNotEmpty)
                 Text('„${w.reason}“', style: const TextStyle(fontSize: 14, fontStyle: FontStyle.italic)),
@@ -360,7 +360,7 @@ Future<void> showDutyForm(BuildContext context, {Duty? duty, DateTime? day}) asy
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(duty == null ? 'Ново дежурство' : 'Дежурство',
-                style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               initialValue: user,
@@ -415,7 +415,7 @@ Future<void> showDutyForm(BuildContext context, {Duty? duty, DateTime? day}) asy
                 child: Text(
                     '${s.priestName(user)} е в одобрена почивка ${fmtLeavePeriod(leave)}. Изберете друг свещеник или други дни.',
                     style: TextStyle(
-                        fontSize: 14.5, fontWeight: FontWeight.w700, color: Theme.of(ctx).colorScheme.error)),
+                        fontSize: 14, fontWeight: FontWeight.w700, color: Theme.of(ctx).colorScheme.error)),
               ),
             const SizedBox(height: 12),
             TextField(
@@ -437,7 +437,7 @@ Future<void> showDutyForm(BuildContext context, {Duty? duty, DateTime? day}) asy
                       }
                       if (ctx.mounted) Navigator.pop(ctx, 'save');
                     },
-              child: const Text('Запази'),
+              child: Text(duty == null ? 'Запиши' : 'Запази'),
             ),
             if (duty != null) ...[
               const SizedBox(height: 8),
@@ -498,10 +498,10 @@ Future<void> showSwapSheet(BuildContext context, Duty mine) async {
           constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .8),
           child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 16), children: [
             Text('Размяна на ${fmtDutyPeriod(mine.start, mine.end)}',
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text('Изберете дежурството на колега. Той трябва да приеме, после одобрява председателят.',
-                style: TextStyle(fontSize: 14.5, color: p.textMuted)),
+                style: TextStyle(fontSize: 14, color: p.textMuted)),
             const SizedBox(height: 10),
             for (final d in others)
               ListTile(
@@ -604,7 +604,7 @@ class _DutySeriesScreenState extends State<DutySeriesScreen> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
             Text('Свещениците поемат дежурството по ред, всеки за избрания брой дни.',
-                style: TextStyle(fontSize: 15, color: p.textMuted)),
+                style: TextStyle(fontSize: 16, color: p.textMuted)),
             const SizedBox(height: 14),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
@@ -627,9 +627,9 @@ class _DutySeriesScreenState extends State<DutySeriesScreen> {
             stepper('Дни на едно дежурство', _days, 1, 31, (v) => setState(() => _days = v)),
             stepper('Брой дежурства', _count, 1, 104, (v) => setState(() => _count = v)),
             if (endAll != null)
-              Text('До ${_dmy.format(endAll)}', style: TextStyle(fontSize: 14.5, color: p.textMuted)),
+              Text('До ${_dmy.format(endAll)}', style: TextStyle(fontSize: 14, color: p.textMuted)),
             const SizedBox(height: 14),
-            const Text('Ред на свещениците', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const Text('Ред на свещениците', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             Text('Отметнете кои участват; стрелките сменят реда.', style: TextStyle(fontSize: 14, color: p.textMuted)),
             const SizedBox(height: 6),
             for (var i = 0; i < _order.length; i++)
@@ -642,7 +642,7 @@ class _DutySeriesScreenState extends State<DutySeriesScreen> {
                   ),
                   PriestBadge(name: s.priestName(id), color: p.priest(s.priestIndex(church, id)), size: 30),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(s.priestName(id), style: const TextStyle(fontSize: 15.5))),
+                  Expanded(child: Text(s.priestName(id), style: const TextStyle(fontSize: 16))),
                   IconButton(
                     tooltip: 'Нагоре',
                     onPressed: i == 0
@@ -674,11 +674,11 @@ class _DutySeriesScreenState extends State<DutySeriesScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Внимание', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-                  for (final c in conflicts.take(8)) Text('• $c', style: const TextStyle(fontSize: 14.5)),
+                  const Text('Внимание', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  for (final c in conflicts.take(8)) Text('• $c', style: const TextStyle(fontSize: 14)),
                   if (!overlap)
                     Text('Можете да запишете серията и после да смените дежурния в тези дни.',
-                        style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                        style: TextStyle(fontSize: 14, color: p.textMuted)),
                 ]),
               ),
             ],
@@ -764,7 +764,7 @@ class _DutyMonth extends StatelessWidget {
         Row(children: [
           for (final w in wd)
             Expanded(
-                child: Text(w, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: p.textMuted))),
+                child: Text(w, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: p.textMuted))),
         ]),
         const SizedBox(height: 4),
         for (var r = 0; r < rows; r++)
@@ -789,7 +789,7 @@ class _DutyMonth extends StatelessWidget {
                           : null,
                       child: Text('${d.day}',
                           style: TextStyle(
-                              fontSize: 17,
+                              fontSize: 18,
                               fontWeight: color != null ? FontWeight.w800 : FontWeight.w500,
                               color: color == null
                                   ? (other ? p.textMuted.withValues(alpha: .5) : p.text)
@@ -805,7 +805,7 @@ class _DutyMonth extends StatelessWidget {
             return Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(manager ? 'Няма дежурства този месец – натиснете ден, за да добавите.' : 'Няма дежурства този месец.',
-                  style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+                  style: TextStyle(fontSize: 14, color: p.textMuted)),
             );
           }
           return Padding(
@@ -819,7 +819,7 @@ class _DutyMonth extends StatelessWidget {
                     decoration: BoxDecoration(color: p.priest(s.priestIndex(church, u)), shape: BoxShape.circle),
                   ),
                   const SizedBox(width: 6),
-                  Text(s.priestName(u), style: const TextStyle(fontSize: 13.5)),
+                  Text(s.priestName(u), style: const TextStyle(fontSize: 14)),
                 ]),
             ]),
           );

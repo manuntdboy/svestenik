@@ -68,7 +68,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               child: Material(
                 type: MaterialType.transparency,
                 child: ListTile(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   leading: Icon(Icons.star_outline_rounded, color: p.primary),
                   title: const Text('Помогнете ни да подобрим Кайрос', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -80,7 +80,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             ),
             const SizedBox(height: 16),
             Text('Опишете какво не работи или какво бихте искали. Може да прикачите снимка на екрана.',
-                style: TextStyle(fontSize: 15.5, color: p.textMuted, height: 1.4)),
+                style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.4)),
             const SizedBox(height: 12),
             TextField(
               controller: _text,
@@ -88,7 +88,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               maxLines: 10,
               maxLength: 2000,
               textCapitalization: TextCapitalization.sentences,
-              style: const TextStyle(fontSize: 17),
+              style: const TextStyle(fontSize: 18),
               decoration: const InputDecoration(
                 hintText: 'напр. „В касата бутонът Запиши не се вижда целият“',
                 border: OutlineInputBorder(),
@@ -97,7 +97,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             const SizedBox(height: 8),
             if (_photo != null)
               Stack(children: [
-                ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.memory(_photo!, height: 220, fit: BoxFit.cover)),
+                ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(_photo!, height: 220, fit: BoxFit.cover)),
                 Positioned(
                   right: 4,
                   top: 4,

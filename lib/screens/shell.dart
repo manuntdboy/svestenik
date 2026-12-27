@@ -342,7 +342,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             child: _chatThread == null
                 ? Center(
                     child: Text('Изберете разговор отляво.',
-                        style: TextStyle(fontSize: 17, color: p.textMuted)))
+                        style: TextStyle(fontSize: 18, color: p.textMuted)))
                 : ChatScreen(key: ValueKey(_chatThread), thread: _chatThread!),
           ),
         ]);
@@ -541,7 +541,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       Expanded(
                         child: Text('${s.syncError} Натиснете, за да опитате пак.',
                             style: const TextStyle(
-                                fontSize: 15,
+                                fontSize: 16,
                                 color: Palette.onYellow,
                                 fontWeight: FontWeight.w600)),
                       ),
@@ -620,7 +620,7 @@ class _NavItem extends StatelessWidget {
               const SizedBox(height: 4),
               Text(label,
                   style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: color,
                       fontWeight: active ? FontWeight.w700 : FontWeight.w500)),
             ],

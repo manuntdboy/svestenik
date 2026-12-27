@@ -100,7 +100,7 @@ class _MyProfileEditScreenState extends State<MyProfileEditScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(value,
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                 ),
               ]),
             ),

@@ -46,7 +46,7 @@ class _MetroChatScreenState extends State<MetroChatScreen> {
         child: Material(
           color: p.surface,
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(16),
               side: BorderSide(color: unread > 0 ? p.primary : p.border, width: unread > 0 ? 2 : 1)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -62,7 +62,7 @@ class _MetroChatScreenState extends State<MetroChatScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                     Text(th.isEmpty ? sub : th.last.body,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -97,7 +97,7 @@ class _MetroChatScreenState extends State<MetroChatScreen> {
             Container(
               width: 44,
               height: 44,
-              decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(12)),
               child: Center(child: Text('☦', style: TextStyle(fontSize: 22, color: p.onPrimary))),
             ),
             'Администрация',
@@ -107,7 +107,7 @@ class _MetroChatScreenState extends State<MetroChatScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
               child: Text('ЛИЧНИ РАЗГОВОРИ',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 1.6, color: p.primary)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.6, color: p.primary)),
             ),
           for (final x in people)
             row(
@@ -122,7 +122,7 @@ class _MetroChatScreenState extends State<MetroChatScreen> {
             ),
           const SizedBox(height: 10),
           Text('Разговорите виждат само участниците в тях. Съобщенията се пазят 6 месеца.',
-              style: TextStyle(fontSize: 13.5, color: p.textMuted)),
+              style: TextStyle(fontSize: 14, color: p.textMuted)),
         ]),
       ),
     );
@@ -239,8 +239,8 @@ class _MetroThreadScreenState extends State<MetroThreadScreen> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             if (!mine && widget.thread == 'c')
                               Text(who(m.senderId),
-                                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: p.primary)),
-                            Text(m.body, style: const TextStyle(fontSize: 16.5)),
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.primary)),
+                            Text(m.body, style: const TextStyle(fontSize: 16)),
                             Text(_hm(m.createdAt), style: TextStyle(fontSize: 12, color: p.textMuted)),
                           ]),
                         ),

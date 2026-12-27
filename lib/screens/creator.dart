@@ -224,12 +224,12 @@ class _Stat extends StatelessWidget {
           Icon(icon, size: 20, color: c),
           const Spacer(),
           FittedBox(
-            child: Text(value, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: c)),
+            child: Text(value, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: c)),
           ),
         ]),
         const SizedBox(height: 4),
-        Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-        if (sub != null) Text(sub!, style: TextStyle(fontSize: 13, color: p.textMuted)),
+        Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        if (sub != null) Text(sub!, style: TextStyle(fontSize: 14, color: p.textMuted)),
       ]),
     );
   }
@@ -243,7 +243,7 @@ class _Section extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(2, 20, 2, 10),
         child: Text(text.toUpperCase(),
             style: TextStyle(
-                fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: Palette.of(context).textMuted)),
+                fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: Palette.of(context).textMuted)),
       );
 }
 
@@ -261,7 +261,7 @@ class _Bars extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     if (data.isEmpty) {
-      return Text('Няма данни за периода.', style: TextStyle(color: p.textMuted, fontSize: 15));
+      return Text('Няма данни за периода.', style: TextStyle(color: p.textMuted, fontSize: 16));
     }
     final rows = data.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     final max = rows.first.value;
@@ -271,7 +271,7 @@ class _Bars extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(children: [
-              SizedBox(width: 150, child: Text(r.key, style: const TextStyle(fontSize: 14.5))),
+              SizedBox(width: 150, child: Text(r.key, style: const TextStyle(fontSize: 14))),
               Expanded(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(6),
@@ -286,7 +286,7 @@ class _Bars extends StatelessWidget {
               SizedBox(
                 width: 40,
                 child: Text('${r.value}',
-                    textAlign: TextAlign.right, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                    textAlign: TextAlign.right, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               ),
             ]),
           ),
@@ -332,7 +332,7 @@ class _Overview extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
-          Text('Обновено: ${_ago(_dt(d['generated_at']))}', style: TextStyle(color: p.textMuted, fontSize: 13.5)),
+          Text('Обновено: ${_ago(_dt(d['generated_at']))}', style: TextStyle(color: p.textMuted, fontSize: 14)),
           const _Section('Примерен храм'),
           const _DemoCard(),
           const _Section('Хора'),
@@ -455,7 +455,7 @@ class _Overview extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text('Дневникът на известията пази данни от ${_date(since)} (до 14 дни назад).',
-                  style: TextStyle(color: p.textMuted, fontSize: 13.5)),
+                  style: TextStyle(color: p.textMuted, fontSize: 14)),
             ),
           const _Section('Кой коя версия ползва'),
           _Bars(versions),
@@ -472,7 +472,7 @@ class _Overview extends StatelessWidget {
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                     leading: const Icon(Icons.error_outline_rounded, color: red),
-                    title: Text(_notifyNames[f['type']] ?? '${f['type']}', style: const TextStyle(fontSize: 15)),
+                    title: Text(_notifyNames[f['type']] ?? '${f['type']}', style: const TextStyle(fontSize: 16)),
                     subtitle: Text('${_ago(_dt(f['at']))} · ${_errorText(f)}'),
                   ),
               ]),
@@ -539,7 +539,7 @@ class _PeopleState extends State<_People> {
             onSelectionChanged: (v) => setState(() => _bySeen = v.first),
           ),
           const SizedBox(height: 8),
-          Text('${list.length} от ${all.length}', style: TextStyle(color: p.textMuted, fontSize: 13.5)),
+          Text('${list.length} от ${all.length}', style: TextStyle(color: p.textMuted, fontSize: 14)),
           const SizedBox(height: 8),
           for (final u in list) ...[
             _PersonCard(u, name(u), onRefresh: widget.onRefresh),
@@ -577,7 +577,7 @@ class _PersonCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            child: Text(name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           ),
           if (u['suspended'] == true)
             Container(
@@ -810,7 +810,7 @@ class _PersonCard extends StatelessWidget {
             style: muted),
         if ((u['phone'] as String?)?.isNotEmpty == true) Text('${u['phone']}', style: muted),
         const SizedBox(height: 6),
-        Text('Последно: ${_ago(seen)}', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+        Text('Последно: ${_ago(seen)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
         Text(
             [
               'Регистриран: ${_date(_dt(u['created_at']))}',
@@ -891,7 +891,7 @@ class _ViewAsScreenState extends State<_ViewAsScreen> {
     Widget head(String t) => Padding(
           padding: const EdgeInsets.fromLTRB(2, 18, 2, 6),
           child: Text(t.toUpperCase(),
-              style: TextStyle(fontSize: 13, letterSpacing: 1.2, fontWeight: FontWeight.w800, color: p.textMuted)),
+              style: TextStyle(fontSize: 14, letterSpacing: 1.2, fontWeight: FontWeight.w800, color: p.textMuted)),
         );
     Widget row(IconData i, String t, {String? sub, Color? color}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 5),
@@ -900,7 +900,7 @@ class _ViewAsScreenState extends State<_ViewAsScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: color)),
+                Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: color)),
                 if (sub != null && sub.isNotEmpty) Text(sub, style: muted),
               ]),
             ),
@@ -944,7 +944,7 @@ class _ViewAsScreenState extends State<_ViewAsScreen> {
                         padding: const EdgeInsets.only(bottom: 10),
                         child: SurfaceCard(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('${c['name']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                            Text('${c['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                             Text(c['status'] == 'active' ? '${c['role']}' : 'чака одобрение за влизане', style: muted),
                             if ((c['chat_unread'] as num? ?? 0) > 0)
                               row(Icons.chat_rounded, 'Непрочетени в чата: ${c['chat_unread']}'),
@@ -1059,7 +1059,7 @@ class _ActivityScreenState extends State<_ActivityScreen> {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final muted = TextStyle(fontSize: 13.5, color: p.textMuted);
+    final muted = TextStyle(fontSize: 14, color: p.textMuted);
     final l = _list;
     String? lastDay;
     return Scaffold(
@@ -1082,7 +1082,7 @@ class _ActivityScreenState extends State<_ActivityScreen> {
                         lastDay = day;
                         out.add(Padding(
                           padding: const EdgeInsets.fromLTRB(2, 18, 2, 6),
-                          child: Text(day, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                          child: Text(day, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                         ));
                       }
                       out.add(Padding(
@@ -1097,7 +1097,7 @@ class _ActivityScreenState extends State<_ActivityScreen> {
                                     style: const TextStyle(fontWeight: FontWeight.w800)),
                                 TextSpan(text: ' · ${a['action']}'),
                                 if (a['target'] != null) TextSpan(text: ' → ${a['target']}'),
-                              ]), style: const TextStyle(fontSize: 15)),
+                              ]), style: const TextStyle(fontSize: 16)),
                               Text(
                                   [
                                     if ((a['details'] as String?)?.isNotEmpty == true) '${a['details']}',
@@ -1193,7 +1193,7 @@ class _CashSheetState extends State<_CashSheet> {
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
           Row(children: [
             Expanded(
-              child: Text('Каса – ${widget.name}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              child: Text('Каса – ${widget.name}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             ),
             if (_busy) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
           ]),
@@ -1447,7 +1447,7 @@ class _RolesSheetState extends State<_RolesSheet> {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-          Text('Роли – ${widget.name}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text('Роли – ${widget.name}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Text('Един председател и един касиер на храм. При промяна човекът и председателят получават известие и карта с „ОК“.',
               style: muted),
@@ -1478,11 +1478,11 @@ class _RolesSheetState extends State<_RolesSheet> {
     final canRemove = !chair || members <= 1;
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(border: Border.all(color: p.border), borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(border: Border.all(color: p.border), borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(
-            child: Text('${c['name']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            child: Text('${c['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           ),
           if (busy) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
         ]),
@@ -1554,7 +1554,7 @@ class _Churches extends StatelessWidget {
           child: Row(children: [
             Icon(i, size: 18, color: p.textMuted),
             const SizedBox(width: 8),
-            Expanded(child: Text(t, style: const TextStyle(fontSize: 15))),
+            Expanded(child: Text(t, style: const TextStyle(fontSize: 16))),
           ]),
         );
     return RefreshIndicator(
@@ -1563,7 +1563,7 @@ class _Churches extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
           Row(children: [
-            Expanded(child: Text('${list.length} храма', style: TextStyle(color: p.textMuted, fontSize: 13.5))),
+            Expanded(child: Text('${list.length} храма', style: TextStyle(color: p.textMuted, fontSize: 14))),
             TextButton.icon(
               icon: const Icon(Icons.account_balance_outlined, size: 18),
               label: const Text('Епархии и околии'),
@@ -1574,7 +1574,7 @@ class _Churches extends StatelessWidget {
           for (final c in list) ...[
             SurfaceCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${c['name']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                Text('${c['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 Text('${c['settlement']} · от ${_date(_dt(c['created_at']))}', style: muted),
                 const SizedBox(height: 4),
                 line(Icons.people_alt_rounded,
@@ -1612,7 +1612,7 @@ class _Churches extends StatelessWidget {
                             churchId: c['id'] as String,
                             dioceseId: sum['diocese_id'] as String?,
                             vicariateId: sum['vicariate_id'] as String?);
-                        if (ok && context.mounted) showMessage(context, 'Записано.');
+                        if (ok && context.mounted) showMessage(context, 'Запазено.');
                       } on AppError catch (e) {
                         if (context.mounted) showMessage(context, e.message);
                       }
@@ -1630,7 +1630,7 @@ class _Churches extends StatelessWidget {
                             churchId: c['id'] as String,
                             address: sum['address'] as String?,
                             bulstat: sum['bulstat'] as String?);
-                        if (ok && context.mounted) showMessage(context, 'Записано.');
+                        if (ok && context.mounted) showMessage(context, 'Запазено.');
                       } on AppError catch (e) {
                         if (context.mounted) showMessage(context, e.message);
                       }
@@ -1708,7 +1708,7 @@ class _ChurchControlsState extends State<_ChurchControls> {
       builder: (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
           Text('Нов председател на ${widget.church['name']}',
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           for (final m in members)
             ListTile(
               title: Text(withRank(ClergyRank.fromCode(m['rank']), '${m['name']}')),
@@ -1764,7 +1764,7 @@ class _ChurchControlsState extends State<_ChurchControls> {
     Widget sw(String label, bool value, ValueChanged<bool> on) => SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: Text(label, style: const TextStyle(fontSize: 15)),
+          title: Text(label, style: const TextStyle(fontSize: 16)),
           value: value,
           onChanged: _busy ? null : on,
         );
@@ -1777,7 +1777,7 @@ class _ChurchControlsState extends State<_ChurchControls> {
           v('approvals_allowed', false)
               ? 'Разрешено – председателят сам го пуска и спира (сега: ${v('approvals_off', false) ? 'пуснат' : 'спрян'}).'
               : 'Заключено – второто одобрение е задължително.',
-          style: TextStyle(fontSize: 13, color: Palette.of(context).textMuted)),
+          style: TextStyle(fontSize: 14, color: Palette.of(context).textMuted)),
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
@@ -1838,7 +1838,7 @@ class _PersonSearchState extends State<_PersonSearch> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(widget.title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+            child: Text(widget.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1901,7 +1901,7 @@ class _Errors extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
           Text('Грешки от телефоните (последните 40). Без лични данни – само екран, версия и описание.',
-              style: TextStyle(color: p.textMuted, fontSize: 13.5)),
+              style: TextStyle(color: p.textMuted, fontSize: 14)),
           const SizedBox(height: 8),
           if (list.isEmpty) const Text('Няма грешки. 🙂', style: TextStyle(fontSize: 16)),
           for (final e in list)
@@ -1913,11 +1913,11 @@ class _Errors extends StatelessWidget {
                   child: ExpansionTile(
                     tilePadding: EdgeInsets.zero,
                     title: Text('${e['message']}',
-                        maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
+                        maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16)),
                     subtitle: Text(
                         '${_ago(_dt(e['at']))} · ${e['user']} · версия ${e['build'] ?? '?'}'
                         '${(e['screen'] as String?)?.isNotEmpty == true ? ' · ${e['screen']}' : ''}',
-                        style: TextStyle(fontSize: 13, color: p.textMuted)),
+                        style: TextStyle(fontSize: 14, color: p.textMuted)),
                     children: [
                       SelectableText('${e['message']}\n\n${e['stack'] ?? ''}',
                           style: const TextStyle(fontSize: 12, fontFamily: 'monospace')),
@@ -1954,7 +1954,7 @@ class _FeedbackList extends StatelessWidget {
           Row(children: [
             Expanded(
               child: Text('${list.where((f) => f['done'] != true).length} нови · ${list.length} общо',
-                  style: TextStyle(color: p.textMuted, fontSize: 13.5)),
+                  style: TextStyle(color: p.textMuted, fontSize: 14)),
             ),
             if (list.any((f) => f['done'] == true))
               TextButton.icon(
@@ -2017,9 +2017,9 @@ class _FeedbackList extends StatelessWidget {
                       ),
                     ]),
                     Text('${_ago(_dt(f['at']))} · версия ${f['build'] ?? '?'}${f['church'] == null ? '' : ' · ${f['church']}'}',
-                        style: TextStyle(fontSize: 13, color: p.textMuted)),
+                        style: TextStyle(fontSize: 14, color: p.textMuted)),
                     const SizedBox(height: 6),
-                    SelectableText('${f['body']}', style: const TextStyle(fontSize: 15.5)),
+                    SelectableText('${f['body']}', style: const TextStyle(fontSize: 16)),
                     if (f['photo'] != null)
                       Align(
                         alignment: Alignment.centerLeft,
@@ -2094,22 +2094,22 @@ class _SurveySummary extends StatelessWidget {
       final f = r['source'] as String?;
       if (f != null) src[f] = (src[f] ?? 0) + 1;
     }
-    final muted = TextStyle(fontSize: 13, color: p.textMuted);
+    final muted = TextStyle(fontSize: 14, color: p.textMuted);
 
     Widget line(String a, String b, {String? note}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 5),
           child: Row(children: [
-            Expanded(child: Text(a, style: const TextStyle(fontSize: 15))),
+            Expanded(child: Text(a, style: const TextStyle(fontSize: 16))),
             if (note != null) Text(note, style: muted),
             const SizedBox(width: 10),
-            Text(b, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.primary)),
+            Text(b, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.primary)),
           ]),
         );
 
     return SurfaceCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Expanded(child: Text('Анкета', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+          const Expanded(child: Text('Анкета', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
           Text('отговори: ${all.length}${counted.length != all.length ? ' (${counted.length} в средните)' : ''}',
               style: muted),
         ]),
@@ -2125,7 +2125,7 @@ class _SurveySummary extends StatelessWidget {
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             childrenPadding: EdgeInsets.zero,
-            title: const Text('Всички отговори', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+            title: const Text('Всички отговори', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             children: [for (final r in all) _SurveyAnswer(r)],
           ),
         ],
@@ -2141,7 +2141,7 @@ class _SurveyAnswer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final muted = TextStyle(fontSize: 13, color: p.textMuted);
+    final muted = TextStyle(fontSize: 14, color: p.textMuted);
     final who = r['user_id'] == null ? 'Анонимно' : withRank(ClergyRank.fromCode(r['rank']), '${r['name'] ?? '—'}');
     final at = _dt(r['at']);
     final meta = [
@@ -2157,7 +2157,7 @@ class _SurveyAnswer extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(border: Border(top: BorderSide(color: p.border))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(who, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+        Text(who, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         Text(meta, style: muted),
         const SizedBox(height: 4),
         for (final k in surveySectionKeys)
@@ -2167,12 +2167,12 @@ class _SurveyAnswer extends StatelessWidget {
               child: SelectableText(
                   '${surveySectionName(k)}: ${(ratings[k] as Map)['stars'] != null ? '${(ratings[k] as Map)['stars']}/5' : '–'}'
                   '${(ratings[k] as Map)['comment'] != null ? ' – ${(ratings[k] as Map)['comment']}' : ''}',
-                  style: const TextStyle(fontSize: 14.5)),
+                  style: const TextStyle(fontSize: 14)),
             ),
         if (r['missing'] != null)
           Padding(
             padding: const EdgeInsets.only(top: 3),
-            child: SelectableText('Липсва: ${r['missing']}', style: const TextStyle(fontSize: 14.5)),
+            child: SelectableText('Липсва: ${r['missing']}', style: const TextStyle(fontSize: 14)),
           ),
         if (r['recommend'] != null || r['frequency'] != null || r['source'] != null)
           Padding(
@@ -2252,7 +2252,7 @@ class _AnnounceState extends State<_Announce> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
           Text('Излиза като известие и като карта с „ОК“ в приложението.',
-              style: TextStyle(color: p.textMuted, fontSize: 13.5)),
+              style: TextStyle(color: p.textMuted, fontSize: 14)),
           const SizedBox(height: 10),
           DropdownButtonFormField<String?>(
             initialValue: _church,
@@ -2295,9 +2295,9 @@ class _AnnounceState extends State<_Announce> {
                 child: SurfaceCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${a['title']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                    if ((a['body'] as String?)?.isNotEmpty == true) Text('${a['body']}', style: const TextStyle(fontSize: 14.5)),
+                    if ((a['body'] as String?)?.isNotEmpty == true) Text('${a['body']}', style: const TextStyle(fontSize: 14)),
                     Text('${_ago(_dt(a['at']))} · до ${a['church'] ?? 'всички'} · видели: ${a['seen']}',
-                        style: TextStyle(fontSize: 13, color: p.textMuted)),
+                        style: TextStyle(fontSize: 14, color: p.textMuted)),
                   ]),
                 ),
               ),
@@ -2346,7 +2346,7 @@ class _PlacesScreenState extends State<_PlacesScreen> {
     if (v == null || !mounted) return;
     try {
       await s.creatorSaveVicariate(dioceseId, id, v);
-      if (mounted) showMessage(context, 'Записано.');
+      if (mounted) showMessage(context, 'Запазено.');
     } on AppError catch (e) {
       if (mounted) showMessage(context, e.message);
     }

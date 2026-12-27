@@ -24,7 +24,7 @@ class UpdateBanner extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 12),
           child: Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: Palette.yellow, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: Palette.yellow, borderRadius: BorderRadius.circular(16)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 const Icon(Icons.system_update_rounded, color: Palette.onYellow, size: 30),
@@ -74,7 +74,7 @@ class UpdateBanner extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-        decoration: BoxDecoration(color: Palette.yellow, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: Palette.yellow, borderRadius: BorderRadius.circular(12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             const Icon(Icons.system_update_rounded, color: Palette.onYellow, size: 22),
@@ -88,7 +88,7 @@ class UpdateBanner extends StatelessWidget {
                           : 'Нова версия – отворете App Tester',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Palette.onYellow)),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Palette.onYellow)),
             ),
             if (u.available)
               FilledButton(
@@ -114,7 +114,7 @@ class UpdateBanner extends StatelessWidget {
           if (u.error != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(0, 4, 6, 4),
-              child: Text(u.error!, style: const TextStyle(fontSize: 13, color: Palette.onYellow)),
+              child: Text(u.error!, style: const TextStyle(fontSize: 14, color: Palette.onYellow)),
             ),
         ]),
       ),

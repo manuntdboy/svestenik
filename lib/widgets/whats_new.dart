@@ -176,9 +176,9 @@ Future<void> showWhatsNew(BuildContext context) async {
             controller: scroll,
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             children: [
-              const Text('Какво е новото', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+              const Text('Какво е новото', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
               if (buildNumber > 0)
-                Text('Тестова версия $buildNumber', style: TextStyle(fontSize: 15, color: p.textMuted)),
+                Text('Тестова версия $buildNumber', style: TextStyle(fontSize: 16, color: p.textMuted)),
               Text('Отметнете всяка проверка, когато я изпробвате – при следващото отваряне изчезва.',
                   style: TextStyle(fontSize: 14, color: p.textMuted)),
               for (final (i, r) in shown.indexed) ...[
@@ -188,10 +188,10 @@ Future<void> showWhatsNew(BuildContext context) async {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                         color: i == 0 ? p.primary.withValues(alpha: 0.12) : p.surface,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: p.border)),
                     child: Text(i == 0 ? 'Най-новото · ${r.date}' : 'По-рано · ${r.date}',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800,
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800,
                             color: i == 0 ? p.primary : p.textMuted)),
                   ),
                 const SizedBox(height: 10),
@@ -208,11 +208,11 @@ Future<void> showWhatsNew(BuildContext context) async {
                     if (!hidden.contains(t)) check(t),
                 ] else if (r.test.isNotEmpty)
                   Text('Всичко от тази версия е изпробвано. Благодаря!',
-                      style: TextStyle(fontSize: 15, color: p.textMuted)),
+                      style: TextStyle(fontSize: 16, color: p.textMuted)),
               ],
               const SizedBox(height: 12),
               Text('Пишете на Димитър за всичко, което не работи или обърква.',
-                  style: TextStyle(fontSize: 15, color: p.textMuted)),
+                  style: TextStyle(fontSize: 16, color: p.textMuted)),
             ],
           ),
         );
