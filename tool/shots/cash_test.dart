@@ -56,7 +56,7 @@ final _entry = CashEntry(
 );
 
 Widget _app(Palette pal, Widget home) => AppScope(
-      state: AppState()..debugSeedCash(_ch, _cats),
+      state: AppState()..debugSeedCash(_ch, _cats, [CashHander(id: 'h1', churchId: _ch, name: 'Пангар 1')]),
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         locale: const Locale('bg'),

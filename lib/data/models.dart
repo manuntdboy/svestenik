@@ -881,6 +881,16 @@ class CashCategory {
       );
 }
 
+/// Запазено име за „Предал“ (жените от пангара).
+class CashHander {
+  final String id;
+  final String churchId;
+  final String name;
+  CashHander({required this.id, required this.churchId, required this.name});
+  factory CashHander.fromRow(Map<String, dynamic> r) =>
+      CashHander(id: r['id'] as String, churchId: r['church_id'] as String, name: r['name'] as String);
+}
+
 /// Поправка или изтриване на запис в същия ден – следа в касата.
 class CashChange {
   final String churchId;

@@ -204,3 +204,47 @@ end;
 $$;
 revoke execute on function public.cash_set_handed(uuid, text) from public, anon;
 grant execute on function public.cash_set_handed(uuid, text) to authenticated;
+
+-- Запазените имена за „Предал“ – падащо меню, без да се пише всеки път.
+create table public.cash_handers (
+  id         uuid primary key default gen_random_uuid(),
+  church_id  uuid not null references public.churches (id) on delete cascade,
+  name       text not null check (char_length(trim(name)) between 1 and 80),
+  created_at timestamptz not null default now()
+);
+create unique index cash_handers_uniq on public.cash_handers (church_id, lower(trim(name)));
+alter table public.cash_handers enable row level security;
+create policy cash_handers_select on public.cash_handers for select to authenticated
+  using (public.cash_holder(church_id));
+
+create or replace function public.cash_hander_add(p_church uuid, p_name text)
+returns public.cash_handers language plpgsql security definer set search_path = public, extensions as $$
+declare
+  r cash_handers;
+  n text := regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g');
+begin
+  if not public.cash_holder(p_church) then raise exception 'not_cash_holder'; end if;
+  if char_length(n) < 1 or char_length(n) > 80 then raise exception 'bad_name'; end if;
+  if (select count(*) from cash_handers where church_id = p_church) >= 40 then raise exception 'too_many'; end if;
+  select * into r from cash_handers where church_id = p_church and lower(trim(name)) = lower(n);
+  if found then return r; end if;
+  insert into cash_handers (church_id, name) values (p_church, n) returning * into r;
+  return r;
+end;
+$$;
+
+create or replace function public.cash_hander_delete(p_id uuid)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare
+  c uuid;
+begin
+  select church_id into c from cash_handers where id = p_id;
+  if not found then raise exception 'not_found'; end if;
+  if not public.cash_holder(c) then raise exception 'not_cash_holder'; end if;
+  delete from cash_handers where id = p_id;
+end;
+$$;
+revoke execute on function public.cash_hander_add(uuid, text) from public, anon;
+revoke execute on function public.cash_hander_delete(uuid) from public, anon;
+grant execute on function public.cash_hander_add(uuid, text) to authenticated;
+grant execute on function public.cash_hander_delete(uuid) to authenticated;

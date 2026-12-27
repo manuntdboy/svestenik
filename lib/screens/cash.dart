@@ -530,6 +530,27 @@ class _CashScreenState extends State<CashScreen> {
                   'Всички приходи и разходи, банка, сторно и приключване влизат веднага, без одобрение от другия. '
                   'Записите са отбелязани „одобрението е изключено“.'),
             ),
+            if (s.cashHanders(church).isNotEmpty) ...[
+              const Divider(),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 6),
+                child: Text('Имена за „Предал“', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              ),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final h in s.cashHanders(church))
+                  InputChip(
+                    label: Text(h.name),
+                    onDeleted: () async {
+                      try {
+                        await s.deleteCashHander(h);
+                        set(() {});
+                      } on AppError catch (e) {
+                        if (ctx.mounted) showMessage(ctx, e.message);
+                      }
+                    },
+                  ),
+              ]),
+            ],
             if (s.cashCategories(church, CashBook.income).isNotEmpty ||
                 s.cashCategories(church, CashBook.expense).isNotEmpty) ...[
               const Divider(),
@@ -1135,6 +1156,44 @@ class CashEntryForm extends StatefulWidget {
 class _CashEntryFormState extends State<CashEntryForm> {
   static const _addCat = '__add';
   int _catRev = 0; // презарежда менюто „Вид“ след „Добави свой вид“
+  static const _addHand = '__addh';
+  int _handRev = 0;
+
+  /// „Добави име“ за „Предал“ – остава в менюто.
+  Future<void> _newHander() async {
+    final s = AppScope.read(context);
+    final c = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Ново име за „Предал“'),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          maxLength: 80,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(hintText: 'например кой стои на пангара'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отказ')),
+          TextButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Добави')),
+        ],
+      ),
+    );
+    c.dispose();
+    if (name == null || name.isEmpty || !mounted) return;
+    try {
+      final n = await s.addCashHander(s.currentChurchId!, name);
+      if (mounted) {
+        setState(() {
+          _handed.text = n;
+          _handRev++;
+        });
+      }
+    } on AppError catch (e) {
+      if (mounted) showMessage(context, e.message);
+    }
+  }
   late CashBook _book = widget.editing?.book ?? widget.startWith;
   late String _account = widget.startWith == CashBook.opening
       ? (AppScope.read(context).openingAccountsLeft(AppScope.read(context).currentChurchId!).firstOrNull ?? 'cash')
@@ -1513,27 +1572,39 @@ class _CashEntryFormState extends State<CashEntryForm> {
             if (_book == CashBook.income && widget.holder)
               section(
                 'Предал (по желание)',
-                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  TextField(
-                    controller: _handed,
-                    maxLength: 80,
-                    textCapitalization: TextCapitalization.words,
-                    style: fieldStyle,
-                    decoration: const InputDecoration(hintText: 'кой отчита – например от пангара', counterText: ''),
-                  ),
-                  if (s.recentHanders(s.currentChurchId!).isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Wrap(spacing: 8, runSpacing: 8, children: [
-                        for (final n in s.recentHanders(s.currentChurchId!))
-                          ChoiceChip(
-                            label: Text(n),
-                            selected: _handed.text.trim() == n,
-                            onSelected: (_) => setState(() => _handed.text = n),
-                          ),
-                      ]),
-                    ),
-                ]),
+                Builder(builder: (context) {
+                  final names = [
+                    for (final h in s.cashHanders(s.currentChurchId!)) h.name,
+                    if (_handed.text.isNotEmpty && !s.cashHanders(s.currentChurchId!).any((h) => h.name == _handed.text))
+                      _handed.text,
+                  ];
+                  return DropdownButtonFormField<String>(
+                    key: ValueKey('h-$_handRev'),
+                    initialValue: _handed.text,
+                    isExpanded: true,
+                    style: fieldStyle.copyWith(color: p.text),
+                    items: [
+                      DropdownMenuItem(value: '', child: Text('—', style: TextStyle(color: p.textMuted))),
+                      for (final n in names) DropdownMenuItem(value: n, child: Text(n)),
+                      DropdownMenuItem(
+                        value: _addHand,
+                        child: Row(children: [
+                          Icon(Icons.add_rounded, size: 20, color: p.primary),
+                          const SizedBox(width: 6),
+                          Text('Добави име', style: TextStyle(color: p.primary)),
+                        ]),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      if (v == _addHand) {
+                        setState(() => _handRev++);
+                        _newHander();
+                        return;
+                      }
+                      setState(() => _handed.text = v ?? '');
+                    },
+                  );
+                }),
               ),
             section(
               'Бележка',

@@ -1358,6 +1358,12 @@ select public.cash_set_handed(:'k1', '  Пангар   1 ') \g /dev/null
 select t.ok((select handed_by from cash_entries where id = :'k1') = 'Пангар 1', 'приходът пази кой го е предал');
 select t.as_user(:'C');
 select t.fails(format($$select public.cash_set_handed(%L, 'x')$$, :'k1'), 'чужд не пише „Предал“', 'not_cash_holder');
+select t.fails(format($$select public.cash_hander_add(%L, 'x')$$, :'cid9'), 'чужд не добавя име', 'not_cash_holder');
+select t.as_user(:'D');
+select (public.cash_hander_add(:'cid9', 'Пангар 2')).id as h1 \gset
+select t.ok((public.cash_hander_add(:'cid9', ' пангар  2 ')).id = :'h1', 'името се пази веднъж');
+select public.cash_hander_delete(:'h1') \g /dev/null
+select t.ok((select count(*) from cash_handers where church_id = :'cid9') = 0, 'името се маха');
 select t.as_user(:'D');
 reset role;
 \echo '== ВСИЧКИ ПРОВЕРКИ МИНАХА'

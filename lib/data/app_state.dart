@@ -113,6 +113,7 @@ class AppState extends ChangeNotifier {
   final List<CashBankStatement> _bankStatements = [];
   final List<CashCategory> _cashCats = [];
   final List<CashChange> _cashChanges = [];
+  final List<CashHander> _handers = [];
   final List<StockMove> _stock = [];
   final List<StockAudit> _audits = [];
   final List<Duty> _duties = [];
@@ -231,6 +232,7 @@ class AppState extends ChangeNotifier {
     _bankStatements.clear();
     _cashCats.clear();
     _cashChanges.clear();
+    _handers.clear();
     _stock.clear();
     _audits.clear();
     _duties.clear();
@@ -309,6 +311,7 @@ class AppState extends ChangeNotifier {
         _db.from('cash_bank_statements').select().order('month'),
         _db.from('cash_categories').select().order('created_at'),
         _db.from('cash_entry_changes').select().order('changed_at'),
+        _db.from('cash_handers').select().order('name'),
       ]);
       _staff
         ..clear()
@@ -367,6 +370,9 @@ class AppState extends ChangeNotifier {
       _cashChanges
         ..clear()
         ..addAll(results[30].map(CashChange.fromRow));
+      _handers
+        ..clear()
+        ..addAll(results[31].map(CashHander.fromRow));
       _stock
         ..clear()
         ..addAll(results[9].map(StockMove.fromRow));
@@ -2799,8 +2805,11 @@ class AppState extends ChangeNotifier {
 
   /// Само за снимките на екраните (tool/shots): примерен храм без сървър.
   @visibleForTesting
-  void debugSeedCash(String churchId, List<CashCategory> cats) {
+  void debugSeedCash(String churchId, List<CashCategory> cats, [List<CashHander> handers = const []]) {
     currentChurchId = churchId;
+    _handers
+      ..clear()
+      ..addAll(handers);
     _cashCats
       ..clear()
       ..addAll(cats);
@@ -2907,16 +2916,31 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Имената, които са предавали приход в последните 60 дни (за бърз избор).
-  List<String> recentHanders(String churchId) {
-    final since = DateTime.now().subtract(const Duration(days: 60));
-    final count = <String, int>{};
-    for (final e in _cash) {
-      if (e.churchId == churchId && e.handedBy.isNotEmpty && e.createdAt.isAfter(since)) {
-        count[e.handedBy] = (count[e.handedBy] ?? 0) + 1;
-      }
+  /// Запазените имена за „Предал“ (по азбучен ред).
+  List<CashHander> cashHanders(String churchId) =>
+      _handers.where((h) => h.churchId == churchId).toList()..sort((a, b) => a.name.compareTo(b.name));
+
+  Future<String> addCashHander(String churchId, String name) async {
+    try {
+      final r = await _db.rpc('cash_hander_add', params: {'p_church': churchId, 'p_name': name});
+      final h = CashHander.fromRow(Map<String, dynamic>.from(r as Map));
+      _handers.removeWhere((x) => x.id == h.id);
+      _handers.add(h);
+      notifyListeners();
+      return h.name;
+    } catch (err) {
+      throw AppError(_friendly(err));
     }
-    return (count.keys.toList()..sort((a, b) => count[b]!.compareTo(count[a]!))).take(8).toList();
+  }
+
+  Future<void> deleteCashHander(CashHander h) async {
+    try {
+      await _db.rpc('cash_hander_delete', params: {'p_id': h.id});
+      _handers.removeWhere((x) => x.id == h.id);
+      notifyListeners();
+    } catch (err) {
+      throw AppError(_friendly(err));
+    }
   }
 
   Future<void> deleteCash(CashEntry e, String reason) async {
