@@ -1426,7 +1426,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
                   },
                 ),
               ),
-              if (_book == CashBook.income && _category == 'Дарение')
+              if (_book == CashBook.income && _category == 'Дарение' && editing == null)
                 section(
                   'Дарител (по желание)',
                   TextField(
