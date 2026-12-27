@@ -50,7 +50,7 @@ class PriestProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final s = AppScope.of(context);
-    final entry = s.priestsOf(churchId).where((x) => x.$1.id == userId).firstOrNull;
+    final entry = s.membersOf(churchId).where((x) => x.$1.id == userId).firstOrNull;
     if (entry == null) {
       return Scaffold(appBar: AppBar(), body: const Center(child: Text('Свещеникът не е намерен.')));
     }
@@ -77,7 +77,14 @@ class PriestProfileScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
             Text(
-                [m.isManager ? 'Председател' : (m.isCashier ? 'Свещеник · касиер' : 'Свещеник'), s.churchName(churchId)].join(' · '),
+                [
+                  m.isManager
+                      ? 'Председател'
+                      : m.isOffice
+                          ? 'Канцелария'
+                          : (m.isCashier ? 'Свещеник · касиер' : 'Свещеник'),
+                  s.churchName(churchId)
+                ].join(' · '),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 16, color: p.textMuted)),
             const SizedBox(height: 8),
@@ -188,6 +195,44 @@ class PriestProfileScreen extends StatelessWidget {
               ),
             if (canRemove && !m.isManager) ...[
               const SizedBox(height: 20),
+              const Text('Роля', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Свещеник')),
+                  ButtonSegment(value: true, label: Text('Канцелария')),
+                ],
+                selected: {m.isOffice},
+                onSelectionChanged: (v) async {
+                  final on = v.first;
+                  if (on &&
+                      !await confirm(
+                          context,
+                          '${u.fullName} – канцелария?',
+                          'Профилът ще вижда календара и ще записва служби за всеки свещеник. '
+                              'Няма да е в дежурствата, няма да му се възлагат служби и няма да вижда касата и склада.',
+                          'Да')) {
+                    return;
+                  }
+                  try {
+                    await s.setMemberOffice(churchId, u.id, on);
+                    if (context.mounted) {
+                      showMessage(context, on ? '${u.fullName} вече е канцелария.' : '${u.fullName} вече е свещеник.');
+                    }
+                  } on AppError catch (e) {
+                    if (context.mounted) showMessage(context, e.message);
+                  }
+                },
+              ),
+              const SizedBox(height: 6),
+              Text(
+                  'Канцелария – общ профил за записване на служби (например на служебния компютър). '
+                  'Не е свещеник: не дежури, не получава служби, не вижда касата и склада.',
+                  style: TextStyle(fontSize: 14, color: p.textMuted)),
+            ],
+            if (canRemove && !m.isManager && !m.isOffice) ...[
+              const SizedBox(height: 20),
               const Text('Права', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Container(
@@ -224,7 +269,7 @@ class PriestProfileScreen extends StatelessWidget {
                 ),
               ),
             ],
-            if (canRemove && !m.isManager) ...[
+            if (canRemove && !m.isManager && !m.isOffice) ...[
               const SizedBox(height: 20),
               const Text('Председателство', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),

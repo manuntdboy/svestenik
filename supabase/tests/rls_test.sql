@@ -1366,4 +1366,43 @@ select public.cash_hander_delete(:'h1') \g /dev/null
 select t.ok((select count(*) from cash_handers where church_id = :'cid9') = 0, 'името се маха');
 select t.as_user(:'D');
 reset role;
+\echo '== Канцелария'
+set role authenticated;
+select t.as_user(:'D');
+select join_code as code9 from churches where id = :'cid9' \gset
+select t.as_user(:'C');
+select public.join_church(:'code9') \g /dev/null
+select t.as_user(:'D');
+select public.approve_member(:'cid9', :'C') \g /dev/null
+select public.duty_add(:'cid9', :'C', current_date + 3, current_date + 9, null) \g /dev/null
+select t.fails(format($$select public.set_member_office(%L, %L, true)$$, :'cid9', :'C'),
+               'с бъдещи дежурства не става канцелария', 'has_duties');
+reset role;
+delete from duties where church_id = :'cid9' and user_id = :'C';
+set role authenticated;
+select t.as_user(:'D');
+select public.set_member_office(:'cid9', :'C', true) \g /dev/null
+select t.ok((select role from church_members where church_id = :'cid9' and user_id = :'C') = 'office', 'председателят прави член канцелария');
+select t.fails(format($$select public.duty_add(%L, %L, current_date + 3, current_date + 9, null)$$, :'cid9', :'C'),
+               'канцеларията не дежури', 'office_no_duty');
+select t.fails(format($$select public.set_member_permission(%L, %L, 'cash', true)$$, :'cid9', :'C'),
+               'канцеларията не получава касата', 'office_no_cash');
+select t.fails(format($$insert into events (church_id, kind, starts_at, assignee_id) values (%L, 'krashtene', now() + interval '2 day', %L)$$,
+               :'cid9', :'C'), 'служба не се възлага на канцеларията', 'office_not_assignee');
+select t.as_user(:'C');
+select t.ok(not public.cash_holder(:'cid9'), 'канцеларията не вижда касата');
+insert into events (church_id, kind, starts_at, visibility, assignee_id)
+  values (:'cid9', 'krashtene', now() + interval '3 day', 'church', :'D');
+select t.ok((select count(*) from events where church_id = :'cid9' and assignee_id = :'D') = 1,
+            'канцеларията записва служба за свещеник');
+select t.fails(format($$insert into events (church_id, kind, starts_at) values (%L, 'drugo', now() + interval '1 day')$$, :'cid9'),
+               'канцеларията не си записва служба на себе си', 'office_not_assignee');
+select t.fails(format($$insert into leave_requests (church_id, start_date, end_date) values (%L, current_date + 5, current_date + 6)$$, :'cid9'),
+               'канцеларията не заявява почивка', 'office_no_leave');
+select t.fails(format($$select public.cash_add(%L,'income',5,'Свещи',null,null,'cash',null,null,null)$$, :'cid9'),
+               'канцеларията не предава приход', 'office_no_cash');
+select t.as_user(:'D');
+select public.set_member_office(:'cid9', :'C', false) \g /dev/null
+select t.ok((select role from church_members where church_id = :'cid9' and user_id = :'C') = 'priest', 'канцеларията се връща за свещеник');
+reset role;
 \echo '== ВСИЧКИ ПРОВЕРКИ МИНАХА'

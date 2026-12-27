@@ -315,16 +315,17 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   Widget _desktop(BuildContext context, AppState s) {
     final p = Palette.of(context);
     final church = s.currentChurch;
+    final office = church != null && s.isOfficeIn(church.id);
     final items = <DeskNavItem>[
       DeskNavItem('home', Icons.home_outlined, 'Начало', badge: church == null ? 0 : s.waitingIn(church.id)),
       const DeskNavItem('calendar', Icons.calendar_month_outlined, 'Календар'),
       if (s.chatOn) DeskNavItem('chat', Icons.chat_bubble_outline_rounded, 'Чат', badge: s.chatUnreadAll()),
       const DeskNavItem('church', Icons.church_outlined, 'Храм', section: 'Храм'),
       const DeskNavItem('priests', Icons.groups_outlined, 'Свещеници'),
-      const DeskNavItem('leaves', Icons.beach_access_outlined, 'Почивки'),
+      if (!office) const DeskNavItem('leaves', Icons.beach_access_outlined, 'Почивки'),
       const DeskNavItem('duties', Icons.shield_outlined, 'Дежурства'),
-      if (church?.cashEnabled != false) const DeskNavItem('cash', Icons.payments_outlined, 'Каса'),
-      if (church?.stockEnabled != false) const DeskNavItem('stock', Icons.inventory_2_outlined, 'Склад'),
+      if (church?.cashEnabled != false && !office) const DeskNavItem('cash', Icons.payments_outlined, 'Каса'),
+      if (church?.stockEnabled != false && !office) const DeskNavItem('stock', Icons.inventory_2_outlined, 'Склад'),
       const DeskNavItem('profile', Icons.person_outline_rounded, 'Профил', section: 'Аз'),
       // Проба на програмите за архиерейски служения – само за създателя, само в уеб.
       if (kIsWeb && s.isCreator) const DeskNavItem('program', Icons.directions_car_outlined, 'Програма (проба)'),

@@ -656,7 +656,7 @@ async function handle(req: Request): Promise<Response> {
     if (type === "church_event") {
       if (ev.owner_id !== caller.id) return json(403, { error: "forbidden" });
       const { data: members } = await admin.from("church_members").select("user_id")
-        .eq("church_id", ev.church_id).eq("status", "active");
+        .eq("church_id", ev.church_id).eq("status", "active").neq("role", "office");
       recipients = (members ?? []).map((m) => m.user_id);
       title = "Архиерейска Литургия – моля, потвърдете";
       text = `${when}${callerName ? " · записа " + callerName : ""}`;

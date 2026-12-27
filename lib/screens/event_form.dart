@@ -48,6 +48,22 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
     if (!_sharedTouched && !widget.editing && !widget.copying) _shared = !_outside;
   }
   late String _assignee = widget.draft.assigneeId;
+  // Канцеларията: свещеникът следва дежурния за датата, докато не се избере ръчно.
+  bool _assigneeAuto = true;
+
+  /// Кой извършва службата, когато записва канцеларията: дежурният за деня
+  /// (ако не е в почивка), иначе първият свободен свещеник; архиерейската – председателят.
+  String _officeAssignee(AppState s) {
+    final church = widget.draft.churchId;
+    final all = s.priestsOf(church);
+    if (all.isEmpty) return _assignee;
+    if (_kind.occupiesChurch) {
+      return (all.where((x) => x.$2.isManager).firstOrNull ?? all.first).$1.id;
+    }
+    final duty = s.dutyOn(church, _start);
+    if (duty != null && !s.isOnLeave(church, duty.userId, _start)) return duty.userId;
+    return (all.where((x) => !s.isOnLeave(church, x.$1.id, _start)).firstOrNull ?? all.first).$1.id;
+  }
   late final _forWhom = TextEditingController(text: widget.draft.forWhom);
   final _forWhomFocus = FocusNode();
   late final _phone = TextEditingController(text: widget.draft.phone);
@@ -371,7 +387,10 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
         onChanged: canChange
             ? (v) {
                 if (v == null) return;
-                setState(() => _assignee = v);
+                setState(() {
+                  _assignee = v;
+                  _assigneeAuto = false;
+                });
                 _announceOverlap();
               }
             : null,
@@ -520,6 +539,14 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     const fieldStyle = TextStyle(fontSize: 18, fontWeight: FontWeight.w600);
+    {
+      final st = AppScope.of(context);
+      if (!widget.editing &&
+          st.isOfficeIn(widget.draft.churchId) &&
+          (_assigneeAuto || _assignee == widget.draft.ownerId)) {
+        _assignee = _officeAssignee(st);
+      }
+    }
     return Scaffold(
       appBar: AppBar(
           title: Text(widget.editing

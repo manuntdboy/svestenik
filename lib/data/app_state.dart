@@ -541,6 +541,18 @@ class AppState extends ChangeNotifier {
     if (t.contains('not_reversible')) return 'Този запис не може да се сторнира.';
     if (t.contains('reason_required')) return 'Напишете причина за сторното.';
     if (t.contains('not_church_event')) return 'Това събитие не изисква потвърждение.';
+    if (t.contains('has_duties')) {
+      return 'Има предстоящи дежурства. Първо ги дайте на друг свещеник, после го направете канцелария.';
+    }
+    if (t.contains('has_events')) {
+      return 'Има предстоящи служби на негово име. Първо ги възложете на свещеник, после го направете канцелария.';
+    }
+    if (t.contains('office_not_assignee')) return 'Канцеларията записва служби, но не ги извършва – изберете свещеник.';
+    if (t.contains('office_no_duty')) return 'Канцеларията не дежури.';
+    if (t.contains('office_no_leave')) return 'Канцеларията не заявява почивки.';
+    if (t.contains('office_no_cash')) return 'Канцеларията няма достъп до касата.';
+    if (t.contains('office_not_chair')) return 'Канцеларията не може да е председател.';
+    if (t.contains('not_for_chair')) return 'Председателят не може да е канцелария.';
     if (t.contains('not_today')) return 'Поправя се само запис, въведен днес. За по-стар – „Сторнирай“.';
     if (t.contains('not_last')) {
       return 'Изтрива се само последният запис в книгата, за да останат номерата поред. Използвайте „Поправи“ или „Сторнирай“.';
@@ -3586,8 +3598,25 @@ class AppState extends ChangeNotifier {
   bool isMine(ChurchEvent e) => e.assigneeId == currentUser?.id;
 
   /// Свещениците на храма по реда на присъединяване (председателят обикновено е пръв).
+  /// Без канцеларията – тя не е свещеник (не дежури, не получава служби).
   List<(AppUser, Membership)> priestsOf(String churchId) =>
-      membersOf(churchId)..sort((a, b) => a.$2.joinedAt.compareTo(b.$2.joinedAt));
+      membersOf(churchId).where((x) => !x.$2.isOffice).toList()..sort((a, b) => a.$2.joinedAt.compareTo(b.$2.joinedAt));
+
+  /// Профилите „Канцелария“ на храма.
+  List<(AppUser, Membership)> officeOf(String churchId) => membersOf(churchId).where((x) => x.$2.isOffice).toList();
+
+  /// Аз ли съм „Канцелария“ в храма.
+  bool isOfficeIn(String churchId) =>
+      _members.any((m) => m.churchId == churchId && m.userId == currentUser?.id && m.isActive && m.isOffice);
+
+  Future<void> setMemberOffice(String churchId, String userId, bool on) async {
+    try {
+      await _db.rpc('set_member_office', params: {'p_church': churchId, 'p_user': userId, 'p_on': on});
+      await refresh();
+    } catch (e) {
+      throw AppError(_friendly(e));
+    }
+  }
 
   /// Пореден номер на свещеника в храма – по него се избира цветът му.
   int priestIndex(String churchId, String userId) {

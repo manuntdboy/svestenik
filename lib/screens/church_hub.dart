@@ -65,6 +65,7 @@ class ChurchHubScreen extends StatelessWidget {
         subtitle: dutyText,
         onTap: () => open('duties', () => const DutyScreen()),
       ),
+      if (!s.isOfficeIn(id))
       HubTile(
         icon: Icons.beach_access_outlined,
         color: const Color(0xFF2BA3A3),
@@ -73,8 +74,8 @@ class ChurchHubScreen extends StatelessWidget {
         warn: leavesWaiting > 0,
         onTap: () => open('leaves', () => const LeavesScreen()),
       ),
-      if (church.cashEnabled) _cashTile(context, s, id, holder, () => open('cash', () => const CashScreen())),
-      if (church.stockEnabled) _stockTile(context, s, id, holder, () => open('stock', () => const StockScreen())),
+      if (church.cashEnabled && !s.isOfficeIn(id)) _cashTile(context, s, id, holder, () => open('cash', () => const CashScreen())),
+      if (church.stockEnabled && !s.isOfficeIn(id)) _stockTile(context, s, id, holder, () => open('stock', () => const StockScreen())),
       HubTile(
         icon: Icons.person_add_alt_1_outlined,
         color: const Color(0xFF6C8CF5),

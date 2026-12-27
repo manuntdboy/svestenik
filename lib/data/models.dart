@@ -195,7 +195,7 @@ class Announcement {
 class Membership {
   final String churchId;
   final String userId;
-  final String role; // 'manager' (председател) или 'priest'
+  final String role; // 'manager' (председател), 'priest' или 'office' (канцелария)
   final DateTime joinedAt;
   final String status; // 'active' или 'pending' (чака одобрение)
   final List<String> permissions; // напр. 'cash' = касиер
@@ -213,6 +213,7 @@ class Membership {
   bool get isActive => status == 'active';
   bool get isPending => status == 'pending';
   bool get isCashier => permissions.contains('cash');
+  bool get isOffice => role == 'office';
 
   factory Membership.fromRow(Map<String, dynamic> r) => Membership(
         churchId: r['church_id'] as String,
