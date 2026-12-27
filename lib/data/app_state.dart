@@ -3609,10 +3609,25 @@ class AppState extends ChangeNotifier {
   bool isOfficeIn(String churchId) =>
       _members.any((m) => m.churchId == churchId && m.userId == currentUser?.id && m.isActive && m.isOffice);
 
+  /// Какво ще се промени, ако профилът стане канцелария: дежурства и служби.
+  Future<Map<String, dynamic>> officePreview(String churchId, String userId) async {
+    try {
+      final r = await _db.rpc('office_preview', params: {'p_church': churchId, 'p_user': userId});
+      return Map<String, dynamic>.from(r as Map);
+    } catch (e) {
+      throw AppError(_friendly(e));
+    }
+  }
+
   Future<void> setMemberOffice(String churchId, String userId, bool on) async {
     try {
-      await _db.rpc('set_member_office', params: {'p_church': churchId, 'p_user': userId, 'p_on': on});
+      final r = await _db.rpc('set_member_office', params: {'p_church': churchId, 'p_user': userId, 'p_on': on});
+      final m = Map<String, dynamic>.from(r as Map);
       await refresh();
+      await _dutyNotify(m['logs']);
+      for (final id in (m['events'] as List? ?? const [])) {
+        unawaited(_invokeNotify({'type': 'event', 'event_id': id, 'change': 'created'}));
+      }
     } catch (e) {
       throw AppError(_friendly(e));
     }

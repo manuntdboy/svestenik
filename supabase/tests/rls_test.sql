@@ -1375,15 +1375,23 @@ select public.join_church(:'code9') \g /dev/null
 select t.as_user(:'D');
 select public.approve_member(:'cid9', :'C') \g /dev/null
 select public.duty_add(:'cid9', :'C', current_date + 3, current_date + 9, null) \g /dev/null
-select t.fails(format($$select public.set_member_office(%L, %L, true)$$, :'cid9', :'C'),
-               'с бъдещи дежурства не става канцелария', 'has_duties');
-reset role;
-delete from duties where church_id = :'cid9' and user_id = :'C';
-set role authenticated;
+select public.duty_add(:'cid9', :'D', current_date + 10, current_date + 16, null) \g /dev/null
+select public.duty_add(:'cid9', :'C', current_date + 17, current_date + 23, null) \g /dev/null
+select t.as_user(:'C');
+insert into events (church_id, kind, starts_at) values (:'cid9', 'krashtene', (current_date + 5) + time '11:00');
 select t.as_user(:'D');
-select public.set_member_office(:'cid9', :'C', true) \g /dev/null
+select t.ok(jsonb_array_length((public.office_preview(:'cid9', :'C'))->'duties') = 2
+            and jsonb_array_length((public.office_preview(:'cid9', :'C'))->'events') = 1,
+            'председателят вижда какво ще се промени');
+select jsonb_array_length((public.set_member_office(:'cid9', :'C', true))->'logs') as nlogs \gset
+select t.ok(:nlogs = 4, 'засегнатите получават известие (махнат/назначен)');
+select t.ok((select count(*) from duties where church_id = :'cid9' and user_id = :'C') = 0
+            and (select count(*) from duties where church_id = :'cid9' and user_id = :'D') = 3,
+            'дежурствата на канцеларията се пренареждат със свещениците');
+select t.ok((select assignee_id from events where church_id = :'cid9' and kind = 'krashtene' and owner_id = :'C') = :'D',
+            'службата на нейно име отива при дежурния за деня');
 select t.ok((select role from church_members where church_id = :'cid9' and user_id = :'C') = 'office', 'председателят прави член канцелария');
-select t.fails(format($$select public.duty_add(%L, %L, current_date + 3, current_date + 9, null)$$, :'cid9', :'C'),
+select t.fails(format($$select public.duty_add(%L, %L, current_date + 40, current_date + 46, null)$$, :'cid9', :'C'),
                'канцеларията не дежури', 'office_no_duty');
 select t.fails(format($$select public.set_member_permission(%L, %L, 'cash', true)$$, :'cid9', :'C'),
                'канцеларията не получава касата', 'office_no_cash');
@@ -1393,7 +1401,7 @@ select t.as_user(:'C');
 select t.ok(not public.cash_holder(:'cid9'), 'канцеларията не вижда касата');
 insert into events (church_id, kind, starts_at, visibility, assignee_id)
   values (:'cid9', 'krashtene', now() + interval '3 day', 'church', :'D');
-select t.ok((select count(*) from events where church_id = :'cid9' and assignee_id = :'D') = 1,
+select t.ok((select count(*) from events where church_id = :'cid9' and assignee_id = :'D' and owner_id = :'C') = 2,
             'канцеларията записва служба за свещеник');
 select t.fails(format($$insert into events (church_id, kind, starts_at) values (%L, 'drugo', now() + interval '1 day')$$, :'cid9'),
                'канцеларията не си записва служба на себе си', 'office_not_assignee');
