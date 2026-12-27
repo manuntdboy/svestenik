@@ -141,6 +141,22 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       }
     }
     if (!mounted) return;
+    // „Благодарим за обратната връзка“ и новото според ролята – веднъж, за всички
+    // (новите, току-що видели обиколката, не я получават).
+    if (!await newsSeen()) {
+      if (tourNow) {
+        await markNewsSeen();
+      } else if (mounted) {
+        await openNews(context);
+      }
+    }
+    if (!mounted) return;
+    // Профилът „Канцелария“ – какво може, веднъж.
+    final oc = s.currentChurchId;
+    if (oc != null && s.isOfficeIn(oc) && !await officeWelcomeSeen(oc) && mounted) {
+      await openOfficeWelcome(context, oc);
+    }
+    if (!mounted) return;
     if (isChristmasSeason() && !await christmasCardSeen() && mounted) {
       // След 1 януари – само новогодишната (двете една след друга са много).
       if (isNewYearSeason()) {
