@@ -24,6 +24,10 @@ ThemeData _t(Palette pal) {
   WidgetStatePropertyAll<TextStyle> f(double sz) =>
       WidgetStatePropertyAll(TextStyle(fontFamily: 'Roboto', fontSize: sz, fontWeight: FontWeight.w700));
   return t.copyWith(
+    textTheme: t.textTheme.apply(fontFamily: 'Roboto'),
+    primaryTextTheme: t.primaryTextTheme.apply(fontFamily: 'Roboto'),
+    appBarTheme: t.appBarTheme.copyWith(
+        titleTextStyle: (t.appBarTheme.titleTextStyle ?? t.textTheme.titleLarge)?.copyWith(fontFamily: 'Roboto')),
     filledButtonTheme: FilledButtonThemeData(style: t.filledButtonTheme.style!.copyWith(textStyle: f(18))),
     outlinedButtonTheme: OutlinedButtonThemeData(style: t.outlinedButtonTheme.style!.copyWith(textStyle: f(17))),
     textButtonTheme: TextButtonThemeData(style: t.textButtonTheme.style!.copyWith(textStyle: f(16))),
@@ -82,10 +86,15 @@ void main() {
     await t.pumpWidget(w);
     await t.pump(const Duration(milliseconds: 500));
     if (open) {
-      await t.tap(find.text('Свещи').first);
-      await t.pump(const Duration(milliseconds: 600));
+      await t.tap(find.byType(DropdownButtonFormField<String>).first);
+      await t.pumpAndSettle();
     }
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('out/$name.png'));
+  }
+
+  Widget dflt(Widget w) => DefaultTextStyle.merge(style: const TextStyle(fontFamily: 'Roboto'), child: w);
+  // ignore: unused_element
+  void _x() {
   }
 
   testWidgets('cash_new', (t) async => shot(t, 'cash_new', _app(Palette.darkP, const CashEntryForm(holder: true))));
