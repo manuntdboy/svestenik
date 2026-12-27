@@ -39,6 +39,20 @@ jobs:
                    to_char(max(at) at time zone 'Europe/Sofia', 'DD.MM HH24:MI') as последна
               from public.app_errors where at > now() - interval '$h hours'
              group by 2, 3, 4 order by max(at) desc limit 40;"
+          echo "== Лични съобщения: прочетено, отговори, версия на получателя (без имена) =="
+          psql "$url" -P pager=off -c "
+            select to_char(a.created_at at time zone 'Europe/Sofia', 'DD.MM HH24:MI') as изпратено,
+                   to_char(s.seen_at at time zone 'Europe/Sofia', 'DD.MM HH24:MI') as прочетено,
+                   (select count(*) from public.feedback f where f.announcement_id = a.id) as отговори,
+                   v.build as версия_на_получателя,
+                   to_char(v.seen_at at time zone 'Europe/Sofia', 'DD.MM HH24:MI') as последно_в_кайрос
+              from public.announcements a
+              left join public.announcement_seen s on s.announcement_id = a.id and s.user_id = a.recipient_id
+              left join public.app_versions v on v.user_id = a.recipient_id
+             where a.can_reply order by a.created_at;"
+          psql "$url" -P pager=off -c "
+            select count(*) as отзиви_за_последните_ч, count(announcement_id) as от_тях_отговори
+              from public.feedback where at > now() - interval '$h hours';"
           echo "== Известия (notify) – по вид и код =="
           psql "$url" -P pager=off -c "
             select type as вид, status as код, count(*) as брой
