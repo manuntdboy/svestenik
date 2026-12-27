@@ -530,55 +530,6 @@ class _CashScreenState extends State<CashScreen> {
                   'Всички приходи и разходи, банка, сторно и приключване влизат веднага, без одобрение от другия. '
                   'Записите са отбелязани „одобрението е изключено“.'),
             ),
-            if (s.cashHanders(church).isNotEmpty) ...[
-              const Divider(),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 6),
-                child: Text('Имена за „Предал“', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              ),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final h in s.cashHanders(church))
-                  InputChip(
-                    label: Text(h.name),
-                    onDeleted: () async {
-                      try {
-                        await s.deleteCashHander(h);
-                        set(() {});
-                      } on AppError catch (e) {
-                        if (ctx.mounted) showMessage(ctx, e.message);
-                      }
-                    },
-                  ),
-              ]),
-            ],
-            if (s.cashCategories(church, CashBook.income).isNotEmpty ||
-                s.cashCategories(church, CashBook.expense).isNotEmpty) ...[
-              const Divider(),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 6),
-                child: Text('Свои видове', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              ),
-              Text('Махнатият вид изчезва от списъка; старите записи си го пазят.',
-                  style: TextStyle(fontSize: 14, color: Palette.of(ctx).textMuted)),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final c in [
-                  ...s.cashCategories(church, CashBook.income),
-                  ...s.cashCategories(church, CashBook.expense)
-                ])
-                  InputChip(
-                    label: Text('${c.name} · ${c.book == CashBook.expense ? 'разход' : 'приход'}'),
-                    onDeleted: () async {
-                      try {
-                        await s.deleteCashCategory(c);
-                        set(() {});
-                      } on AppError catch (e) {
-                        if (ctx.mounted) showMessage(ctx, e.message);
-                      }
-                    },
-                  ),
-              ]),
-            ],
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отказ')),
@@ -1159,6 +1110,26 @@ class _CashEntryFormState extends State<CashEntryForm> {
   static const _addHand = '__addh';
   int _handRev = 0;
 
+  /// Ред в падащото меню със „–“ вдясно: махa записаното име или вид.
+  Widget _removable(String text, Future<void> Function() onRemove) => Builder(
+        builder: (ctx) => Row(children: [
+          Expanded(child: Text(text, overflow: TextOverflow.ellipsis)),
+          IconButton(
+            tooltip: 'Махни от списъка',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.remove_circle_outline_rounded, color: Palette.of(ctx).textMuted),
+            onPressed: () async {
+              Navigator.of(ctx).pop(); // затваря менюто
+              try {
+                await onRemove();
+              } on AppError catch (e) {
+                if (mounted) showMessage(context, e.message);
+              }
+            },
+          ),
+        ]),
+      );
+
   /// „Добави име“ за „Предал“ – остава в менюто.
   Future<void> _newHander() async {
     final s = AppScope.read(context);
@@ -1258,7 +1229,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
             decoration: InputDecoration(
                 hintText: _book == CashBook.expense ? 'например Цветя' : 'например Кръщенета'),
           ),
-          Text('Остава в списъка на касата. Махане – от настройките на касата.',
+          Text('Остава в списъка на касата. Маха се със „–“ вдясно в менюто.',
               style: TextStyle(fontSize: 14, color: Palette.of(ctx).textMuted)),
         ]),
         actions: [
@@ -1471,8 +1442,31 @@ class _CashEntryFormState extends State<CashEntryForm> {
                   initialValue: _cats.contains(_category) ? _category : _cats.first,
                   isExpanded: true,
                   style: fieldStyle.copyWith(color: p.text),
+                  selectedItemBuilder: (_) => [
+                    for (final c in _cats) Text(c, overflow: TextOverflow.ellipsis),
+                    if (widget.holder) const SizedBox.shrink(),
+                  ],
                   items: [
-                    for (final c in _cats) DropdownMenuItem(value: c, child: Text(c)),
+                    for (final c in _cats)
+                      DropdownMenuItem(
+                        value: c,
+                        child: () {
+                          final own = s
+                              .cashCategories(s.currentChurchId!, _book)
+                              .where((x) => x.name == c)
+                              .firstOrNull;
+                          if (own == null || !widget.holder) return Text(c);
+                          return _removable(c, () async {
+                            await s.deleteCashCategory(own);
+                            if (mounted) {
+                              setState(() {
+                                if (_category == c && widget.editing == null) _category = _cats.first;
+                                _catRev++;
+                              });
+                            }
+                          });
+                        }(),
+                      ),
                     if (widget.holder)
                       DropdownMenuItem(
                         value: _addCat,
@@ -1578,14 +1572,34 @@ class _CashEntryFormState extends State<CashEntryForm> {
                     if (_handed.text.isNotEmpty && !s.cashHanders(s.currentChurchId!).any((h) => h.name == _handed.text))
                       _handed.text,
                   ];
+                  final saved = {for (final h in s.cashHanders(s.currentChurchId!)) h.name: h};
                   return DropdownButtonFormField<String>(
                     key: ValueKey('h-$_handRev'),
                     initialValue: _handed.text,
                     isExpanded: true,
                     style: fieldStyle.copyWith(color: p.text),
+                    selectedItemBuilder: (_) => [
+                      Text('—', style: TextStyle(color: p.textMuted)),
+                      for (final n in names) Text(n, overflow: TextOverflow.ellipsis),
+                      const SizedBox.shrink(),
+                    ],
                     items: [
                       DropdownMenuItem(value: '', child: Text('—', style: TextStyle(color: p.textMuted))),
-                      for (final n in names) DropdownMenuItem(value: n, child: Text(n)),
+                      for (final n in names)
+                        DropdownMenuItem(
+                          value: n,
+                          child: saved[n] == null
+                              ? Text(n)
+                              : _removable(n, () async {
+                                  await s.deleteCashHander(saved[n]!);
+                                  if (mounted) {
+                                    setState(() {
+                                      if (_handed.text == n) _handed.text = '';
+                                      _handRev++;
+                                    });
+                                  }
+                                }),
+                        ),
                       DropdownMenuItem(
                         value: _addHand,
                         child: Row(children: [
