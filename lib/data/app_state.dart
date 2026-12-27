@@ -2740,6 +2740,7 @@ class AppState extends ChangeNotifier {
     String? eventId,
     DateTime? date,
     String donor = '',
+    String handedBy = '',
   }) async {
     String iso(DateTime d) =>
         '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -2760,6 +2761,10 @@ class AppState extends ChangeNotifier {
       if (donor.trim().isNotEmpty && book == CashBook.income && category == 'Дарение') {
         await _db.rpc('cash_set_donor', params: {'p_entry': e.id, 'p_donor': donor.trim()});
         e = CashEntry.fromRow({...Map<String, dynamic>.from(row), 'donor': donor.trim()});
+      }
+      if (handedBy.trim().isNotEmpty && book == CashBook.income && canSeeCash(e.churchId)) {
+        await _db.rpc('cash_set_handed', params: {'p_entry': e.id, 'p_name': handedBy.trim()});
+        e = await _cashRow(e.id) ?? e;
       }
       _cash.add(e);
       notifyListeners();
@@ -2886,6 +2891,32 @@ class AppState extends ChangeNotifier {
     } catch (err) {
       throw AppError(_friendly(err));
     }
+  }
+
+  Future<CashEntry?> _cashRow(String id) async {
+    final r = await _db.from('cash_entries').select().eq('id', id).maybeSingle();
+    return r == null ? null : CashEntry.fromRow(r);
+  }
+
+  /// Кой е предал прихода – поправка от формата „Поправи“.
+  Future<void> setCashHanded(CashEntry e, String name) async {
+    try {
+      await _db.rpc('cash_set_handed', params: {'p_entry': e.id, 'p_name': name});
+    } catch (err) {
+      throw AppError(_friendly(err));
+    }
+  }
+
+  /// Имената, които са предавали приход в последните 60 дни (за бърз избор).
+  List<String> recentHanders(String churchId) {
+    final since = DateTime.now().subtract(const Duration(days: 60));
+    final count = <String, int>{};
+    for (final e in _cash) {
+      if (e.churchId == churchId && e.handedBy.isNotEmpty && e.createdAt.isAfter(since)) {
+        count[e.handedBy] = (count[e.handedBy] ?? 0) + 1;
+      }
+    }
+    return (count.keys.toList()..sort((a, b) => count[b]!.compareTo(count[a]!))).take(8).toList();
   }
 
   Future<void> deleteCash(CashEntry e, String reason) async {

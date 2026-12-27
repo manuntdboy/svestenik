@@ -184,3 +184,23 @@ returns text language sql immutable set search_path = public as $$
     when 'diploma' then 'Грамоти'
     else code end;
 $$;
+
+-- ---------- Кой е предал прихода (пангарът) -----------------------------
+-- За дневната справка „по хора“. Пише се името – профил не е нужен.
+alter table public.cash_entries add column handed_by text check (char_length(handed_by) <= 80);
+
+create or replace function public.cash_set_handed(p_entry uuid, p_name text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare
+  r cash_entries;
+begin
+  select * into r from cash_entries where id = p_entry;
+  if not found then raise exception 'not_found'; end if;
+  if not public.cash_holder(r.church_id) then raise exception 'not_cash_holder'; end if;
+  if r.book <> 'income' then raise exception 'bad_book'; end if;
+  update cash_entries set handed_by = nullif(left(regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g'), 80), '')
+   where id = p_entry;
+end;
+$$;
+revoke execute on function public.cash_set_handed(uuid, text) from public, anon;
+grant execute on function public.cash_set_handed(uuid, text) to authenticated;

@@ -584,3 +584,76 @@ Uint8List storedZip(Map<String, List<int>> files) {
   u16(out, 0);
   return out.toBytes();
 }
+
+/// Приходът за един ден – по хората, които са го предали, и по видове.
+/// За пангара: всяка вечер се отчита кой колко е предал.
+class CashDayExport {
+  final String church;
+  final DateTime day;
+  final List<CashEntry> rows;
+  CashDayExport._(this.church, this.day, this.rows);
+
+  factory CashDayExport(AppState s, String churchId, DateTime day) {
+    final d = DateTime(day.year, day.month, day.day);
+    final rows = s
+        .cashEntries(churchId)
+        .where((e) =>
+            e.isApproved && e.book == CashBook.income && e.date.year == d.year && e.date.month == d.month && e.date.day == d.day)
+        .toList()
+      ..sort((a, b) => a.ref.compareTo(b.ref));
+    return CashDayExport._(s.churchName(churchId), d, rows);
+  }
+
+  static final _d = DateFormat('dd.MM.yyyy');
+  static final _eur = NumberFormat('#,##0.00', 'bg');
+  static const noName = 'Без посочен предал';
+
+  String get fileName => 'Приход за ${_d.format(day)} – $church';
+  double get total => rows.fold(0.0, (a, e) => a + e.amount);
+
+  /// Предал → вид → сума (сторната са с минус и се приспадат).
+  Map<String, Map<String, double>> get byPerson {
+    final m = <String, Map<String, double>>{};
+    for (final e in rows) {
+      final who = e.handedBy.isEmpty ? noName : e.handedBy;
+      final per = m.putIfAbsent(who, () => {});
+      per[e.categoryLabel] = (per[e.categoryLabel] ?? 0) + e.amount;
+    }
+    final keys = m.keys.toList()
+      ..sort((a, b) => a == noName ? 1 : b == noName ? -1 : a.compareTo(b));
+    return {for (final k in keys) k: m[k]!};
+  }
+
+  String html() {
+    String esc(String s) => const HtmlEscape().convert(s);
+    final b = StringBuffer()
+      ..write('<!doctype html><html lang="bg"><head><meta charset="utf-8">'
+          '<title>${esc(fileName)}</title><style>'
+          'body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px;font-size:13px}'
+          'h1{font-size:20px;margin:0}h2{font-size:15px;margin:2px 0 14px;font-weight:normal;color:#444}'
+          'table{border-collapse:collapse;width:100%;margin-bottom:14px}th,td{border:1px solid #bbb;padding:5px 7px;text-align:left}'
+          'th{background:#eef2f6}td.n{text-align:right;white-space:nowrap}tr.t td{font-weight:bold;background:#f6f8fa}'
+          '@media print{body{margin:10mm}}</style></head><body>')
+      ..write('<h1>Приход за ${_d.format(day)}</h1><h2>${esc(church)}</h2>')
+      ..write('<table><tr><th>Предал</th><th>Вид</th><th>Сума, €</th></tr>');
+    if (rows.isEmpty) b.write('<tr><td colspan="3">Няма приход за деня.</td></tr>');
+    for (final MapEntry(key: who, value: cats) in byPerson.entries) {
+      var first = true;
+      for (final c in cats.entries) {
+        b.write('<tr><td>${first ? esc(who) : ''}</td><td>${esc(c.key)}</td><td class="n">${_eur.format(c.value)}</td></tr>');
+        first = false;
+      }
+      final sum = cats.values.fold(0.0, (a, v) => a + v);
+      b.write('<tr class="t"><td colspan="2">Общо ${esc(who)}</td><td class="n">${_eur.format(sum)}</td></tr>');
+    }
+    b
+      ..write('<tr class="t"><td colspan="2">Общо за деня</td><td class="n">${_eur.format(total)} €</td></tr></table>')
+      ..write('<table><tr><th>№</th><th>Предал</th><th>Вид</th><th>Бележка</th><th>Сума, €</th></tr>');
+    for (final e in rows) {
+      b.write('<tr><td>${esc(e.ref)}</td><td>${esc(e.handedBy)}</td><td>${esc(e.categoryLabel)}</td>'
+          '<td>${esc(e.note)}</td><td class="n">${_eur.format(e.amount)}</td></tr>');
+    }
+    b.write('</table><script>window.onload=function(){setTimeout(function(){window.print()},300)}</script></body></html>');
+    return b.toString();
+  }
+}

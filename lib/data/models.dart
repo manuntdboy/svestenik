@@ -731,6 +731,7 @@ class CashEntry {
   final String? reversedBy;
   final bool backdated; // със задна дата в приключен месец
   final String donor; // дарител (по желание) при „Дарение“
+  final String handedBy; // кой е предал прихода (пангарът) – по желание
   final bool byCreator; // решено от създателя на Кайрос
 
   CashEntry({
@@ -758,6 +759,7 @@ class CashEntry {
     this.byCreator = false,
     this.decidedAt,
     this.donor = '',
+    this.handedBy = '',
     this.returnSeen = true,
   });
 
@@ -820,6 +822,7 @@ class CashEntry {
         backdated: (r['backdated'] as bool?) ?? false,
         byCreator: (r['by_creator'] as bool?) ?? false,
         donor: (r['donor'] as String?) ?? '',
+        handedBy: (r['handed_by'] as String?) ?? '',
         decidedAt: r['decided_at'] == null ? null : DateTime.parse(r['decided_at'] as String).toLocal(),
         returnSeen: r['return_seen_at'] != null,
       );

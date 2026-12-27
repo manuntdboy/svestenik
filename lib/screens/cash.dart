@@ -836,6 +836,7 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
             const SizedBox(height: 10),
             if (e.book != CashBook.transfer) row('Вид', e.categoryLabel),
             if (e.donor.isNotEmpty) row('Дарител', e.donor),
+            if (e.handedBy.isNotEmpty) row('Предал', e.handedBy),
             row('Дата', _day.format(e.date)),
             if (e.book != CashBook.transfer) row('Сметка', e.account == 'bank' ? 'Банка' : 'Брой'),
             if (e.note.isNotEmpty) row('Бележка', e.note),
@@ -1150,6 +1151,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
   late final _other = TextEditingController(text: widget.editing?.categoryOther ?? '');
   final _donor = TextEditingController();
   final _reason = TextEditingController();
+  late final _handed = TextEditingController(text: widget.editing?.handedBy ?? '');
   late final _note = TextEditingController(
       text: widget.editing != null
           ? widget.editing!.note
@@ -1166,6 +1168,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
     _donor.dispose();
     _note.dispose();
     _reason.dispose();
+    _handed.dispose();
     super.dispose();
   }
 
@@ -1246,6 +1249,10 @@ class _CashEntryFormState extends State<CashEntryForm> {
             categoryOther: _category == 'Друго' ? _other.text.trim() : '',
             note: _note.text.trim(),
             reason: _reason.text.trim());
+        if (widget.editing!.book == CashBook.income && _handed.text.trim() != widget.editing!.handedBy) {
+          await s.setCashHanded(widget.editing!, _handed.text.trim());
+          await s.refresh();
+        }
         nav.pop(true);
         messenger.showSnackBar(SnackBar(content: Text('Запазено: ${widget.editing!.ref}.')));
       } on AppError catch (err) {
@@ -1282,6 +1289,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
         direction: _book == CashBook.transfer ? _direction : null,
         eventId: widget.event?.id,
         donor: _book == CashBook.income && _category == 'Дарение' ? _donor.text : '',
+        handedBy: _book == CashBook.income ? _handed.text : '',
         date: _date,
       );
       nav.pop();
@@ -1501,6 +1509,31 @@ class _CashEntryFormState extends State<CashEntryForm> {
                       '${s.cashierOf(s.currentChurchId!) == null ? 'ще бъде отбелязан така' : 'ще чака одобрение от другия от двамата'}.',
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 ),
+              ),
+            if (_book == CashBook.income && widget.holder)
+              section(
+                'Предал (по желание)',
+                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  TextField(
+                    controller: _handed,
+                    maxLength: 80,
+                    textCapitalization: TextCapitalization.words,
+                    style: fieldStyle,
+                    decoration: const InputDecoration(hintText: 'кой отчита – например от пангара', counterText: ''),
+                  ),
+                  if (s.recentHanders(s.currentChurchId!).isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Wrap(spacing: 8, runSpacing: 8, children: [
+                        for (final n in s.recentHanders(s.currentChurchId!))
+                          ChoiceChip(
+                            label: Text(n),
+                            selected: _handed.text.trim() == n,
+                            onSelected: (_) => setState(() => _handed.text = n),
+                          ),
+                      ]),
+                    ),
+                ]),
               ),
             section(
               'Бележка',

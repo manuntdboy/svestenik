@@ -1354,5 +1354,10 @@ select t.as_user(:'D');
 select t.fails(format($$select public.cash_correct(%L, 40, 'Свещи', null, null, null)$$, :'k1'),
                'вчерашното не се поправя – само сторно', 'not_today');
 select t.ok(public.stock_item_ok('cert_baptism_dup'), 'складът знае дубликатите на кръщелни свидетелства');
+select public.cash_set_handed(:'k1', '  Пангар   1 ') \g /dev/null
+select t.ok((select handed_by from cash_entries where id = :'k1') = 'Пангар 1', 'приходът пази кой го е предал');
+select t.as_user(:'C');
+select t.fails(format($$select public.cash_set_handed(%L, 'x')$$, :'k1'), 'чужд не пише „Предал“', 'not_cash_holder');
+select t.as_user(:'D');
 reset role;
 \echo '== ВСИЧКИ ПРОВЕРКИ МИНАХА'
