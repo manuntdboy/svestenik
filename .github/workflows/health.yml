@@ -53,6 +53,41 @@ jobs:
           psql "$url" -P pager=off -c "
             select count(*) as отзиви_за_последните_ч, count(announcement_id) as от_тях_отговори
               from public.feedback where at > now() - interval '$h hours';"
+          echo "== Табло: общи бройки (без примерния храм, без имена) =="
+          psql "$url" -P pager=off -c "
+            with real as (select id from public.churches where not coalesce(is_demo, false))
+            select (select count(*) from real) as храмове,
+                   (select count(distinct m.user_id) from public.church_members m join real r on r.id = m.church_id where m.status = 'active') as хора,
+                   (select count(*) from public.church_members m join real r on r.id = m.church_id where m.status = 'active' and m.role = 'manager') as председатели,
+                   (select count(*) from public.events e join real r on r.id = e.church_id) as събития,
+                   (select count(*) from public.events e join real r on r.id = e.church_id where e.created_at > now() - interval '30 days') as събития_30д,
+                   (select count(*) from public.cash_entries e join real r on r.id = e.church_id) as каса,
+                   (select count(*) from public.stock_moves e join real r on r.id = e.church_id) as склад,
+                   (select count(*) from public.duties e join real r on r.id = e.church_id) as дежурства,
+                   (select count(*) from public.leave_requests e join real r on r.id = e.church_id) as почивки,
+                   (select count(*) from public.chat_messages e join real r on r.id = e.church_id) as чат,
+                   (select count(distinct c.diocese_id) from public.churches c join real r on r.id = c.id) as епархии,
+                   (select count(*) from public.feedback) as отзиви,
+                   (select count(*) from public.survey_responses) as анкети;"
+          psql "$url" -P pager=off -c "
+            select e.kind as вид, count(*) as брой from public.events e join public.churches c on c.id = e.church_id
+             where not coalesce(c.is_demo, false) group by 1 order by 2 desc;"
+          psql "$url" -P pager=off -c "
+            select build as версия, count(*) as хора, max(to_char(seen_at at time zone 'Europe/Sofia', 'DD.MM')) as последно
+              from public.app_versions group by 1 order by 1 desc limit 12;"
+          psql "$url" -P pager=off -c "select platform as устройство, count(distinct user_id) as хора from public.device_tokens group by 1;"
+          psql "$url" -P pager=off -c "
+            select to_char(at at time zone 'Europe/Sofia', 'DD.MM') as ден, count(*) as действия, count(distinct actor_id) as активни
+              from public.activity_log l left join public.churches c on c.id = l.church_id
+             where at > now() - interval '14 days' and not coalesce(c.is_demo, false)
+             group by 1, date_trunc('day', at at time zone 'Europe/Sofia') order by date_trunc('day', at at time zone 'Europe/Sofia');"
+          psql "$url" -P pager=off -c "
+            select action as действие, count(*) as брой from public.activity_log l left join public.churches c on c.id = l.church_id
+             where at > now() - interval '30 days' and not coalesce(c.is_demo, false) group by 1 order by 2 desc limit 20;"
+          psql "$url" -P pager=off -c "
+            select to_char(extract(hour from at at time zone 'Europe/Sofia'), 'FM00') as час, count(*) as действия
+              from public.activity_log l left join public.churches c on c.id = l.church_id
+             where at > now() - interval '30 days' and not coalesce(c.is_demo, false) group by 1 order by 1;"
           echo "== Известия (notify) – по вид и код =="
           psql "$url" -P pager=off -c "
             select type as вид, status as код, count(*) as брой
