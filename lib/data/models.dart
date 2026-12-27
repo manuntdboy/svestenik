@@ -863,6 +863,58 @@ class CashPeriod {
 
 /// Банково извлечение за месец: общите суми от извлечението и двата записа,
 /// които Кайрос е направил („Други постъпления“ / „Други плащания“).
+/// Свой вид приход или разход на храма („Кръщенета“, „Дарения каси“…).
+class CashCategory {
+  final String id;
+  final String churchId;
+  final CashBook book;
+  final String name;
+  CashCategory({required this.id, required this.churchId, required this.book, required this.name});
+  factory CashCategory.fromRow(Map<String, dynamic> r) => CashCategory(
+        id: r['id'] as String,
+        churchId: r['church_id'] as String,
+        book: CashBook.fromName(r['book'] as String?),
+        name: r['name'] as String,
+      );
+}
+
+/// Поправка или изтриване на запис в същия ден – следа в касата.
+class CashChange {
+  final String churchId;
+  final String entryId;
+  final String action; // edit / delete
+  final Map<String, dynamic> old;
+  final Map<String, dynamic>? next;
+  final String reason;
+  final String? by;
+  final DateTime at;
+  final CashBook book;
+  final int? number;
+  CashChange(
+      {required this.churchId,
+      required this.entryId,
+      required this.action,
+      required this.old,
+      this.next,
+      this.reason = '',
+      this.by,
+      required this.at,
+      required this.book,
+      this.number});
+  factory CashChange.fromRow(Map<String, dynamic> r) => CashChange(
+        churchId: r['church_id'] as String,
+        entryId: r['entry_id'] as String,
+        action: r['action'] as String,
+        old: Map<String, dynamic>.from(r['old'] as Map),
+        next: r['new'] == null ? null : Map<String, dynamic>.from(r['new'] as Map),
+        reason: (r['reason'] as String?) ?? '',
+        by: r['changed_by'] as String?,
+        at: DateTime.parse(r['changed_at'] as String).toLocal(),
+        book: CashBook.fromName(r['book'] as String?),
+        number: r['number'] as int?,
+      );
+}
+
 class CashBankStatement {
   final String id;
   final String churchId;
@@ -1041,6 +1093,7 @@ enum StockItem {
   candle2('candle_2', 'Свещи 2 €', StockSection.candles, 2),
   candle4('candle_4', 'Свещи 4 €', StockSection.candles, 1),
   certBaptism('cert_baptism', 'Кръщелни свидетелства', StockSection.papers, 10),
+  certBaptismDup('cert_baptism_dup', 'Дубликати на кръщелни свидетелства', StockSection.papers, 0),
   certWedding('cert_wedding', 'Венчални свидетелства', StockSection.papers, 10),
   diploma('diploma', 'Грамоти', StockSection.papers, 10);
 

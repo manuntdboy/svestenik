@@ -560,7 +560,7 @@ async function handle(req: Request): Promise<Response> {
     const ITEMS: Record<string, [string, string]> = {
       candle_020: ["свещи 0,20 €", "кг"], candle_050: ["свещи 0,50 €", "кг"], candle_1: ["свещи 1 €", "кг"],
       candle_2: ["свещи 2 €", "кг"], candle_4: ["свещи 4 €", "кг"],
-      cert_baptism: ["кръщелни свидетелства", "бр."], cert_wedding: ["венчални свидетелства", "бр."],
+      cert_baptism: ["кръщелни свидетелства", "бр."], cert_baptism_dup: ["дубликати на кръщелни свидетелства", "бр."], cert_wedding: ["венчални свидетелства", "бр."],
       diploma: ["грамоти", "бр."],
     };
     const [name, unit] = ITEMS[mv.item] ?? [mv.item, ""];

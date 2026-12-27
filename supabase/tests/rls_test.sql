@@ -1320,4 +1320,39 @@ select t.ok(exists (select 1 from jsonb_array_elements((public.creator_extra())-
 select t.ok(exists (select 1 from jsonb_array_elements((public.creator_extra())->'feedback') x
                      where x->>'body' = 'Добре, благодаря' and x->>'reply_to' = 'Здравейте'), 'отговорът е в „Отзиви“ с връзка');
 reset role;
+\echo '== Каса: свои видове и поправка в същия ден'
+set role authenticated;
+select t.as_user(:'D');
+select id as cid9 from public.create_church('Св. Димитър', 'Пловдив', 'Пловдив') \gset
+select (public.cash_category_add(:'cid9', 'income', '  Кръщенета ')).id as cat1 \gset
+select t.ok((public.cash_category_add(:'cid9', 'income', 'кръщенета')).id = :'cat1', 'същият вид не се добавя два пъти');
+select t.ok((select name from cash_categories where id = :'cat1') = 'Кръщенета', 'видът се пази изчистен');
+select t.as_user(:'C');
+select t.fails(format($$select public.cash_category_add(%L, 'income', 'Х')$$, :'cid9'), 'чужд не добавя вид', 'not_cash_holder');
+select t.ok((select count(*) from cash_categories where church_id = :'cid9') = 0, 'чужд не вижда видовете');
+select t.as_user(:'D');
+select id as k1 from public.cash_add(:'cid9','income',30,'Свещи',null,null,'cash',null,null,null) \gset
+select id as k2 from public.cash_add(:'cid9','income',10,'Свещи',null,null,'cash',null,null,null) \gset
+select t.ok((select amount = 35 and category = 'Кръщенета' and number = 1
+               from public.cash_correct(:'k1', 35, 'Кръщенета', null, 'поправено', 'грешна сума')),
+            'въведеното днес се поправя на място – номерът остава');
+select t.ok((select count(*) from cash_entry_changes where entry_id = :'k1' and action = 'edit'
+               and (old->>'amount')::numeric = 30 and (new->>'amount')::numeric = 35) = 1, 'поправката оставя следа');
+select t.fails(format($$select public.cash_delete(%L, null)$$, :'k1'), 'изтрива се само последният номер', 'not_last');
+select public.cash_delete(:'k2', 'два пъти въведено') \g /dev/null
+select t.ok((select count(*) from cash_entries where id = :'k2') = 0
+            and (select count(*) from cash_entry_changes where entry_id = :'k2' and action = 'delete') = 1,
+            'последният запис се изтрива, със следа');
+select t.ok((select number from public.cash_add(:'cid9','income',5,'Свещи',null,null,'cash',null,null,null)) = 2,
+            'номерата остават поред (новият пак е П-2)');
+select t.as_user(:'C');
+select t.fails(format($$select public.cash_correct(%L, 1, 'Свещи', null, null, null)$$, :'k1'), 'чужд не поправя', 'not_owner');
+reset role;
+update cash_entries set created_at = now() - interval '1 day' where id = :'k1';
+set role authenticated;
+select t.as_user(:'D');
+select t.fails(format($$select public.cash_correct(%L, 40, 'Свещи', null, null, null)$$, :'k1'),
+               'вчерашното не се поправя – само сторно', 'not_today');
+select t.ok(public.stock_item_ok('cert_baptism_dup'), 'складът знае дубликатите на кръщелни свидетелства');
+reset role;
 \echo '== ВСИЧКИ ПРОВЕРКИ МИНАХА'

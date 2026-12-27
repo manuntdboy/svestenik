@@ -77,7 +77,11 @@ Future<CashFilter?> showCashFilter(BuildContext context, CashFilter current, Str
   final maxC = TextEditingController(text: current.max?.toStringAsFixed(2) ?? '');
   final now = DateTime.now();
   final thisMonth = DateTime(now.year, now.month, 1);
-  final cats = {...incomeCategories, ...expenseCategories}.where((c) => c != 'Друго').toList()..add('Друго');
+  final cats = {
+    ...s.cashCategoryNames(churchId, CashBook.income),
+    ...s.cashCategoryNames(churchId, CashBook.expense),
+  }.where((c) => c != 'Друго').toList()
+    ..add('Друго');
   return showAppSheet<CashFilter>(
     context: context,
     isScrollControlled: true,

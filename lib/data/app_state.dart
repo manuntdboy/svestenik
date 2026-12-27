@@ -111,6 +111,8 @@ class AppState extends ChangeNotifier {
   final Map<String, CashSettings> _cashSettings = {};
   final List<CashPeriod> _periods = [];
   final List<CashBankStatement> _bankStatements = [];
+  final List<CashCategory> _cashCats = [];
+  final List<CashChange> _cashChanges = [];
   final List<StockMove> _stock = [];
   final List<StockAudit> _audits = [];
   final List<Duty> _duties = [];
@@ -127,6 +129,7 @@ class AppState extends ChangeNotifier {
   int minBuild = 0;
   final Map<String, int> _stockMin = {};
   final Set<String> _stockHidden = {}; // 'храм|артикул' – изключени от склада
+  final Set<String> _stockShown = {}; // изрично включени (за артикулите, изключени по подразбиране)
   final Map<String, double> _stockPrice = {};
   // Потвърждения за Архиерейска Литургия: събитие → (свещеник → кога).
   final Map<String, Map<String, DateTime>> _confirmations = {};
@@ -226,6 +229,8 @@ class AppState extends ChangeNotifier {
     _cashSettings.clear();
     _periods.clear();
     _bankStatements.clear();
+    _cashCats.clear();
+    _cashChanges.clear();
     _stock.clear();
     _audits.clear();
     _duties.clear();
@@ -302,6 +307,8 @@ class AppState extends ChangeNotifier {
             .order('created_at'),
         _db.from('metro_note_assignees').select(),
         _db.from('cash_bank_statements').select().order('month'),
+        _db.from('cash_categories').select().order('created_at'),
+        _db.from('cash_entry_changes').select().order('changed_at'),
       ]);
       _staff
         ..clear()
@@ -354,6 +361,12 @@ class AppState extends ChangeNotifier {
       _bankStatements
         ..clear()
         ..addAll(results[28].map(CashBankStatement.fromRow));
+      _cashCats
+        ..clear()
+        ..addAll(results[29].map(CashCategory.fromRow));
+      _cashChanges
+        ..clear()
+        ..addAll(results[30].map(CashChange.fromRow));
       _stock
         ..clear()
         ..addAll(results[9].map(StockMove.fromRow));
@@ -387,12 +400,14 @@ class AppState extends ChangeNotifier {
       }
       _stockMin.clear();
       _stockHidden.clear();
+      _stockShown.clear();
       for (final r in results[10]) {
         final it = StockItem.fromCode(r['item'] as String?);
         if (it == null) continue;
         final k = '${r['church_id']}|${it.code}';
         if (r['min_qty'] != null) _stockMin[k] = (r['min_qty'] as num).toInt();
         if (r['hidden'] == true) _stockHidden.add(k);
+        if (r['hidden'] == false) _stockShown.add(k);
       }
       _confirmations.clear();
       for (final r in results[5]) {
@@ -520,8 +535,19 @@ class AppState extends ChangeNotifier {
     if (t.contains('not_reversible')) return 'Този запис не може да се сторнира.';
     if (t.contains('reason_required')) return 'Напишете причина за сторното.';
     if (t.contains('not_church_event')) return 'Това събитие не изисква потвърждение.';
+    if (t.contains('not_today')) return 'Поправя се само запис, въведен днес. За по-стар – „Сторнирай“.';
+    if (t.contains('not_last')) {
+      return 'Изтрива се само последният запис в книгата, за да останат номерата поред. Използвайте „Поправи“ или „Сторнирай“.';
+    }
+    if (t.contains('approved_by_other')) return 'Записът е одобрен от другия – вече само със сторно.';
+    if (t.contains('month_closed')) return 'Месецът е приключен – записът се поправя само със сторно.';
+    if (t.contains('not_owner')) return 'Поправя само който е въвел записа.';
+    if (t.contains('bad_name')) return 'Напишете име на вида (до 60 знака).';
+    if (t.contains('too_many')) return 'Има твърде много свои видове. Махнете някой ненужен.';
     if (t.contains('not_enough_stock')) {
-      final what = t.contains('cert_baptism')
+      final what = t.contains('cert_baptism_dup')
+          ? 'дубликати на кръщелни свидетелства'
+          : t.contains('cert_baptism')
           ? 'кръщелни свидетелства'
           : t.contains('cert_wedding')
               ? 'венчални свидетелства'
@@ -2477,7 +2503,15 @@ class AppState extends ChangeNotifier {
   }
 
   /// Изключен ли е артикулът от склада на храма (храмът не го държи).
-  bool stockHidden(String churchId, StockItem i) => _stockHidden.contains('$churchId|${i.code}');
+  /// Дубликатите са изключени, докато храмът сам не ги включи или зареди.
+  bool stockHidden(String churchId, StockItem i) {
+    final k = '$churchId|${i.code}';
+    if (_stockHidden.contains(k)) return true;
+    if (i == StockItem.certBaptismDup) {
+      return !_stockShown.contains(k) && !_stock.any((m) => m.churchId == churchId && m.item == i);
+    }
+    return _stockHidden.contains(k);
+  }
 
   /// Артикулите, които храмът държи (без изключените).
   List<StockItem> stockItems(String churchId) =>
@@ -2488,6 +2522,7 @@ class AppState extends ChangeNotifier {
       await _db.rpc('stock_set_hidden', params: {'p_church': churchId, 'p_item': item.code, 'p_hidden': hidden});
       final k = '$churchId|${item.code}';
       hidden ? _stockHidden.add(k) : _stockHidden.remove(k);
+      hidden ? _stockShown.remove(k) : _stockShown.add(k);
       notifyListeners();
     } catch (e) {
       throw AppError(_friendly(e));
@@ -2752,6 +2787,102 @@ class AppState extends ChangeNotifier {
       await refresh();
       if (r.isPending) unawaited(_invokeNotify({'type': 'cash_pending', 'entry_id': r.id}));
       return r;
+    } catch (err) {
+      throw AppError(_friendly(err));
+    }
+  }
+
+  /// Своите видове приход/разход на храма.
+  List<CashCategory> cashCategories(String churchId, CashBook book) =>
+      _cashCats.where((c) => c.churchId == churchId && c.book == book).toList();
+
+  /// Видовете за падащото меню: готовите, после своите, „Друго“ – най-накрая.
+  List<String> cashCategoryNames(String churchId, CashBook book) {
+    final base = book == CashBook.expense ? expenseCategories : incomeCategories;
+    final own = cashCategories(churchId, book).map((c) => c.name).where((n) => !base.contains(n));
+    return [...base.where((c) => c != 'Друго'), ...own, 'Друго'];
+  }
+
+  Future<String> addCashCategory(String churchId, CashBook book, String name) async {
+    try {
+      final r = await _db.rpc('cash_category_add',
+          params: {'p_church': churchId, 'p_book': book == CashBook.expense ? 'expense' : 'income', 'p_name': name});
+      final c = CashCategory.fromRow(Map<String, dynamic>.from(r as Map));
+      _cashCats.removeWhere((x) => x.id == c.id);
+      _cashCats.add(c);
+      notifyListeners();
+      return c.name;
+    } catch (err) {
+      throw AppError(_friendly(err));
+    }
+  }
+
+  Future<void> deleteCashCategory(CashCategory c) async {
+    try {
+      await _db.rpc('cash_category_delete', params: {'p_id': c.id});
+      _cashCats.removeWhere((x) => x.id == c.id);
+      notifyListeners();
+    } catch (err) {
+      throw AppError(_friendly(err));
+    }
+  }
+
+  /// Поправките и изтриванията в касата (най-новите първи).
+  List<CashChange> cashChanges(String churchId, {String? entryId}) => _cashChanges
+      .where((c) => c.churchId == churchId && (entryId == null || c.entryId == entryId))
+      .toList()
+    ..sort((a, b) => b.at.compareTo(a.at));
+
+  /// Може ли записът да се поправи или изтрие (сървърът проверява същото).
+  bool canCorrectCash(CashEntry e) {
+    final now = DateTime.now();
+    final c = e.createdAt;
+    return e.createdBy == currentUser?.id &&
+        canSeeCash(e.churchId) &&
+        c.year == now.year &&
+        c.month == now.month &&
+        c.day == now.day &&
+        (e.book == CashBook.income || e.book == CashBook.expense) &&
+        !e.isReversal &&
+        e.reversedBy == null &&
+        !_cash.any((x) => x.reverses == e.id) &&
+        !isStatementEntry(e.id) &&
+        !isMonthClosed(e.churchId, e.date) &&
+        !e.isReturned &&
+        (e.isPending || const ['holder', 'single', 'off'].contains(e.autoReason));
+  }
+
+  /// Изтрива се само последният номер в книгата (или запис, който още чака).
+  bool canDeleteCash(CashEntry e) {
+    if (!canCorrectCash(e)) return false;
+    if (e.number == null) return true;
+    final last = _cash
+        .where((x) => x.churchId == e.churchId && x.book == e.book && x.number != null)
+        .fold<int>(0, (m, x) => x.number! > m ? x.number! : m);
+    return e.number == last;
+  }
+
+  Future<void> correctCash(CashEntry e,
+      {required double amount, required String category, String categoryOther = '', String note = '', String reason = ''}) async {
+    try {
+      await _db.rpc('cash_correct', params: {
+        'p_entry': e.id,
+        'p_amount': amount,
+        'p_category': category,
+        'p_category_other': categoryOther,
+        'p_note': note,
+        'p_reason': reason,
+      });
+      await refresh();
+    } catch (err) {
+      throw AppError(_friendly(err));
+    }
+  }
+
+  Future<void> deleteCash(CashEntry e, String reason) async {
+    try {
+      await _db.rpc('cash_delete', params: {'p_entry': e.id, 'p_reason': reason});
+      await refresh();
     } catch (err) {
       throw AppError(_friendly(err));
     }
