@@ -1419,6 +1419,9 @@ select t.as_user(:'B');
 select t.fails($$select public.creator_dashboard(30)$$, 'таблото е само за създателя', 'forbidden');
 select t.fails(format($$select public.support_duties(%L)$$, :'cid9'), 'графикът – само за създателя', 'forbidden');
 select t.fails(format($$select public.support_reset_token(%L)$$, :'C'), 'връзка за парола – само създателят', 'forbidden');
+select t.fails($$select public.support_report(24)$$, 'отчетът – само за създателя', 'forbidden');
+select t.fails($$select public.support_checks()$$, 'проверката на данните – само за създателя', 'forbidden');
+select t.fails(format($$select public.support_person_extra(%L)$$, :'C'), 'действията на човек – само за създателя', 'forbidden');
 select public.bump_counters(array['open', 'screen:home', 'лошо име']) \g /dev/null
 select t.fails('select * from app_counters', 'броячите не се четат от потребител');
 select public.set_signup_source('share', :'D') \g /dev/null
@@ -1432,6 +1435,12 @@ select t.ok(length(public.support_reset_token(:'C')) = 48, 'връзка за н
 select t.ok(jsonb_array_length(public.support_find('')) > 0, 'търсене на човек');
 select t.ok((public.support_person(:'C'))->>'id' = :'C', 'подробности за човек');
 select t.ok(jsonb_typeof((public.support_duties(:'cid9'))->'duties') = 'array', 'графикът на храм в „Поддръжка“');
+select t.ok(((public.support_report(24))->'figures'->'actions'->>'cur')::int >= 0
+            and ((public.support_report(8784))->'figures' ? 'site'), 'отчет за 24 часа и за година');
+select t.ok(jsonb_typeof(public.support_checks()) = 'array', 'проверка на данните');
+select t.ok(jsonb_typeof((public.support_person_extra(:'C'))->'actions') = 'array', 'известия и действия на човек');
+select t.ok(jsonb_typeof(public.support_error_detail(1, 'x', 'y')) = 'array', 'подробности за грешка');
+select t.ok(jsonb_typeof(public.support_cash_changes(30)) = 'array', 'поправки в касата по храмове');
 select public.support_unlock(:'C') \g /dev/null
 select t.ok(jsonb_array_length((public.creator_dashboard(7))->'support_log') >= 2, 'дневник на поддръжката');
 reset role;
@@ -1439,4 +1448,14 @@ select public.site_hit('/svali/', 'google', 'phone', null) \g /dev/null
 select public.site_hit('/svali/', 'нещо', 'phone', :'D') \g /dev/null
 select t.ok((select sum(n) from site_hits where path = '/svali/') = 2 and (select count(*) from referral_clicks) = 1,
             'броячът на сайта (без бисквитки) и препоръките');
+-- Проверката на данните хваща празни дни и дежурен в почивка.
+delete from duties where church_id = :'cid9';
+insert into duties (church_id, user_id, start_date, end_date) values
+  (:'cid9', :'D', current_date + 1, current_date + 3), (:'cid9', :'D', current_date + 6, current_date + 7);
+set role authenticated;
+select t.as_user(:'A');
+select t.ok(exists (select 1 from jsonb_array_elements(public.support_checks()) x
+                     where x->>'kind' = 'duty_gap' and x->>'church_id' = :'cid9' and x->>'text' like '%–%'),
+            'проверката хваща дни без дежурен');
+reset role;
 \echo '== ВСИЧКИ ПРОВЕРКИ МИНАХА'

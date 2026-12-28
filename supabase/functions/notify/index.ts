@@ -126,10 +126,15 @@ async function pushTo(admin: any, sa: ServiceAccount, tokens: { token: string }[
         },
       }),
     });
+    const mark = (ok: boolean, e: string | null) =>
+      admin.from("device_tokens").update({ last_push_at: new Date().toISOString(), last_push_ok: ok, last_push_error: e })
+        .eq("token", token).then(() => {}, () => {});
     if (res.ok) {
       sent++;
+      await mark(true, null);
     } else {
       const text = await res.text();
+      await mark(false, `${res.status}`);
       // Изтрит или сменен токен – махаме го.
       if (res.status === 404 || text.includes("UNREGISTERED") || text.includes("INVALID_ARGUMENT")) {
         await admin.from("device_tokens").delete().eq("token", token);

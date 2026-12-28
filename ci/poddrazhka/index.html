@@ -61,6 +61,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--card2)}
 dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;max-width:720px;width:94vw;padding:14px}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 .code{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;background:var(--card2);border-radius:8px;padding:8px}
+.code.pre{white-space:pre-wrap;max-height:40vh;overflow:auto}
+@media print{.top,#stamp,.noprint{display:none!important}body{background:#fff;color:#000}.c{border:1px solid #999;background:#fff;color:#000}.m{color:#333}}
 @media (max-width:900px){
   .s3,.s4,.s5,.s6,.s7,.s8{grid-column:span 12}
   .tabs{display:none}.tabsel{display:block}
@@ -116,7 +118,7 @@ const SRC = { invite: 'покана от храма', share: 'препоръка
 const srcName = (s) => !s ? 'неизвестно' : s.startsWith('c:') ? 'кампания „' + s.slice(2) + '“' : (SRC[s] || s);
 const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hidden'), 3500); };
 
-const TABS = [['all', 'Общо'], ['churches', 'Храмове'], ['people', 'Хора'], ['usage', 'Ползване'], ['health', 'Здраве'], ['versions', 'Версии'], ['feedback', 'Отзиви'], ['sources', 'Откъде идват'], ['site', 'Сайт'], ['support', 'Поддръжка'], ['manage', 'Управление']];
+const TABS = [['all', 'Общо'], ['report', 'Отчет'], ['churches', 'Храмове'], ['people', 'Хора'], ['usage', 'Ползване'], ['health', 'Здраве'], ['checks', 'Проверка'], ['versions', 'Версии'], ['feedback', 'Отзиви'], ['sources', 'Откъде идват'], ['site', 'Сайт'], ['support', 'Поддръжка'], ['manage', 'Управление']];
 let tab = location.hash.slice(1) || 'all', D = null, X = null, tables = [];
 
 function hbars(rows, label, val, max) {
@@ -208,13 +210,47 @@ const V = {
       ${card('s4', 'Функции', 'общи броячи', hbars(D.counters.filter((c) => !c.key.includes(':') && c.key !== 'open').map((c) => ({ k: c.key, n: c.n })), (r) => ({ voice: '„Кажи на Кайрос“', slow_start: 'Бавно стартиране на сайта' }[r.k] || r.k), (r) => r.n))}
       ${card('s12', 'Лични и общи съобщения', 'видели / отговори', table('ann', [{ h: 'Кога', v: (r) => fmtDT(r.at) }, { h: 'Заглавие', v: (r) => r.title }, { h: 'До', v: (r) => r.to ?? r.church ?? 'всички' }, { h: 'Видели', n: 1, v: (r) => r.seen }, { h: 'Отговори', n: 1, v: (r) => r.replies || '' }], D.announcements.filter((a) => match(a.title, a.to, a.church))))}`;
   },
+  report() {
+    if (!R.data) { if (!R.busy) loadReport(); return '<p class="m">Зарежда се…</p>'; }
+    const r = R.data, f = r.figures;
+    const per = [[24, '24 часа'], [168, '7 дни'], [720, 'месец'], [8784, 'година']];
+    const prevName = { 24: 'предишните 24 ч', 168: 'предишните 7 дни', 720: 'предишния месец', 8784: 'предишната година' }[R.hours];
+    const rows = [['active', 'Активни хора'], ['actions', 'Действия'], ['events', 'Нови служби'], ['people', 'Нови хора'], ['churches', 'Нови храмове'],
+      ['cash', 'Записи в касата'], ['stock', 'Движения в склада'], ['chat', 'Съобщения в чата'], ['feedback', 'Отзиви'], ['site', 'Посещения на сайта'],
+      ['errors', 'Грешки в приложението'], ['notify_bad', 'Неуспешни известия']];
+    const ch = (a, b) => { if (!b && !a) return ''; if (!b) return '<span class="m">ново</span>'; const d = a - b, pc = Math.round(d / b * 100); return `<span class="${d >= 0 ? '' : 'm'}">${d >= 0 ? '+' : ''}${fmtN(d)} (${pc >= 0 ? '+' : ''}${pc}%)</span>`; };
+    const notes = [];
+    if (r.activity_since && new Date(r.activity_since) > new Date(r.from)) notes.push(`Активните хора и действията се пазят 180 дни – тук са от ${fmtD(r.activity_since)}.`);
+    if (r.errors_since && new Date(r.errors_since) > new Date(r.from)) notes.push(`Грешките се пазят 60 дни – тук са от ${fmtD(r.errors_since)}.`);
+    const bk = ghStatus?.backup;
+    return `${card('s12', 'Отчет', `${fmtDT(r.from)} – ${fmtDT(r.to)} · без примерния храм · сравнено с ${prevName}`,
+      `<div class="row noprint">${per.map(([h, l]) => `<button class="btn ${R.hours === h ? '' : 'o'}" data-rh="${h}">${l}</button>`).join('')}<button class="btn o" data-rprint="1">Печат</button></div>
+      <div class="tw"><table><tr><th></th><th class="n">Сега</th><th class="n">Преди</th><th class="n">Разлика</th></tr>
+      ${rows.map(([k, l]) => `<tr><td>${l}</td><td class="n"><b>${fmtN(f[k]?.cur)}</b></td><td class="n">${fmtN(f[k]?.prev)}</td><td class="n">${ch(f[k]?.cur ?? 0, f[k]?.prev ?? 0)}</td></tr>`).join('')}
+      <tr><td>Нощно копие (последно)</td><td class="n" colspan="3">${bk ? (bk.conclusion === 'success' ? 'наред' : '<span class="bad">ПРОВЕРИ</span>') + ' · ' + ago(bk.created_at) : '…'}</td></tr></table></div>
+      ${notes.map((n) => `<p class="m">${n}</p>`).join('')}`)}
+      ${card('s6', 'Какво са правили', 'най-честите действия за периода', hbars(r.top_actions, (x) => x.action, (x) => x.n) || '<p class="m">Нищо.</p>')}
+      ${card('s6', 'Най-активни храмове', 'действия за периода', hbars(r.top_churches, (x) => x.church, (x) => x.n) || '<p class="m">Нищо.</p>')}`;
+  },
+  checks() {
+    if (!C.data) { if (!C.busy) loadChecks(); return '<p class="m">Проверявам…</p>'; }
+    const KN = { duty_gap: 'Дни без дежурен', duty_leave: 'Дежурен в почивка', duty_overlap: 'Застъпени дежурства', event_assignee: 'Служба без свещеник в храма',
+      cash_gap: 'Пропуснат номер в касата', stock_negative: 'Отрицателно количество в склада', join_pending: 'Заявка за влизане над 3 дни', leave_pending: 'Почивка, която още чака' };
+    const by = {}; C.data.filter((x) => match(x.church, x.text)).forEach((x) => (by[x.kind] ??= []).push(x));
+    const duty = (k) => k.startsWith('duty');
+    const list = Object.keys(KN).map((k) => card('s6', KN[k], by[k] ? `${by[k].length}` : 'няма – наред',
+      by[k] ? by[k].map((x) => `<div class="pill"><b>${esc(x.church)}</b> · ${esc(x.text)}${duty(k) ? ` <button class="btn o" data-act="duties" data-c="${x.church_id}">Дежурства</button>` : ''}</div>`).join('') : '<p class="m" style="color:var(--green)">Няма нередности.</p>')).join('');
+    return `${card('s12', 'Проверка на данните', `всички истински храмове · проверено ${fmtDT(C.at)}`, `<div class="row"><button class="btn o" data-recheck="1">Провери пак</button></div>`)}
+      ${list}
+      ${card('s12', 'Поправки в касата', `за последните ${D.days} дни · само брой, без суми`, table('cchg', [{ h: 'Храм', v: (r) => r.church }, { h: 'Записи', n: 1, v: (r) => r.entries }, { h: 'Поправки', n: 1, v: (r) => r.edits }, { h: 'Изтривания', n: 1, v: (r) => r.deletes }, { h: 'Последна', v: (r) => fmtDT(r.last) }], C.cash.filter((r) => match(r.church))))}`;
+  },
   health() {
     const h = D.health, ntf = {};
     h.notify.forEach((x) => { (ntf[x.type] ??= { ok: 0, bad: 0 }); x.status >= 200 && x.status < 300 ? ntf[x.type].ok += x.n : ntf[x.type].bad += x.n; });
     return `${card('s4', 'Състояние', '', statusCard())}
       ${card('s4', 'Сигурност', 'за периода', `<table><tr><td>Блокирани входове (5 грешни пароли, последните 24 ч)</td><td class="n">${h.blocked}</td></tr><tr><td>Нови пароли от председател</td><td class="n">${h.resets}</td></tr><tr><td>Бавни стартирания на сайта</td><td class="n">${(D.counters.find((c) => c.key === 'slow_start') || {}).n || 0}</td></tr></table>`)}
       ${card('s4', 'База данни', 'размер и най-големите таблици', `<p>Общо: <b>${bytes(h.db_bytes)}</b> от 500 MB безплатно</p>` + hbars(h.tables.slice(0, 8), (r) => `${r.table} (${fmtN(r.rows)} реда)`, (r) => Math.round(r.bytes / 1024)))}
-      ${card('s12', 'Грешки в приложението', 'групирани по версия, екран и съобщение', table('err', [{ h: 'Брой', n: 1, v: (r) => r.n }, { h: 'Хора', n: 1, v: (r) => r.people }, { h: 'Версия', v: (r) => r.build }, { h: 'Екран', v: (r) => r.screen ?? '' }, { h: 'Грешка', v: (r) => r.message }, { h: 'Последна', v: (r) => fmtDT(r.last) }], h.errors.filter((e) => match(e.message, e.screen, e.build))))}
+      ${card('s12', 'Грешки в приложението', 'групирани по версия, екран и съобщение · натиснете ред за подробности и „Копирай за Чатко“', table('err', [{ h: 'Брой', n: 1, v: (r) => r.n }, { h: 'Хора', n: 1, v: (r) => r.people }, { h: 'Версия', v: (r) => r.build }, { h: 'Екран', v: (r) => r.screen ?? '' }, { h: 'Грешка', v: (r) => r.message }, { h: 'Последна', v: (r) => fmtDT(r.last) }], (errRows = h.errors.filter((e) => match(e.message, e.screen, e.build))), { click: (r) => 'err:' + errRows.indexOf(r) }))}
       ${card('s12', 'Известия', 'изпратени / неуспешни по вид', table('ntf', [{ h: 'Вид', v: (r) => r[0] }, { h: 'Изпратени', n: 1, v: (r) => r[1].ok }, { h: 'Неуспешни', n: 1, html: (r) => `<span class="${r[1].bad ? 'bad' : ''}">${r[1].bad}</span>` }], Object.entries(ntf)))}`;
   },
   versions() {
@@ -278,6 +314,40 @@ function statusCard() {
     ${row('Място в базата', D.health.db_bytes < 4e8, bytes(D.health.db_bytes) + ' / 500 MB')}</table>`;
 }
 
+// ---------------------------------------------------------------- отчет, проверка, грешки
+const R = { hours: 24, data: null, busy: false }, C = { data: null, cash: [], busy: false, at: null };
+let errRows = [];
+async function loadReport() {
+  R.busy = true;
+  try { R.data = await rpc('support_report', { p_hours: R.hours }); } catch (e) { toast(err(e)); }
+  R.busy = false; if (tab === 'report') render();
+}
+async function loadChecks() {
+  C.busy = true;
+  try { [C.data, C.cash] = await Promise.all([rpc('support_checks', {}), rpc('support_cash_changes', { p_days: D.days })]); C.at = new Date(); } catch (e) { toast(err(e)); C.data = []; }
+  C.busy = false; if (tab === 'checks') render();
+}
+async function openError(g) {
+  let xs = [];
+  try { xs = await rpc('support_error_detail', { p_build: g.build ?? null, p_screen: g.screen ?? null, p_message: g.message }); } catch (e) { return toast(err(e)); }
+  const forChatko = (x) => [`Грешка в Кайрос · версия ${x.build ?? '?'} · екран ${x.screen ?? '?'} · ${fmtDT(x.at)}`,
+    `Роля: ${x.roles || '—'} · устройства: ${x.devices || 'няма записани'}`, '', x.message, x.stack ? '\nСтек:\n' + x.stack : '',
+    x.before.length ? '\nДействия преди това:\n' + x.before.map((b) => `${fmtDT(b.at)} ${b.action}`).join('\n') : '\nНяма записани действия 30 мин преди това.'].join('\n');
+  const txt = `${g.n} случая, ${g.people} души. Последните ${xs.length}:\n\n` + xs.map(forChatko).join('\n\n────────\n\n');
+  $('#dlgb').innerHTML = `<h3 style="margin:4px 0 4px">Грешка</h3><div class="m">${esc(g.message)}</div>
+    ${xs.map((x) => `<div class="pill"><b>${fmtDT(x.at)}</b> · ${esc(x.name ?? 'без профил')}${x.roles ? ' · ' + esc(x.roles) : ''} · версия ${x.build ?? '—'} · ${esc(x.screen ?? '')} · ${esc(x.devices || 'без известия')}
+      ${x.user_id ? `<button class="btn o" data-click="person:${x.user_id}">Човекът</button>` : ''}
+      <div class="code pre" style="margin-top:6px">${esc(x.message)}${x.stack ? '\n\n' + esc(x.stack) : ''}</div>
+      <div class="m">${x.before.length ? 'Преди това: ' + x.before.map((b) => `${fmtDT(b.at).slice(-5)} ${esc(b.action)}`).join(' → ') : 'Няма действия 30 мин преди това.'}</div></div>`).join('') || '<p class="m">Няма подробности (може да са по-стари от 60 дни).</p>'}
+    <p class="m">„Копирай за Чатко“ копира текста без име на човека – само роля, версия, устройство, грешката и действията преди нея.</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="dcopy">Копирай за Чатко</button><button class="btn o" id="dno">Затвори</button></div>`;
+  $('#dlg').showModal(); $('#dno').onclick = () => $('#dlg').close();
+  $('#dcopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(txt); toast('Копирано. Поставете го в разговора с Чатко.'); }
+    catch { $('#dlgb').insertAdjacentHTML('beforeend', `<textarea class="s" style="width:100%" rows="8">${esc(txt)}</textarea><p class="m">Маркирайте и копирайте текста.</p>`); }
+  };
+}
+
 // ---------------------------------------------------------------- поддръжка
 const sup = { q: '', res: [], p: null };
 function personCard(p) {
@@ -288,7 +358,7 @@ function personCard(p) {
   return `<table>
     <tr><td>В Кайрос от</td><td>${fmtD(p.created_at)}</td></tr>
     <tr><td>Последен вход</td><td>${fmtDT(p.last_sign_in)} · видян ${ago(p.seen_at)} · версия ${p.build ?? '—'}</td></tr>
-    <tr><td>Устройства</td><td>${p.devices.map((d) => `${d.platform === 'web' ? 'сайт' : d.platform} (${fmtD(d.at)})`).join(', ') || 'няма включени известия'}</td></tr>
+    <tr><td>Устройства и известия</td><td>${(sup.x?.devices ?? p.devices).map((d) => `<div>${d.platform === 'web' ? 'сайт' : d.platform} · записано ${fmtD(d.at)} · ${d.push_at ? `последно известие ${fmtDT(d.push_at)} – ${d.push_ok ? '<span style="color:var(--green)">стигнало</span>' : `<span class="bad">неуспешно (${esc(d.push_error)})</span>`}` : 'още няма известие'}</div>`).join('') || 'няма включени известия'}</td></tr>
     <tr><td>Имейл</td><td>${esc(p.email ?? '—')} ${p.confirmed ? '<span class="tag">потвърден</span>' : '<span class="tag">непотвърден</span>'}</td></tr>
     <tr><td>Грешни пароли (15 мин)</td><td class="${p.attempts >= 5 ? 'bad' : ''}">${p.attempts}${p.attempts >= 5 ? ' – блокиран' : ''}</td></tr>
     <tr><td>Откъде е дошъл</td><td>${esc(srcName(p.source))}${p.referred_by ? ' – ' + esc(p.referred_by) : ''}</td></tr>
@@ -303,10 +373,13 @@ function personCard(p) {
       <button class="btn d" data-act="delete">Изтрий профила</button>
     </div>
     <h3 style="margin-top:12px">Храмове</h3>${ms}
-    <h3 style="margin-top:12px">История</h3>${p.log.map((l) => `<div class="m">${fmtDT(l.at)} · ${esc(l.action)}${l.details ? ' · ' + esc(l.details) : ''}</div>`).join('') || '<p class="m">Нищо.</p>'}`;
+    <h3 style="margin-top:12px">Последни действия</h3><div class="m">вид, час и храм – без суми, бележки и данни за хората</div>${(sup.x?.actions ?? []).map((l) => `<div class="m">${fmtDT(l.at)} · ${esc(l.action)}${l.church ? ' · ' + esc(l.church) : ''}</div>`).join('') || '<p class="m">Няма.</p>'}
+    <h3 style="margin-top:12px">Последни грешки</h3>${(sup.x?.errors ?? []).map((e) => `<div class="m">${fmtDT(e.at)} · версия ${e.build ?? '—'} · ${esc(e.screen ?? '')} · ${esc(e.message)}</div>`).join('') || '<p class="m">Няма.</p>'}
+    <h3 style="margin-top:12px">История (поддръжка)</h3>${p.log.map((l) => `<div class="m">${fmtDT(l.at)} · ${esc(l.action)}${l.details ? ' · ' + esc(l.details) : ''}</div>`).join('') || '<p class="m">Нищо.</p>'}`;
 }
 async function openPerson(id) {
-  try { sup.p = (await rpc('support_person', { p_user: id })); tab = 'support'; location.hash = 'support'; render(); window.scrollTo(0, 0); } catch (e) { toast(err(e)); }
+  if ($('#dlg').open) $('#dlg').close();
+  try { [sup.p, sup.x] = await Promise.all([rpc('support_person', { p_user: id }), rpc('support_person_extra', { p_user: id }).catch(() => null)]); tab = 'support'; location.hash = 'support'; render(); window.scrollTo(0, 0); } catch (e) { toast(err(e)); }
 }
 async function tell(title, body) {
   // Известие до човека – като лично съобщение от Кайрос.
@@ -481,6 +554,7 @@ function render() {
 }
 async function reload(full = true) {
   try {
+    R.data = null; C.data = null;
     if (full) { D = null; render(); }
     D = await rpc('creator_dashboard', { p_days: Number($('#days').value) });
     try { X = await rpc('creator_extra', {}); } catch { X = null; }
@@ -545,10 +619,14 @@ document.addEventListener('click', async (e) => {
   const th = e.target.closest('th[data-t]'); if (th) { const tb = tables.find((x) => x.id === th.dataset.t), c = tb.cols[th.dataset.i], f = c.v || ((r) => c.html(r).replace(/<[^>]+>/g, ''));
     const dir = th.dataset.d === 'a' ? -1 : 1; tb.rows.sort((a, b) => { const x = f(a), y = f(b); return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'bg', { numeric: true })) * dir; });
     const vw = $('#view'); vw.querySelector('#' + tb.id).outerHTML = table(tb.id, tb.cols, tb.rows, tb.opts).replace(/^<div class="tw">|<\/div>$/g, ''); tables.pop(); return; }
+  const rh = e.target.closest('[data-rh]'); if (rh) { R.hours = Number(rh.dataset.rh); R.data = null; return render(); }
+  if (e.target.closest('[data-rprint]')) return window.print();
+  if (e.target.closest('[data-recheck]')) { C.data = null; return render(); }
   const a = e.target.closest('[data-act]'); if (a) return act(a.dataset.act, a);
   const m = e.target.closest('#setmin,#remind,#msend'); if (m) return manage(m);
   const cl = e.target.closest('[data-click]'); if (cl) { const v = cl.dataset.click;
     if (v.startsWith('person:')) return openPerson(v.slice(7));
+    if (v.startsWith('err:')) return openError(errRows[Number(v.slice(4))]);
     if (v.startsWith('church:')) { $('#q').value = v.slice(7); tab = 'people'; location.hash = tab; render(); } }
   if (e.target.id === 'sgo') { sup.q = $('#sq').value.trim(); try { sup.res = await rpc('support_find', { p_q: sup.q }); } catch (er) { toast(err(er)); } render(); }
 });
