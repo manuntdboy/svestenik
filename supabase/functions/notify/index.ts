@@ -165,7 +165,16 @@ async function handle(req: Request): Promise<Response> {
   try {
     sysKeys.push(...Object.values(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}") as Record<string, string>));
   } catch { /* няма */ }
-  const system = jwt.length > 20 && sysKeys.includes(jwt);
+  let system = jwt.length > 20 && sysKeys.includes(jwt);
+  // …или с еднократен билет, оставен в базата от GitHub (виж 0090).
+  const ticket = req.headers.get("x-kairos-ticket") ?? "";
+  if (!system && ticket.length >= 32) {
+    const dig = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ticket));
+    const hash = [...new Uint8Array(dig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const { data: used } = await admin.from("system_tickets").delete()
+      .eq("hash", hash).gt("expires_at", new Date().toISOString()).select("hash");
+    system = (used ?? []).length > 0;
+  }
   const { data: who } = system ? { data: null } : await admin.auth.getUser(jwt);
   const caller = system ? { id: "00000000-0000-0000-0000-000000000000" } : who?.user;
   if (!caller) return json(401, { error: "not_authenticated" });

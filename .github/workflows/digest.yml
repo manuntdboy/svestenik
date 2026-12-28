@@ -1,17 +1,15 @@
 name: Сигнали до създателя
 
-# Сутрин – кратко обобщение за вчера на телефона на създателя.
-# На всеки 3 часа – сигнал само ако нещо изисква внимание
-# (много грешки, неуспешно нощно копие). В логовете – само бройки.
+# На всеки 3 часа – сигнал до създателя само ако нещо изисква внимание
+# (много грешки, неуспешно нощно копие). Ръчно: mode=test праща пробно известие.
 on:
   schedule:
-    - cron: "45 19 * * *"     # ≈ 21:45 зиме / 22:45 лете София (+ закъснение на GitHub) – обобщение за деня
     - cron: "17 */3 * * *"   # проверка за сигнали
   workflow_dispatch:
     inputs:
       mode:
-        description: "digest или alerts"
-        default: "digest"
+        description: "alerts или test"
+        default: "alerts"
 
 permissions:
   actions: read
@@ -27,10 +25,8 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       GH_TOKEN: ${{ github.token }}
-      MODE: ${{ github.event.inputs.mode || (github.event.schedule == '45 19 * * *' && 'digest' || 'alerts') }}
+      MODE: ${{ github.event.inputs.mode || 'alerts' }}
     steps:
-      - uses: supabase/setup-cli@v1
-        with: { version: latest }
       - name: Обобщение / сигнали
         run: |
           if [ -n "$SUPABASE_DB_URL" ]; then url="$SUPABASE_DB_URL"; else
@@ -45,22 +41,8 @@ jobs:
           echo "::add-mask::$url"
           q() { psql "$url" -tAc "$1"; }
           backup=$(gh api "repos/${{ github.repository }}/actions/workflows/backup.yml/runs?per_page=1" -q '.workflow_runs[0].conclusion // "?"' 2>/dev/null || echo "?")
-          if [ "$MODE" = "digest" ]; then
-            R="(select id from public.churches where not coalesce(is_demo,false))"
-            Y="(now() at time zone 'Europe/Sofia')::date"
-            active=$(q "select count(distinct actor_id) from public.activity_log where (at at time zone 'Europe/Sofia')::date = $Y and (church_id is null or church_id in $R)")
-            acts=$(q "select count(*) from public.activity_log where (at at time zone 'Europe/Sofia')::date = $Y and (church_id is null or church_id in $R)")
-            evs=$(q "select count(*) from public.events where (created_at at time zone 'Europe/Sofia')::date = $Y and church_id in $R")
-            newp=$(q "select count(*) from public.profiles where (created_at at time zone 'Europe/Sofia')::date = $Y")
-            newc=$(q "select count(*) from public.churches where (created_at at time zone 'Europe/Sofia')::date = $Y and not coalesce(is_demo,false)")
-            errs=$(q "select count(*) from public.app_errors where (at at time zone 'Europe/Sofia')::date = $Y")
-            fb=$(q "select count(*) from public.feedback where (at at time zone 'Europe/Sofia')::date = $Y")
-            site=$(q "select coalesce(sum(n),0) from public.site_hits where day = $Y")
-            title="Кайрос днес"
-            text="Активни: $active · действия: $acts · нови служби: $evs"
-            [ "$newp" != "0" ] && text="$text · нови хора: $newp"
-            [ "$newc" != "0" ] && text="$text · нови храмове: $newc"
-            text="$text · грешки: $errs · отзиви: $fb · сайт: $site · нощно копие: $([ "$backup" = success ] && echo наред || echo ПРОВЕРИ)"
+          if [ "$MODE" = "test" ]; then
+            title="Проверка на Кайрос"; text="Пробно известие: проверката работи. Ще ви пише само ако нещо се счупи."
           else
             errs=$(q "select count(*) from public.app_errors where at > now() - interval '3 hours'")
             title=""; text=""
@@ -69,11 +51,8 @@ jobs:
             [ -z "$title" ] && { echo "Няма сигнали."; exit 0; }
           fi
           echo "$title – $text" | sed -E 's/[0-9]+/#/g'
-          raw=$(supabase projects api-keys --project-ref "$SUPABASE_PROJECT_REF" -o json 2>/tmp/err || true)
-          key=$(printf '%s' "$raw" | python3 -c 'import sys,json,re; t=sys.stdin.read(); i=t.find("["); k=json.loads(t[i:]) if i>=0 else []; print("ключове:",[(x.get("name"),x.get("type"),len(str(x.get("api_key") or ""))) for x in k],file=sys.stderr); print(next((x.get("api_key") for x in k if x.get("name")=="service_role" and x.get("api_key")),"") or next((x.get("api_key") for x in k if str(x.get("type"))=="secret" and x.get("api_key")),""))' || true)
-          [ -n "$key" ] || { echo "stderr:"; sed -E 's/(sb_secret_|eyJ)[A-Za-z0-9._-]+/…/g' /tmp/err | tail -5; }
-          [ -n "$key" ] || { echo "::error::Няма служебен ключ"; exit 1; }
-          echo "::add-mask::$key"
+          tok=$(openssl rand -hex 24); echo "::add-mask::$tok"
+          q "delete from public.system_tickets where expires_at < now(); insert into public.system_tickets(hash, expires_at) values (encode(sha256(convert_to('$tok','UTF8')),'hex'), now() + interval '5 minutes')" >/dev/null
           body=$(python3 -c 'import json,sys;print(json.dumps({"type":"creator_digest","title":sys.argv[1],"text":sys.argv[2]}))' "$title" "$text")
-          curl -fsS -X POST "$SUPABASE_URL/functions/v1/notify" -H "Authorization: Bearer $key" -H "apikey: $key" \
+          curl -fsS -X POST "$SUPABASE_URL/functions/v1/notify" -H "x-kairos-ticket: $tok" \
                -H "Content-Type: application/json" -d "$body" | sed -E 's/[0-9a-f-]{20,}/…/g'
