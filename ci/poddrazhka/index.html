@@ -75,7 +75,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <div id="login" class="login hidden">
   <h1>Кайрос · Поддръжка</h1>
   <p class="m">Само за създателя на Кайрос.</p>
-  <input id="lu" class="s" style="width:100%;margin:6px 0" placeholder="Потребителско име" autocomplete="username">
+  <input id="lu" class="s" style="width:100%;margin:6px 0" placeholder="Потребителско име или имейл" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
   <input id="lp" class="s" style="width:100%;margin:6px 0" type="password" placeholder="Парола" autocomplete="current-password">
   <button id="lb" class="btn" style="width:100%;margin-top:8px">Вход</button>
   <p id="le" class="bad"></p>
@@ -429,13 +429,30 @@ function showApp() { $('#login').classList.add('hidden'); $('#app').classList.re
 
 $('#lb').onclick = async () => {
   $('#le').textContent = '';
+  const id = $('#lu').value.trim(), pw = $('#lp').value;
+  if (!id || !pw) return $('#le').textContent = 'Напишете потребителско име (или имейл) и парола.';
+  $('#lb').disabled = true;
   try {
-    const r = await fetch(SB + '/functions/v1/login', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ username: $('#lu').value, password: $('#lp').value }) });
-    const j = await r.json();
-    if (!r.ok) return $('#le').textContent = j.error === 'too_many_attempts' ? 'Твърде много опити – изчакайте 15 минути.' : 'Грешно име или парола.';
-    await sb.auth.setSession({ access_token: j.access_token, refresh_token: j.refresh_token });
+    if (id.includes('@')) {
+      // Вход с имейл – както в приложението.
+      const { error } = await sb.auth.signInWithPassword({ email: id.toLowerCase(), password: pw });
+      if (error) throw Object.assign(new Error(error.message), { status: error.status, code: error.message });
+    } else {
+      const r = await fetch(SB + '/functions/v1/login', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ username: id.toLowerCase(), password: pw }) });
+      let j = {}; try { j = await r.json(); } catch {}
+      if (!r.ok) throw Object.assign(new Error(j.error || 'HTTP ' + r.status), { status: r.status, code: j.error || '' });
+      const { error } = await sb.auth.setSession({ access_token: j.access_token, refresh_token: j.refresh_token });
+      if (error) throw Object.assign(new Error(error.message), { status: 0, code: 'session' });
+    }
     $('#lp').value = ''; showApp();
-  } catch { $('#le').textContent = 'Няма връзка.'; }
+  } catch (e) {
+    const c = String(e.code || e.message || '').toLowerCase();
+    $('#le').textContent = c.includes('too_many') || e.status === 429 ? 'Твърде много опити – изчакайте 15 минути.'
+      : c.includes('not_confirmed') ? 'Имейлът още не е потвърден.'
+      : c.includes('suspended') || c.includes('banned') ? 'Профилът е спрян.'
+      : c.includes('wrong') || c.includes('invalid') || e.status === 400 || e.status === 401 ? 'Грешно потребителско име или парола. Ако в приложението влизате с имейл, напишете имейла.'
+      : 'Не се получи (' + (e.message || 'няма връзка') + '). Опитайте пак.';
+  } finally { $('#lb').disabled = false; }
 };
 $('#lp').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#lb').click(); });
 $('#out').onclick = async () => { await sb.auth.signOut(); D = null; showLogin(); };
