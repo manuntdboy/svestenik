@@ -1,0 +1,19 @@
+name: Проверка на страницата „Поддръжка“
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -s https://manuntdboy.github.io/svestenik/poddrazhka/ -o p.html
+          grep -q "__SB_URL__" p.html && echo "ЗАМЕСТИТЕЛИТЕ НЕ СА СМЕНЕНИ" || echo "адресите са сложени"
+          SB=$(grep -o "const SB = '[^']*'" p.html | cut -d"'" -f2); KEY=$(grep -o "KEY = '[^']*'" p.html | cut -d"'" -f2)
+          echo "::add-mask::$SB"; echo "::add-mask::$KEY"
+          echo "ключ започва с: ${KEY:0:14}"
+          for auth in yes no; do
+            if [ $auth = yes ]; then H=(-H "Authorization: Bearer $KEY"); else H=(); fi
+            r=$(curl -s -w " HTTP %{http_code}" -X POST "$SB/functions/v1/login" -H "apikey: $KEY" "${H[@]}" -H "Content-Type: application/json" -d '{"username":"nyama-takav-x","password":"x"}')
+            echo "вход с Authorization=$auth: $r"
+          done
+          r=$(curl -s -o /dev/null -w "%{http_code}" -X OPTIONS "$SB/functions/v1/login" -H "Origin: https://manuntdboy.github.io" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: apikey,authorization,content-type")
+          echo "CORS: $r"
