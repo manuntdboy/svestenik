@@ -176,7 +176,8 @@ const V = {
       { h: 'Склад', n: 1, v: (r) => r.stock_on ? r.stock : 'изкл.' }, { h: 'Дежурства напред', n: 1, v: (r) => r.duties }, { h: 'Чат', n: 1, v: (r) => r.chat },
       { h: 'Стари версии', n: 1, v: (r) => r.old_versions || '' },
       { h: 'Последно', html: (r) => { const st = r.last && Date.now() - new Date(r.last) > 14 * 864e5; return `<span class="${st ? 'warn' : ''}">${ago(r.last)}${st ? ' · спрял' : ''}</span>`; } },
-      { h: 'От', v: (r) => fmtD(r.created_at) }], rows, { click: (r) => 'church:' + r.name }));
+      { h: 'От', v: (r) => fmtD(r.created_at) },
+      { h: '', html: (r) => `<button class="btn o" data-act="duties" data-c="${r.id}">Дежурства</button>` }], rows, { click: (r) => 'church:' + r.name }));
   },
   people() {
     const rows = D.people.filter((p) => match(p.name, p.username, p.churches, p.role, p.devices, srcName(p.source), p.referred_by));
@@ -328,6 +329,24 @@ async function fn(name, body) { const { data, error } = await sb.functions.invok
 async function act(a, el) {
   const p = sup.p;
   try {
+    if (a === 'duties') {
+      const g = await rpc('support_duties', { p_church: el.dataset.c });
+      const day = (x) => new Date(x + 'T12:00:00');
+      const onLeave = (d) => g.leaves.filter((l) => l.name === d.name && l.status === 'approved' && l.start <= d.end && l.end >= d.start);
+      const leaveOf = (d) => g.leaves.filter((l) => l.status === 'approved' && l.start <= d.end && l.end >= d.start && l.name !== d.name).map((l) => l.name);
+      const today = new Date().toISOString().slice(0, 10);
+      $('#dlgb').innerHTML = `<h3 style="margin:4px 0 2px">Дежурства · ${esc(g.church)}</h3>
+        <p class="m">Свещеници по реда на присъединяване: ${g.priests.map((x) => esc(x.name) + (x.role === 'office' ? ' (канцелария)' : x.role === 'manager' ? ' (председател)' : '')).join(' · ')}</p>
+        <div class="tw" style="max-height:55vh;overflow:auto"><table><tr><th>От</th><th>До</th><th>Дежурен</th><th>Бележка</th></tr>
+        ${g.duties.map((d) => { const own = onLeave(d), oth = leaveOf(d);
+          return `<tr style="${d.end < today ? 'opacity:.5' : ''}"><td>${fmtD(d.start)}</td><td>${fmtD(d.end)}</td><td>${esc(d.name ?? '—')}</td>
+            <td>${own.length ? '<span class="bad">в почивка!</span> ' : ''}${oth.length ? `<span class="m">в почивка: ${esc(oth.join(', '))}</span>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="4" class="m">Няма дежурства.</td></tr>'}
+        </table></div>
+        <h3 style="margin:12px 0 4px">Почивки</h3>${g.leaves.map((l) => `<div class="m">${fmtD(l.start)}–${fmtD(l.end)} · ${esc(l.name)} · ${l.status === 'approved' ? 'одобрена' : 'чака'}</div>`).join('') || '<p class="m">Няма.</p>'}
+        <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn o" id="dno">Затвори</button></div>`;
+      $('#dlg').showModal(); $('#dno').onclick = () => $('#dlg').close();
+      return;
+    }
     if (a === 'approve') { await rpc('support_approve', { p_church: el.dataset.c, p_user: el.dataset.u }); toast('Одобрено.'); return reload(); }
     if (!p) return;
     if (a === 'reset') {

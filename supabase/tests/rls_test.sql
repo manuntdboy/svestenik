@@ -1417,6 +1417,7 @@ reset role;
 set role authenticated;
 select t.as_user(:'B');
 select t.fails($$select public.creator_dashboard(30)$$, 'таблото е само за създателя', 'forbidden');
+select t.fails(format($$select public.support_duties(%L)$$, :'cid9'), 'графикът – само за създателя', 'forbidden');
 select t.fails(format($$select public.support_reset_token(%L)$$, :'C'), 'връзка за парола – само създателят', 'forbidden');
 select public.bump_counters(array['open', 'screen:home', 'лошо име']) \g /dev/null
 select t.fails('select * from app_counters', 'броячите не се четат от потребител');
@@ -1430,6 +1431,7 @@ select t.ok(exists (select 1 from jsonb_array_elements((public.creator_dashboard
 select t.ok(length(public.support_reset_token(:'C')) = 48, 'връзка за нова парола');
 select t.ok(jsonb_array_length(public.support_find('')) > 0, 'търсене на човек');
 select t.ok((public.support_person(:'C'))->>'id' = :'C', 'подробности за човек');
+select t.ok(jsonb_typeof((public.support_duties(:'cid9'))->'duties') = 'array', 'графикът на храм в „Поддръжка“');
 select public.support_unlock(:'C') \g /dev/null
 select t.ok(jsonb_array_length((public.creator_dashboard(7))->'support_log') >= 2, 'дневник на поддръжката');
 reset role;
