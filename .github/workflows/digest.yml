@@ -69,8 +69,15 @@ jobs:
             [ -z "$title" ] && { echo "Няма сигнали."; exit 0; }
           fi
           echo "$title – $text" | sed -E 's/[0-9]+/#/g'
-          key=$(supabase projects api-keys --project-ref "$SUPABASE_PROJECT_REF" -o json 2>/dev/null \
-                | python3 -c 'import sys,json;k=json.load(sys.stdin);print(next((x.get("api_key") for x in k if x.get("name")=="service_role"),"") or next((x.get("api_key") for x in k if str(x.get("type"))=="secret"),""))')
+          raw=$(supabase projects api-keys --project-ref "$SUPABASE_PROJECT_REF" -o json 2>/tmp/err || true)
+          key=$(printf '%s' "$raw" | python3 -c '
+import sys,json
+t=sys.stdin.read(); i=t.find("[")
+try: k=json.loads(t[i:]) if i>=0 else []
+except Exception as e: k=[]; print("parse:",e,file=sys.stderr)
+print("ключове:",[(x.get("name"),x.get("type"),len(str(x.get("api_key") or ""))) for x in k],file=sys.stderr)
+print(next((x.get("api_key") for x in k if x.get("name")=="service_role" and x.get("api_key")),"") or next((x.get("api_key") for x in k if str(x.get("type"))=="secret" and x.get("api_key")),""))')
+          [ -n "$key" ] || { echo "stderr:"; sed -E 's/(sb_secret_|eyJ)[A-Za-z0-9._-]+/…/g' /tmp/err | tail -5; }
           [ -n "$key" ] || { echo "::error::Няма служебен ключ"; exit 1; }
           echo "::add-mask::$key"
           body=$(python3 -c 'import json,sys;print(json.dumps({"type":"creator_digest","title":sys.argv[1],"text":sys.argv[2]}))' "$title" "$text")
