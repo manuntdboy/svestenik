@@ -58,7 +58,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--card2)}
 .pill{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0}
 .hidden{display:none!important}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 16px;z-index:20;max-width:90vw}
-dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;max-width:520px;width:92vw}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;max-width:720px;width:94vw;padding:14px}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 .code{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;background:var(--card2);border-radius:8px;padding:8px}
 @media (max-width:900px){
@@ -67,6 +67,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   .top{padding:10px 12px}.tools{margin-left:0;width:100%}
   .tools input.s{flex:1}
   main{padding:12px 12px 60px}
+  .cn{display:none}.ct{display:none}
   .kv{font-size:22px}
 }
 </style>
@@ -331,20 +332,10 @@ async function act(a, el) {
   try {
     if (a === 'duties') {
       const g = await rpc('support_duties', { p_church: el.dataset.c });
-      const day = (x) => new Date(x + 'T12:00:00');
-      const onLeave = (d) => g.leaves.filter((l) => l.name === d.name && l.status === 'approved' && l.start <= d.end && l.end >= d.start);
-      const leaveOf = (d) => g.leaves.filter((l) => l.status === 'approved' && l.start <= d.end && l.end >= d.start && l.name !== d.name).map((l) => l.name);
-      const today = new Date().toISOString().slice(0, 10);
-      $('#dlgb').innerHTML = `<h3 style="margin:4px 0 2px">Дежурства · ${esc(g.church)}</h3>
-        <p class="m">Свещеници по реда на присъединяване: ${g.priests.map((x) => esc(x.name) + (x.role === 'office' ? ' (канцелария)' : x.role === 'manager' ? ' (председател)' : '')).join(' · ')}</p>
-        <div class="tw" style="max-height:55vh;overflow:auto"><table><tr><th>От</th><th>До</th><th>Дежурен</th><th>Бележка</th></tr>
-        ${g.duties.map((d) => { const own = onLeave(d), oth = leaveOf(d);
-          return `<tr style="${d.end < today ? 'opacity:.5' : ''}"><td>${fmtD(d.start)}</td><td>${fmtD(d.end)}</td><td>${esc(d.name ?? '—')}</td>
-            <td>${own.length ? '<span class="bad">в почивка!</span> ' : ''}${oth.length ? `<span class="m">в почивка: ${esc(oth.join(', '))}</span>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="4" class="m">Няма дежурства.</td></tr>'}
-        </table></div>
-        <h3 style="margin:12px 0 4px">Почивки</h3>${g.leaves.map((l) => `<div class="m">${fmtD(l.start)}–${fmtD(l.end)} · ${esc(l.name)} · ${l.status === 'approved' ? 'одобрена' : 'чака'}</div>`).join('') || '<p class="m">Няма.</p>'}
-        <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn o" id="dno">Затвори</button></div>`;
-      $('#dlg').showModal(); $('#dno').onclick = () => $('#dlg').close();
+      dut = { g, view: dut?.view || 'cal', month: null };
+      const t = new Date(); dut.month = new Date(t.getFullYear(), t.getMonth(), 1);
+      drawDuties();
+      $('#dlg').showModal();
       return;
     }
     if (a === 'approve') { await rpc('support_approve', { p_church: el.dataset.c, p_user: el.dataset.u }); toast('Одобрено.'); return reload(); }
@@ -400,6 +391,61 @@ async function act(a, el) {
     await openPerson(p.id); reload(false);
   } catch (e) { toast(err(e)); }
 }
+
+
+// ---------------------------------------------------------------- дежурства (списък / календар)
+let dut = null;
+const PCOL = ['#8ab4f8', '#81c995', '#fdd663', '#f28b82', '#c58af9', '#78d9ec', '#fcad70', '#ff8bcb'];
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function drawDuties() {
+  const { g } = dut, today = iso(new Date());
+  const names = g.priests.filter((x) => x.role !== 'office').map((x) => x.name);
+  for (const d of g.duties) if (d.name && !names.includes(d.name)) names.push(d.name);
+  const col = (n) => PCOL[Math.max(0, names.indexOf(n)) % PCOL.length];
+  const short = (n) => String(n ?? '').replace(/^(Отец|О\.|о\.|Свещеноиконом|Протойерей|Иерей)\s*/i, '');
+  const legend = names.map((n) => `<span style="white-space:nowrap;margin-right:10px"><span class="dot" style="background:${col(n)}"></span>${esc(n)}</span>`).join('');
+  const sw = `<div class="row"><button class="btn ${dut.view === 'cal' ? '' : 'o'}" data-dv="cal">Календар</button><button class="btn ${dut.view === 'list' ? '' : 'o'}" data-dv="list">Списък</button></div>`;
+  let body = '';
+  if (dut.view === 'list') {
+    const onLeave = (d) => g.leaves.some((l) => l.name === d.name && l.status === 'approved' && l.start <= d.end && l.end >= d.start);
+    const leaveOf = (d) => g.leaves.filter((l) => l.status === 'approved' && l.start <= d.end && l.end >= d.start && l.name !== d.name).map((l) => l.name);
+    body = `<div class="tw" style="max-height:55vh;overflow:auto"><table><tr><th>От</th><th>До</th><th>Дежурен</th><th>Бележка</th></tr>
+      ${g.duties.map((d) => { const oth = leaveOf(d);
+        return `<tr style="${d.end < today ? 'opacity:.5' : ''}"><td>${fmtD(d.start)}</td><td>${fmtD(d.end)}</td><td><span class="dot" style="background:${col(d.name)}"></span>${esc(d.name ?? '—')}</td>
+          <td>${onLeave(d) ? '<span class="bad">в почивка!</span> ' : ''}${oth.length ? `<span class="m">в почивка: ${esc(oth.join(', '))}</span>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="4" class="m">Няма дежурства.</td></tr>'}
+      </table></div>`;
+  } else {
+    const m = dut.month, first = new Date(m), start = new Date(m);
+    start.setDate(1 - ((first.getDay() + 6) % 7));            // понеделник преди 1-во число
+    const title = m.toLocaleDateString('bg-BG', { month: 'long', year: 'numeric' });
+    let cells = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'].map((d) => `<div class="m" style="text-align:center">${d}</div>`).join('');
+    const off = (first.getDay() + 6) % 7, dim = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    const total = Math.ceil((off + dim) / 7) * 7;
+    for (let i = 0; i < total; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      const k = iso(d), inM = d.getMonth() === m.getMonth();
+      const du = g.duties.find((x) => x.start <= k && x.end >= k);
+      const lv = g.leaves.filter((l) => l.status === 'approved' && l.start <= k && l.end >= k);
+      const bad = du && lv.some((l) => l.name === du.name);
+      cells += `<div style="min-height:56px;border-radius:8px;padding:4px 5px;background:${du ? col(du.name) + '55' : 'var(--card2)'};
+        border:1px solid ${k === today ? 'var(--text)' : bad ? 'var(--red)' : 'transparent'};opacity:${inM ? 1 : 0.35};font-size:11px;overflow:hidden">
+        <div style="font-weight:600;font-size:12px">${d.getDate()}</div>
+        ${du ? `<div class="cn" style="color:${col(du.name)};font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(short(du.name))}</div>` : ''}
+        ${lv.map((l) => `<div class="cl ${l.name === du?.name ? 'bad' : 'm'}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="dot" style="background:${col(l.name)};width:7px;height:7px;margin-right:3px"></span><span class="ct">почивка: ${esc(short(l.name))}</span></div>`).join('')}</div>`;
+    }
+    body = `<div class="row" style="justify-content:space-between"><button class="btn o" data-dm="-1">‹</button><b style="text-transform:capitalize">${esc(title)}</b><button class="btn o" data-dm="1">›</button></div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">${cells}</div>`;
+  }
+  $('#dlgb').innerHTML = `<h3 style="margin:4px 0 2px">Дежурства · ${esc(g.church)}</h3>${sw}
+    <div class="m" style="margin:4px 0 8px">${legend}${dut.view === 'cal' ? '<span style="white-space:nowrap"><span class="dot" style="background:var(--muted);width:7px;height:7px"></span>малка точка – почивка (в цвета на свещеника)</span>' : ''}</div>${body}
+    <h3 style="margin:12px 0 4px">Почивки</h3>${g.leaves.map((l) => `<div class="m">${fmtD(l.start)}–${fmtD(l.end)} · ${esc(l.name)} · ${l.status === 'approved' ? 'одобрена' : 'чака'}</div>`).join('') || '<p class="m">Няма.</p>'}
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn o" id="dno">Затвори</button></div>`;
+  $('#dno').onclick = () => $('#dlg').close();
+}
+document.addEventListener('click', (e) => {
+  const v = e.target.closest('[data-dv]'); if (v && dut) { dut.view = v.dataset.dv; drawDuties(); return; }
+  const mm = e.target.closest('[data-dm]'); if (mm && dut) { dut.month = new Date(dut.month.getFullYear(), dut.month.getMonth() + Number(mm.dataset.dm), 1); drawDuties(); }
+});
 
 // ---------------------------------------------------------------- управление
 async function manage(el) {
