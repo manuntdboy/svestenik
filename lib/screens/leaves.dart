@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../widgets/desk_chrome.dart' show DeskTable;
+import '../widgets/desk_ui.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
@@ -144,6 +146,100 @@ class LeavesScreen extends StatelessWidget {
           child: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         );
 
+    if (desktopShell.value) {
+      final seen = <String>{};
+      final rows = [...pending, ...approved, ...mine].where((l) => seen.add(l.id)).toList()
+        ..sort((a, b) => b.start.compareTo(a.start));
+      Color tone(LeaveRequest l) => l.cutShort
+          ? const Color(0xFFE08A3C)
+          : switch (l.status) {
+              LeaveStatus.approved => Colors.green.shade400,
+              LeaveStatus.rejected => const Color(0xFFE06C75),
+              LeaveStatus.pending => Palette.yellow,
+              LeaveStatus.ended => p.textMuted,
+            };
+      return Scaffold(
+        body: DeskPage(
+          title: 'Почивки',
+          subtitle: '${s.currentChurch?.name ?? ''} · заявки и одобрени почивки',
+          actions: [DeskButton('Заяви почивка', icon: Icons.beach_access_outlined, primary: true, onTap: () => _request(context))],
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: ListView(children: [
+                if (rows.isEmpty)
+                  DeskPanel(child: Text('Още няма заявки за почивка.', style: TextStyle(fontSize: 14, color: p.textMuted)))
+                else
+                  DeskTable(
+                    columns: const [('Свещеник', 4), ('Период', 4), ('Дни', 1), ('Състояние', 3), ('Бележка', 4), ('', 2)],
+                    numeric: const [2],
+                    rows: [
+                      for (final l in rows)
+                        <Widget>[
+                          Row(children: [
+                            PriestBadge(name: s.priestName(l.userId), color: p.priest(s.priestIndex(church, l.userId)), size: 24, userId: l.userId),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(s.priestName(l.userId),
+                                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                            ),
+                          ]),
+                          Text(fmtLeavePeriod(l), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text('${l.days}'),
+                          DeskPill(l.statusLabel, tone(l)),
+                          Text(l.note, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.textMuted)),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: manager && l.status == LeaveStatus.approved && !_isOver(l)
+                                ? TextButton(onPressed: () => endLeaveDialog(context, l), child: const Text('Прекрати'))
+                                : l.status == LeaveStatus.pending && l.userId == s.currentUser?.id
+                                    ? TextButton(
+                                        onPressed: () async {
+                                          if (!await confirm(context, 'Оттегли заявката?', fmtLeavePeriod(l), 'Оттегли') ||
+                                              !context.mounted) {
+                                            return;
+                                          }
+                                          try {
+                                            await s.cancelLeave(l);
+                                          } on AppError catch (e) {
+                                            if (context.mounted) showMessage(context, e.message);
+                                          }
+                                        },
+                                        child: const Text('Оттегли'))
+                                    : const SizedBox.shrink(),
+                          ),
+                        ],
+                    ],
+                  ),
+              ]),
+            ),
+            const SizedBox(width: 16),
+            SizedBox(
+              width: 340,
+              child: ListView(children: [
+                if (manager && pending.isNotEmpty) ...[
+                  DeskPanel(
+                    title: 'Чакат вашето решение',
+                    trailing: DeskPill('${pending.length}', Palette.yellow),
+                    padding: const EdgeInsets.all(10),
+                    child: Column(children: [
+                      for (final l in pending) Padding(padding: const EdgeInsets.only(bottom: 8), child: LeaveReviewCard(leave: l)),
+                    ]),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                DeskPanel(
+                  title: 'Как работи',
+                  child: Text(
+                      'Почивката е за цели дни. Одобрените виждат всички в храма в календара, '
+                      'а в тези дни свещеникът не излиза за избор при записване на събитие.',
+                      style: TextStyle(fontSize: 13, color: p.textMuted, height: 1.5)),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Почивки')),
       body: SafeArea(

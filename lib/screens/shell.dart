@@ -681,9 +681,25 @@ class _DeskTransitions extends PageTransitionsBuilder {
     final inner = const FadeUpwardsPageTransitionsBuilder()
         .buildTransitions(route, context, animation, secondaryAnimation, child);
     if (route.isFirst && wideRoot) return inner;
+    // Отворените отгоре екрани (форми, подробности) – като прозорец в средата:
+    // с рамка, заобляне и сянка, а не като залепена телефонна страница.
+    final p = Palette.of(context);
     return Align(
       alignment: Alignment.topCenter,
-      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760), child: inner),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: p.border),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .45 : .12), blurRadius: 30, offset: const Offset(0, 10))],
+            ),
+            child: ClipRRect(borderRadius: BorderRadius.circular(12), child: inner),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -8,6 +8,8 @@ import '../data/cash_export.dart';
 import '../data/print_page.dart';
 import '../data/models.dart';
 import '../theme.dart';
+import '../widgets/desk_chrome.dart' show DeskTable;
+import '../widgets/desk_ui.dart';
 import '../widgets/cash_lock.dart';
 import '../widgets/common.dart';
 import '../widgets/church_banner.dart';
@@ -62,6 +64,7 @@ class _StockScreenState extends State<StockScreen> {
     final low = s.lowStock(church);
     final items = s.stockItems(church).where((i) => i.section == _section).toList();
     final hidden = StockItem.values.where((i) => s.stockHidden(church, i)).toList();
+    if (desktopShell.value) return Scaffold(body: _desk(context, s, church, bal, toDecide, low, hidden));
     return Scaffold(
       appBar: AppBar(title: const Text('Склад')),
       body: SafeArea(
@@ -171,6 +174,187 @@ class _StockScreenState extends State<StockScreen> {
         ),
       ),
     );
+  }
+}
+
+extension on _StockScreenState {
+  Widget _desk(BuildContext context, AppState s, String church, Map<StockItem, int> bal, List<StockMove> toDecide,
+      List<StockItem> low, List<StockItem> hidden) {
+    final p = Palette.of(context);
+    final all = s.stockItems(church);
+    final items = all.where((i) => i.section == _section).toList();
+    int sum(StockSection sec) => all.where((i) => i.section == sec).fold(0, (a, i) => a + (bal[i] ?? 0));
+    final audits = s.stockAudits(church).length;
+    return DeskPage(
+      title: 'Склад',
+      subtitle: '${s.currentChurch?.name ?? ''} · наличности на свещи и ценни книжа',
+      actions: [
+        DeskButton('Складова книга', icon: Icons.menu_book_outlined,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockBookScreen()))),
+        DeskButton(audits == 0 ? 'Ревизии' : 'Ревизии · $audits', icon: Icons.fact_check_outlined,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockAuditsScreen()))),
+        DeskButton('Поръчка', icon: Icons.shopping_cart_outlined,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockOrderScreen()))),
+        DeskIconButton(Icons.print_outlined, 'Печат на наличностите', () => stockCountExport(context, church, false)),
+        DeskIconButton(Icons.table_view_outlined, 'Наличностите в Excel', () => stockCountExport(context, church, true)),
+      ],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        DeskKpiRow([
+          DeskKpi(label: 'Свещи', value: '${sum(StockSection.candles)} кг',
+              color: sum(StockSection.candles) <= 0 ? _red : null, sub: 'всички видове заедно'),
+          DeskKpi(label: 'Ценни книжа', value: '${sum(StockSection.papers)} бр.',
+              color: sum(StockSection.papers) <= 0 ? _red : null, sub: 'свидетелства и грамоти'),
+          DeskKpi(label: 'Под границата', value: '${low.length}',
+              color: low.isEmpty ? Colors.green.shade400 : _red, sub: low.isEmpty ? 'всичко е налично' : 'от ${all.length} артикула'),
+          DeskKpi(label: 'Чака одобрение', value: '${toDecide.length}',
+              color: toDecide.isEmpty ? null : Palette.yellow, sub: toDecide.isEmpty ? 'няма' : 'вижте вдясно'),
+        ]),
+        const SizedBox(height: 14),
+        Expanded(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                    color: p.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.border)),
+                clipBehavior: Clip.antiAlias,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  DeskTabs<StockSection>(
+                    value: _section,
+                    tabs: [
+                      (StockSection.candles, 'Свещи', all.where((i) => i.section == StockSection.candles).length),
+                      (StockSection.papers, 'Ценни книжа', all.where((i) => i.section == StockSection.papers).length),
+                    ],
+                    // ignore: invalid_use_of_protected_member
+                    onChanged: (v) => setState(() => _section = v),
+                  ),
+                  Expanded(
+                    child: ListView(padding: const EdgeInsets.all(12), children: [
+                      DeskTable(
+                        columns: const [('Артикул', 5), ('Наличност', 2), ('Граница', 2), ('Покупна цена', 2), ('Състояние', 3), ('', 4)],
+                        numeric: const [1, 2, 3],
+                        onTap: [for (final i in items) () => showStockHistory(context, i)],
+                        rows: [
+                          for (final i in items)
+                            () {
+                              final q = bal[i] ?? 0, m = s.stockMin(church, i);
+                              final a = stockAlert(q, m);
+                              final card = _ItemCard(item: i, qty: q, min: m);
+                              return <Widget>[
+                                Text(i.label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                                Text(i.qty(q),
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: a == _red ? _red : null,
+                                        fontFeatures: const [FontFeature.tabularFigures()])),
+                                Text(i.qty(m), style: TextStyle(color: p.textMuted)),
+                                Text(s.stockPrice(church, i) == null ? '—' : fmtEur(s.stockPrice(church, i)!),
+                                    style: TextStyle(color: p.textMuted)),
+                                a == _red
+                                    ? DeskPill('свърши – заредете', _red)
+                                    : a != null
+                                        ? DeskPill('под границата', Palette.yellow)
+                                        : DeskPill('наличен', Colors.green.shade400),
+                                Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                                  TextButton(onPressed: () => card._move(context, s, church, load: true), child: const Text('Зареди')),
+                                  TextButton(onPressed: () => card._move(context, s, church, load: false), child: const Text('Изпиши')),
+                                  PopupMenuButton<int>(
+                                    tooltip: 'Още',
+                                    icon: Icon(Icons.more_horiz_rounded, size: 20, color: p.textMuted),
+                                    onSelected: (v) async {
+                                      if (v == 0) card._setPrice(context, s, church);
+                                      if (v == 1) card._setMin(context, s, church);
+                                      if (v == 2) {
+                                        if (!await confirm(context, 'Изключи от склада',
+                                            '„${i.label}“ няма да се показва в склада и няма да свети червено.', 'Изключи')) {
+                                          return;
+                                        }
+                                        try {
+                                          await s.setStockHidden(church, i, true);
+                                        } on AppError catch (e) {
+                                          if (context.mounted) showMessage(context, e.message);
+                                        }
+                                      }
+                                    },
+                                    itemBuilder: (_) => const [
+                                      PopupMenuItem(value: 0, child: Text('Покупна цена')),
+                                      PopupMenuItem(value: 1, child: Text('Граница за предупреждение')),
+                                      PopupMenuItem(value: 2, child: Text('Храмът не го държи – изключи')),
+                                    ],
+                                  ),
+                                ]),
+                              ];
+                            }(),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                          _section == StockSection.candles
+                              ? 'Свещите се водят в цели килограми (пакети по 1 кг). Натиснете ред за историята на артикула.'
+                              : 'Проведено кръщене изписва 1 кръщелно, проведена венчавка – 2 венчални и 1 грамота. '
+                                  'При връщане или отмяна на събитието бланките се връщат.',
+                          style: TextStyle(fontSize: 12.5, color: p.textMuted)),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+            const SizedBox(width: 16),
+            SizedBox(
+              width: 320,
+              child: ListView(children: [
+                for (final mv in toDecide) Padding(padding: const EdgeInsets.only(bottom: 12), child: StockReviewCard(move: mv)),
+                if (low.isNotEmpty) ...[LowStockCard(items: low), const SizedBox(height: 12)],
+                if (hidden.isNotEmpty)
+                  DeskPanel(
+                    title: 'Изключени артикули',
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    child: Column(children: [
+                      for (final i in hidden)
+                        DeskRow(
+                          i.label,
+                          TextButton(
+                            onPressed: () async {
+                              try {
+                                await s.setStockHidden(church, i, false);
+                              } on AppError catch (e) {
+                                if (context.mounted) showMessage(context, e.message);
+                              }
+                            },
+                            child: const Text('Включи'),
+                          ),
+                          last: i == hidden.last,
+                        ),
+                    ]),
+                  ),
+                if (toDecide.isEmpty && low.isEmpty && hidden.isEmpty)
+                  DeskPanel(
+                    title: 'Как работи',
+                    child: Text(
+                        'Зареждането и изписването минават през председателя и касиера. Когато нещо падне под границата, '
+                        'Кайрос напомня в „Чака вас“.',
+                        style: TextStyle(fontSize: 13, color: p.textMuted, height: 1.5)),
+                  ),
+              ]),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Наличностите за печат или в Excel (бутоните в склада).
+Future<void> stockCountExport(BuildContext context, String church, bool excel) async {
+  final x = StockCountExport(AppScope.read(context), church);
+  try {
+    final ok = excel
+        ? await saveBytes('${x.fileName}.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', x.xlsx())
+        : await printHtml(x.html(), x.fileName);
+    if (!ok && !excel && context.mounted) showMessage(context, 'Печатът не се отвори. Разрешете изскачащите прозорци за сайта.');
+    if (ok && excel && context.mounted) showMessage(context, 'Файлът е записан.');
+  } catch (e) {
+    if (context.mounted) showMessage(context, 'Не се получи: $e');
   }
 }
 
