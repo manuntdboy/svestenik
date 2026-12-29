@@ -24,7 +24,7 @@ jobs:
             ref=$([ $w = before ] && echo "${{ inputs.before }}" || echo "${{ inputs.after }}")
             git worktree add -q /tmp/$w "$ref"
             mkdir -p /tmp/$w/test/cmp && cp tool/shots/*.dart /tmp/$w/test/cmp/
-            (cd /tmp/$w && flutter pub get >/dev/null && flutter test test/cmp/${{ inputs.test }} --update-goldens 2>&1 | tail -30 > /tmp/out/$w.txt || true)
+            (cd /tmp/$w && flutter pub get >/dev/null && flutter test test/cmp/${{ inputs.test }} --update-goldens 2>&1 | tail -400 > /tmp/out/$w.txt || true)
             [ $w = after ] && (cd /tmp/$w && flutter analyze lib > /tmp/out/analyze.txt 2>&1 || true)
             mkdir -p /tmp/out/$w && cp /tmp/$w/test/cmp/out/*.png /tmp/out/$w/ 2>/dev/null || true
           done
