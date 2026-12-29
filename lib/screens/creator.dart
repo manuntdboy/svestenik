@@ -602,6 +602,9 @@ class _PersonCard extends StatelessWidget {
                   await Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => _ActivityScreen(title: name, userId: u['id'] as String)));
                 } else if (v == 'test') {
+                  final ok = await confirm(context, 'Пробно известие',
+                      '$name ще получи пробно известие на телефона си. Да го изпратя ли?', 'Изпрати');
+                  if (!ok || !context.mounted) return;
                   try {
                     final m = await s.creatorTestPush(u['id'] as String);
                     if (context.mounted) await info(context, 'Пробно известие', m);
