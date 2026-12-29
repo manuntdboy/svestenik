@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/desk_ui.dart';
+import 'package:intl/intl.dart';
 import '../data/feasts.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
@@ -33,6 +35,7 @@ class HomeScreen extends StatelessWidget {
     final next = s.nextEvent;
     final xmas = isChristmasSeason(now); // 24 декември – 6 януари
 
+    if (desktopShell.value) return _desk(context, s, p, now);
     return Stack(
       children: [
         SplitList(
@@ -131,6 +134,132 @@ class HomeScreen extends StatelessWidget {
         // Рождество: няколко бавни снежинки горе (не пречат на натискането).
         if (xmas) const Positioned(top: 0, left: 0, right: 0, child: SnowOverlay()),
       ],
+    );
+  }
+}
+
+extension on HomeScreen {
+  Widget _desk(BuildContext context, AppState s, Palette p, DateTime now) {
+    final cid = s.currentChurchId!;
+    final today = DateTime(now.year, now.month, now.day);
+    List<ChurchEvent> on(DateTime d) => s.eventsOn(d).where((e) => !e.isCancelled).toList()
+      ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    final week = [for (var i = 0; i < 7; i++) DateTime(today.year, today.month, today.day + i)];
+    final weekCount = week.fold(0, (a, d) => a + on(d).length);
+    final last = DateTime(now.year, now.month + 1, 0).day;
+    final kinds = <EventKind, int>{};
+    for (var i = 1; i <= last; i++) {
+      for (final e in on(DateTime(now.year, now.month, i))) {
+        kinds[e.kind] = (kinds[e.kind] ?? 0) + 1;
+      }
+    }
+    final monthCount = kinds.values.fold(0, (a, b) => a + b);
+    final topKinds = (kinds.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).take(3).map((e) => '${e.value} ${e.key.label.toLowerCase()}').join(' · ');
+    final req = requestCards(s);
+    final pendingPeople = s.isManagerOf(cid) ? s.pendingRequests(cid) : const <(AppUser, Membership)>[];
+    final waiting = req.length + pendingPeople.length;
+    final red = p.dark ? const Color(0xFFF28B82) : const Color(0xFFC0392B);
+    const wd = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+    final f0 = feastOn(today);
+    return DeskPage(
+      title: 'Начало',
+      subtitle: [s.currentChurch?.name ?? '', fmtDayLong(now), if (f0 != null) f0.name].where((x) => x.isNotEmpty).join(' · '),
+      actions: [
+        DeskButton('Кажи на Кайрос', icon: Icons.mic_rounded, onTap: () => openVoice(context, s.newEventDraft(DateTime.now()))),
+        DeskButton('Ново събитие', icon: Icons.add_rounded, primary: true,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EventFormScreen(draft: s.newEventDraft(DateTime.now()))))),
+      ],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        DeskKpiRow([
+          DeskKpi(label: 'Днес', value: '${on(today).length}', sub: on(today).isEmpty ? 'няма служби' : 'служби', onTap: openCalendar),
+          DeskKpi(label: 'Следващите 7 дни', value: '$weekCount', sub: 'служби', onTap: openCalendar),
+          DeskKpi(label: capitalize(DateFormat('LLLL', 'bg').format(now)), value: '$monthCount', sub: topKinds.isEmpty ? 'служби' : topKinds),
+          DeskKpi(label: 'Чака вас', value: '$waiting', color: waiting > 0 ? Palette.yellow : null, sub: waiting > 0 ? 'вижте вдясно' : 'нищо не чака'),
+        ]),
+        const SizedBox(height: 14),
+        Expanded(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              flex: 5,
+              child: ListView(children: [
+                DeskPanel(
+                  title: 'Следващите 7 дни',
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                  child: Column(children: [
+                    for (final d in week)
+                      Builder(builder: (context) {
+                        final evs = on(d);
+                        final f = feastOn(d);
+                        return Container(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: d == week.last ? null : BoxDecoration(border: Border(bottom: BorderSide(color: p.border.withValues(alpha: .5)))),
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            SizedBox(
+                              width: 92,
+                              child: Text('${wd[d.weekday - 1]}, ${d.day} ${DateFormat('MMM', 'bg').format(d).replaceAll('.', '')}',
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: isRedDay(d) ? red : p.text)),
+                            ),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                if (f != null) Text(f.name, style: TextStyle(fontSize: 12.5, color: red, fontWeight: FontWeight.w600)),
+                                if (evs.isEmpty && f == null) Text('няма служби', style: TextStyle(fontSize: 13, color: p.textMuted)),
+                                for (final e in evs)
+                                  InkWell(
+                                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailScreen(eventId: e.id))),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 2),
+                                      child: Row(children: [
+                                        Container(width: 3, height: 16, color: p.priest(s.priestIndex(cid, e.assigneeId))),
+                                        const SizedBox(width: 8),
+                                        Text(fmtTime(e.startsAt), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          child: Text(
+                                              [e.kind.label, if (e.forWhom.isNotEmpty) e.forWhom, s.priestName(e.assigneeId)].join(' · '),
+                                              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                                        ),
+                                      ]),
+                                    ),
+                                  ),
+                              ]),
+                            ),
+                          ]),
+                        );
+                      }),
+                  ]),
+                ),
+              ]),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              flex: 4,
+              child: ListView(children: [
+                const DutyNowCard(),
+                if (s.isManagerOf(cid)) _FirstStepsCard(churchId: cid),
+                if (!s.isManagerOf(cid)) _AloneCard(churchId: cid),
+              ]),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              flex: 4,
+              child: ListView(children: [
+                if (req.isEmpty && pendingPeople.isEmpty)
+                  DeskPanel(
+                    title: 'Чака вас',
+                    child: Row(children: [
+                      Icon(Icons.check_circle_outline_rounded, color: Colors.green.shade400, size: 20),
+                      const SizedBox(width: 8),
+                      Text('Нищо не чака вашето решение.', style: TextStyle(fontSize: 13, color: p.textMuted)),
+                    ]),
+                  ),
+                ...req,
+                for (final (u, _) in pendingPeople)
+                  Padding(padding: const EdgeInsets.only(bottom: 8), child: _PendingCard(churchId: cid, user: u)),
+              ]),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 }

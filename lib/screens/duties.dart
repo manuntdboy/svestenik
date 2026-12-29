@@ -8,6 +8,9 @@ import '../widgets/church_banner.dart';
 import '../widgets/common.dart';
 import '../widgets/requests.dart';
 import '../widgets/layout.dart';
+import '../widgets/desk_ui.dart';
+import '../data/feasts.dart';
+import 'calendar.dart' show feastRed;
 
 final _dm = DateFormat('d MMM', 'bg');
 final _dmy = DateFormat('d MMMM y', 'bg');
@@ -124,6 +127,73 @@ class _DutyScreenState extends State<DutyScreen> {
         : all.where((d) => !d.end.isBefore(today)).toList();
     final mySwaps = s.swapsOf(church).where((w) => w.fromUser == s.currentUser?.id).take(6).toList();
 
+    if (desktopShell.value) {
+      final now = s.dutyOn(church, today);
+      return Scaffold(
+        body: DeskPage(
+          title: 'Дежурства',
+          subtitle: [s.currentChurch?.name ?? '', if (now != null) 'сега дежурен ${s.priestName(now.userId)}'].join(' · '),
+          actions: [
+            if (manager) ...[
+              DeskButton('Серия по ред', icon: Icons.event_repeat_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DutySeriesScreen()))),
+              DeskButton('Дежурство', icon: Icons.add_rounded, primary: true, onTap: () => showDutyForm(context)),
+            ],
+          ],
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: _DeskDutyMonth(
+                month: _shown,
+                onShift: (d) => setState(() => _shown = DateTime(_shown.year, _shown.month + d, 1)),
+              ),
+            ),
+            const SizedBox(width: 16),
+            SizedBox(
+              width: 380,
+              child: ListView(children: [
+                const DutyNowCard(),
+                for (final w in s.swapsForMe(church))
+                  Padding(padding: const EdgeInsets.only(bottom: 12), child: DutySwapCard(swap: w)),
+                for (final w in s.swapsForChair(church))
+                  Padding(padding: const EdgeInsets.only(bottom: 12), child: DutySwapCard(swap: w)),
+                DeskPanel(
+                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 2),
+                  title: 'Графикът',
+                  trailing: DeskSegmented<bool>(
+                    value: _past,
+                    options: const [(false, 'Предстоящи'), (true, 'Минали')],
+                    onChanged: (v) => setState(() => _past = v),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (list.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Text(_past ? 'Няма минали дежурства.' : 'Няма предстоящи дежурства.',
+                            style: TextStyle(fontSize: 13, color: p.textMuted)),
+                      ),
+                    for (final d in list) _DutyRow(duty: d),
+                  ]),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                    manager
+                        ? 'Натиснете ден в календара, за да запишете дежурство от него. Всеки храм сменя дежурството в свой ден.'
+                        : 'Графика прави председателят. Можете да предложите размяна на свое дежурство – натиснете го в списъка.',
+                    style: TextStyle(fontSize: 12, color: p.textMuted, height: 1.4)),
+                if (mySwaps.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  DeskPanel(
+                    title: 'Моите молби за размяна',
+                    padding: const EdgeInsets.all(10),
+                    child: Column(children: [for (final w in mySwaps) _MySwapRow(swap: w)]),
+                  ),
+                ],
+              ]),
+            ),
+          ]),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('График на дежурствата')),
       body: SafeArea(
@@ -824,6 +894,132 @@ class _DutyMonth extends StatelessWidget {
             ]),
           );
         }),
+      ]),
+    );
+  }
+}
+
+
+/// Месецът на дежурствата на компютър: всеки ден в цвета на дежурния,
+/// името – в началото на дежурството, почивките – в жълто.
+class _DeskDutyMonth extends StatelessWidget {
+  final DateTime month;
+  final ValueChanged<int> onShift;
+  const _DeskDutyMonth({required this.month, required this.onShift});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final s = AppScope.of(context);
+    final church = s.currentChurchId!;
+    final manager = s.isManagerOf(church);
+    final first = DateTime(month.year, month.month, 1);
+    final start = first.subtract(Duration(days: first.weekday - 1));
+    final rows = ((first.weekday - 1) + DateTime(month.year, month.month + 1, 0).day + 6) ~/ 7;
+    final today = _today();
+    String bare(String n) {
+      var x = n.trim();
+      for (final r in ClergyRank.values) {
+        if (x.startsWith('${r.label} ')) x = x.substring(r.label.length + 1);
+      }
+      return x;
+    }
+
+    final priests = s.priestsOf(church);
+    Widget cell(DateTime d) {
+      final du = s.dutyOn(church, d);
+      final c = du == null ? null : p.priest(s.priestIndex(church, du.userId));
+      final leaves = s.leavesOn(church, d).where((l) => l.status == LeaveStatus.approved).toList();
+      final f = feastOn(d);
+      final showName = du != null && (sameDay(du.start, d) || d.weekday == 1 || d.day == 1);
+      final bad = du != null && leaves.any((l) => l.userId == du.userId);
+      return InkWell(
+        onTap: manager ? () => showDutyForm(context, day: d) : null,
+        child: Opacity(
+          opacity: d.month == month.month ? 1 : .38,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+            decoration: BoxDecoration(
+              color: c?.withValues(alpha: p.dark ? .10 : .08),
+              border: Border(
+                top: BorderSide(color: c?.withValues(alpha: .75) ?? p.border.withValues(alpha: .5), width: c == null ? .5 : 3),
+                right: BorderSide(color: p.border.withValues(alpha: .5), width: .5),
+                left: sameDay(d, today) ? BorderSide(color: p.primary, width: 2) : BorderSide.none,
+              ),
+            ),
+            child: ClipRect(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${d.day}',
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: sameDay(d, today) ? p.primary : isRedDay(d) ? feastRed(p) : p.text)),
+                if (f != null)
+                  Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: feastRed(p))),
+                if (showName)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(bare(s.priestName(du.userId)),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c)),
+                  ),
+                for (final l in leaves.take(1))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text('почивка: ${bare(s.priestName(l.userId))}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, color: bad ? feastRed(p) : Palette.yellow)),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    const wd = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+    return Container(
+      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.border)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+          child: Row(children: [
+            DeskIconButton(Icons.chevron_left_rounded, 'Предишен месец', () => onShift(-1)),
+            const SizedBox(width: 6),
+            DeskIconButton(Icons.chevron_right_rounded, 'Следващ месец', () => onShift(1)),
+            const SizedBox(width: 12),
+            Text(capitalize(_month(month)), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            const Spacer(),
+            for (final (u, _) in priests) ...[
+              Container(width: 9, height: 9, decoration: BoxDecoration(color: p.priest(s.priestIndex(church, u.id)), borderRadius: BorderRadius.circular(2))),
+              const SizedBox(width: 5),
+              Text(bare(u.fullName), style: TextStyle(fontSize: 12, color: p.textMuted)),
+              const SizedBox(width: 12),
+            ],
+          ]),
+        ),
+        Container(
+          color: p.surfaceAlt,
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Row(children: [
+            for (final w in wd)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Text(w,
+                      style: TextStyle(
+                          fontSize: 11.5, fontWeight: FontWeight.w700, color: w == 'Нд' ? feastRed(p) : p.textMuted)),
+                ),
+              ),
+          ]),
+        ),
+        for (var r = 0; r < rows; r++)
+          Expanded(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var c = 0; c < 7; c++) Expanded(child: cell(DateTime(start.year, start.month, start.day + r * 7 + c))),
+            ]),
+          ),
       ]),
     );
   }

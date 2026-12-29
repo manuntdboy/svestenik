@@ -16,6 +16,7 @@ import '../widgets/church_banner.dart';
 import '../widgets/update_banner.dart';
 import '../widgets/whats_new.dart' show buildNumber;
 import '../widgets/layout.dart';
+import '../widgets/desk_ui.dart';
 
 enum CalView { day, week, month }
 
@@ -88,6 +89,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
   void _shift(int dir) {
     setState(() {
       switch (_view) {
+        case CalView.day when desktopShell.value:
+          _selected = _dateOnly(_selected.add(Duration(days: dir)));
         case CalView.day:
         case CalView.week:
           _selected = _dateOnly(_selected.add(Duration(days: 7 * dir)));
@@ -211,66 +214,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
         LayoutBuilder(builder: (context, c) {
           // Широк екран, изглед „Месец“: голям календар със събитията във
           // всеки ден, денят – в тясна колона вдясно.
-          if (c.maxWidth >= 1180 && _view == CalView.month) {
-            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              // Целият месец на един екран – без превъртане.
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 12, 16),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Row(children: [
-                      _RoundButton(Icons.chevron_left_rounded, 'Предишен месец', () => _shift(-1), size: 40),
-                      Flexible(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(monthTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
-                        ),
-                      ),
-                      _RoundButton(Icons.chevron_right_rounded, 'Следващ месец', () => _shift(1), size: 40),
-                      const SizedBox(width: 10),
-                      OutlinedButton(
-                        onPressed: () => setState(() => _selected = DateTime.now()),
-                        style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 38),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            side: BorderSide(color: p.border),
-                            foregroundColor: p.text,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                        child: const Text('Днес'),
-                      ),
-                      const Spacer(),
-                      SizedBox(width: 270, child: _ViewSwitch(value: _view, onChanged: _setView)),
-                      // На компютър търсачката е горе (Ctrl K) – тук не се повтаря.
-                      if (!desktopShell.value) ...[
-                        const SizedBox(width: 12),
-                        _RoundButton(Icons.search_rounded, 'Търсене',
-                            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
-                            size: 40),
-                      ],
-                      const SizedBox(width: 12),
-                      _NewButton(onTap: _openNew),
-                    ]),
-                    const SizedBox(height: 12),
-                    Expanded(
-                      child: _BigMonth(
-                          month: _selected, selected: _selected, onSelect: (d) => setState(() => _selected = d)),
-                    ),
-                  ]),
-                ),
-              ),
-              SizedBox(
-                width: 400,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(12, 16, 24, 40),
-                  children: [_DayInfoCard(day: _selected), const SizedBox(height: 14), ...days],
-                ),
-              ),
-            ]);
+          // Компютър: лента с бутоните, голям месец или решетка с часовете,
+          // избраният ден – в колона вдясно.
+          if (desktopShell.value && c.maxWidth >= 900) {
+            return _desk(context, s, p, days, c.maxWidth);
           }
           final top = topFor();
           // Компютър: месецът отляво, денят отдясно.
@@ -315,6 +262,76 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _desk(BuildContext context, AppState s, Palette p, List<Widget> days, double width) {
+    const mon = ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'];
+    final ws = _weekStart, we = _weekStart.add(const Duration(days: 6));
+    final title = switch (_view) {
+      CalView.month => '${capitalize(mon[_selected.month - 1])} ${_selected.year}',
+      CalView.week => ws.month == we.month
+          ? '${ws.day} – ${we.day} ${mon[we.month - 1]} ${we.year}'
+          : '${ws.day} ${mon[ws.month - 1]} – ${we.day} ${mon[we.month - 1]} ${we.year}',
+      CalView.day => capitalize(DateFormat('EEEE, d MMMM y', 'bg').format(_selected)),
+    };
+    final prev = switch (_view) { CalView.month => 'Предишен месец', CalView.week => 'Предишна седмица', CalView.day => 'Предишен ден' };
+    final next = switch (_view) { CalView.month => 'Следващ месец', CalView.week => 'Следваща седмица', CalView.day => 'Следващ ден' };
+    final side = width >= 1180 ? 320.0 : 280.0;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          DeskIconButton(Icons.chevron_left_rounded, prev, () => _shift(-1)),
+          const SizedBox(width: 6),
+          DeskIconButton(Icons.chevron_right_rounded, next, () => _shift(1)),
+          const SizedBox(width: 8),
+          DeskButton('Днес', onTap: () => setState(() => _selected = DateTime.now())),
+          const SizedBox(width: 14),
+          Flexible(
+            child: Text(title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+          ),
+          const Spacer(),
+          DeskSegmented<CalView>(
+            value: _view,
+            options: const [(CalView.day, 'Ден'), (CalView.week, 'Седмица'), (CalView.month, 'Месец')],
+            onChanged: _setView,
+          ),
+          const SizedBox(width: 10),
+          DeskButton('Ново събитие', icon: Icons.add_rounded, primary: true, onTap: _openNew),
+        ]),
+        const SizedBox(height: 14),
+        Expanded(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: _view == CalView.month
+                  ? _BigMonth(month: _selected, selected: _selected, onSelect: (d) => setState(() => _selected = d))
+                  : _TimeGrid(
+                      start: _view == CalView.week ? _weekStart : _selected,
+                      days: _view == CalView.week ? 7 : 1,
+                      selected: _selected,
+                      onSelect: (d) => setState(() => _selected = d),
+                      onNew: (t) => Navigator.push(context, MaterialPageRoute(builder: (_) {
+                        final dr = s.newEventDraft(t);
+                        dr.startsAt = t;
+                        return EventFormScreen(draft: dr);
+                      })),
+                    ),
+            ),
+            const SizedBox(width: 16),
+            SizedBox(
+              width: side,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [_DayInfoCard(day: _selected), const SizedBox(height: 14), ...days],
+              ),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 
@@ -971,7 +988,16 @@ class _BigMonth extends StatelessWidget {
                           color: isToday ? p.onPrimary : isRedDay(d) ? feastRed(p) : p.text)),
                 ),
                 const Spacer(),
-                if (duty != null)
+                // Тесен ден – само цветна точка за дежурния (името е в подсказката).
+                if (duty != null && box.maxWidth < 118)
+                  Tooltip(
+                    message: 'Дежурен: ${s.priestName(duty.userId)}',
+                    child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(color: p.priest(s.priestIndex(cid, duty.userId)), shape: BoxShape.circle)),
+                  )
+                else if (duty != null)
                   Flexible(
                     child: Tooltip(
                       message: 'Дежурен: ${s.priestName(duty.userId)}',
@@ -1189,6 +1215,244 @@ class _EventRow extends StatelessWidget {
             ],
           ),
         ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Седмица/ден на компютър: решетка с часовете отляво, службите – блокчета
+/// с височина колкото траят. Двоен клик на празен час – ново събитие.
+class _TimeGrid extends StatefulWidget {
+  final DateTime start;
+  final int days;
+  final DateTime selected;
+  final ValueChanged<DateTime> onSelect;
+  final ValueChanged<DateTime> onNew;
+  const _TimeGrid(
+      {required this.start, required this.days, required this.selected, required this.onSelect, required this.onNew});
+
+  @override
+  State<_TimeGrid> createState() => _TimeGridState();
+}
+
+class _TimeGridState extends State<_TimeGrid> {
+  static const _hourH = 48.0;
+  late final ScrollController _sc = ScrollController(initialScrollOffset: _hourH * 7);
+
+  @override
+  void dispose() {
+    _sc.dispose();
+    super.dispose();
+  }
+
+  String _bare(String name) {
+    var n = name.trim();
+    for (final r in ClergyRank.values) {
+      if (n.startsWith('${r.label} ')) n = n.substring(r.label.length + 1);
+    }
+    return n;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final s = AppScope.of(context);
+    final cid = s.currentChurchId!;
+    final now = DateTime.now();
+    final days = [for (var i = 0; i < widget.days; i++) DateTime(widget.start.year, widget.start.month, widget.start.day + i)];
+    final line = p.border.withValues(alpha: .55);
+
+    Widget head(DateTime d) {
+      final f = feastOn(d);
+      final duty = s.dutyOn(cid, d);
+      final leaves = s.leavesOn(cid, d).where((l) => l.status == LeaveStatus.approved).toList();
+      final today = sameDay(d, now);
+      return InkWell(
+        onTap: () => widget.onSelect(d),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+          decoration: BoxDecoration(border: Border(left: BorderSide(color: line))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Text(_weekdayShort[d.weekday - 1], style: TextStyle(fontSize: 12, color: p.textMuted)),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: today ? BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(10)) : null,
+                child: Text('${d.day}',
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: today ? p.onPrimary : isRedDay(d) ? feastRed(p) : p.text)),
+              ),
+            ]),
+            const SizedBox(height: 2),
+            Text(f?.name ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: feastRed(p))),
+            const SizedBox(height: 4),
+            if (duty != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                    color: p.priest(s.priestIndex(cid, duty.userId)).withValues(alpha: .15),
+                    borderRadius: BorderRadius.circular(5)),
+                child: Text('Дежурен: ${_bare(s.priestName(duty.userId))}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w700, color: p.priest(s.priestIndex(cid, duty.userId)))),
+              )
+            else
+              const SizedBox(height: 16),
+            if (leaves.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text('почивка: ${leaves.map((l) => _bare(s.priestName(l.userId))).join(', ')}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11, color: Palette.yellow)),
+              ),
+          ]),
+        ),
+      );
+    }
+
+    Widget column(DateTime d) {
+      final evs = s.eventsOn(d).where((e) => !e.isCancelled).toList()..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+      // Застъпените събития – една до друга.
+      final lane = <String, int>{};
+      final ends = <DateTime>[];
+      for (final e in evs) {
+        var l = ends.indexWhere((x) => !x.isAfter(e.startsAt));
+        if (l < 0) {
+          l = ends.length;
+          ends.add(e.endsAt);
+        } else {
+          ends[l] = e.endsAt;
+        }
+        lane[e.id] = l;
+      }
+      final lanes = ends.isEmpty ? 1 : ends.length;
+      final today = sameDay(d, now);
+      return LayoutBuilder(builder: (context, box) {
+        final w = (box.maxWidth - 8) / lanes;
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => widget.onSelect(d),
+          onDoubleTapDown: (t) {
+            final m = ((t.localPosition.dy / _hourH) * 60).floor() ~/ 30 * 30;
+            widget.onNew(DateTime(d.year, d.month, d.day, m ~/ 60, m % 60));
+          },
+          onDoubleTap: () {},
+          child: Container(
+            decoration: BoxDecoration(
+              color: today ? p.primary.withValues(alpha: .04) : null,
+              border: Border(left: BorderSide(color: line)),
+            ),
+            child: Stack(clipBehavior: Clip.hardEdge, children: [
+              for (var h = 1; h < 24; h++)
+                Positioned(top: h * _hourH, left: 0, right: 0, child: Container(height: 1, color: line.withValues(alpha: .5))),
+              for (final e in evs)
+                Positioned(
+                  top: (e.startsAt.hour * 60 + e.startsAt.minute) / 60 * _hourH + 1,
+                  height: (e.durationMinutes / 60 * _hourH - 3).clamp(20.0, 24 * _hourH),
+                  left: 3 + lane[e.id]! * w,
+                  width: w - 4,
+                  child: _Block(event: e),
+                ),
+              if (today)
+                Positioned(
+                  top: (now.hour * 60 + now.minute) / 60 * _hourH,
+                  left: 0,
+                  right: 0,
+                  child: Container(height: 2, color: feastRed(p)),
+                ),
+            ]),
+          ),
+        );
+      });
+    }
+
+    return Container(
+      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: p.border)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        Container(
+          decoration: BoxDecoration(color: p.surfaceAlt, border: Border(bottom: BorderSide(color: p.border))),
+          child: IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const SizedBox(width: 56),
+              for (final d in days) Expanded(child: head(d)),
+            ]),
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            controller: _sc,
+            child: SizedBox(
+              height: 24 * _hourH,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                SizedBox(
+                  width: 56,
+                  child: Stack(children: [
+                    for (var h = 1; h < 24; h++)
+                      Positioned(
+                        top: h * _hourH - 7,
+                        right: 8,
+                        child: Text('${h.toString().padLeft(2, '0')}:00',
+                            style: TextStyle(fontSize: 11, color: p.textMuted, fontFeatures: const [FontFeature.tabularFigures()])),
+                      ),
+                  ]),
+                ),
+                for (final d in days) Expanded(child: column(d)),
+              ]),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Block extends StatelessWidget {
+  final ChurchEvent event;
+  const _Block({required this.event});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final s = AppScope.of(context);
+    final e = event;
+    final c = p.priest(s.priestIndex(e.churchId, e.assigneeId));
+    final end = e.endsAt;
+    return Tooltip(
+      message: '${fmtTime(e.startsAt)}–${fmtTime(end)} · ${e.kind.label}${e.forWhom.isEmpty ? '' : ' · ${e.forWhom}'} · ${s.priestName(e.assigneeId)}',
+      waitDuration: const Duration(milliseconds: 500),
+      child: Material(
+        color: Color.alphaBlend(c.withValues(alpha: p.dark ? .20 : .14), p.surface),
+        borderRadius: BorderRadius.circular(6),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailScreen(eventId: e.id))),
+          child: Container(
+            decoration: BoxDecoration(border: Border(left: BorderSide(color: c, width: 3))),
+            padding: const EdgeInsets.fromLTRB(7, 3, 5, 3),
+            child: LayoutBuilder(builder: (context, b) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${fmtTime(e.startsAt)} ${e.kind.label}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.text)),
+                if (b.maxHeight > 34)
+                  Text([if (e.forWhom.isNotEmpty) e.forWhom, s.priestName(e.assigneeId)].join(' · '),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: p.textMuted)),
+              ]);
+            }),
+          ),
         ),
       ),
     );

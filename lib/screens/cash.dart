@@ -13,6 +13,7 @@ import 'cash_more.dart';
 import 'cash_guide.dart';
 import '../widgets/church_banner.dart';
 import '../widgets/layout.dart';
+import '../widgets/desk_ui.dart';
 
 final _eur = NumberFormat.currency(locale: 'bg', symbol: '€', decimalDigits: 2);
 final _day = DateFormat('d MMMM y', 'bg');
@@ -72,6 +73,18 @@ class _CashScreenState extends State<CashScreen> {
                     ? _tab!
                     : CashBook.income)));
     // Клавиш N – нов запис (на компютъра).
+    // Компютър: страница без лента и плаващ бутон – действията са в заглавието.
+    if (desktopShell.value) {
+      return CallbackShortcuts(
+        bindings: {const SingleActivator(LogicalKeyboardKey.keyN): newEntry},
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            body: holder ? _deskHolder(context, s, church, newEntry) : _deskPriest(context, s, church, newEntry),
+          ),
+        ),
+      );
+    }
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.keyN): newEntry},
       child: Focus(
@@ -441,6 +454,271 @@ class _CashScreenState extends State<CashScreen> {
       ],
     );
     });
+  }
+
+  // ---------------------------------------------------------------- компютър
+  Widget _deskHolder(BuildContext context, AppState s, String church, VoidCallback newEntry) {
+    final p = Palette.of(context);
+    final st = s.cashSettings(church);
+    final all = s.cashEntries(church);
+    final (cash, bank) = cashBalance(all);
+    final toDecide = s.cashToDecide(church);
+    final waiting = all.where((e) => e.isPending && !s.canDecideCash(e)).toList();
+    final returned = all.where((e) => e.isReturned).toList();
+    final tabs = [CashBook.income, CashBook.expense, if (st.hasBank) CashBook.transfer, null];
+    if (!tabs.contains(_tab)) _tab = CashBook.income;
+    final shown = (_ret
+            ? [...returned]
+            : _tab == null
+                ? [...waiting]
+                : all.where((e) => (e.isApproved || e.isReturned) && e.book == _tab).toList())
+        .where(_filter.matches)
+        .toList();
+    final pending = all.where((e) => e.isPending).toList();
+    final now = DateTime.now();
+    final inMonth = all.where((e) => e.isApproved && e.date.year == now.year && e.date.month == now.month);
+    final monthIn = _sumMonth(all, CashBook.income);
+    final monthOut = _sumMonth(all, CashBook.expense);
+    final byCat = <String, double>{};
+    for (final e in inMonth.where((e) => e.book == CashBook.income && !e.isReversal)) {
+      byCat[e.categoryLabel] = (byCat[e.categoryLabel] ?? 0) + e.amount;
+    }
+    final cats = byCat.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    const mon = ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'];
+    final monthName = mon[now.month - 1];
+    final tabKey = _ret ? 'ret' : _tab?.name ?? 'wait';
+    void pick(String k) => setState(() {
+          _ret = k == 'ret';
+          _tab = switch (k) { 'income' => CashBook.income, 'expense' => CashBook.expense, 'transfer' => CashBook.transfer, _ => null };
+        });
+    final total = shown.where((e) => !e.isReturned && e.reversedBy == null).fold(0.0, (a, e) => a + e.amount);
+    return DeskPage(
+      title: 'Каса',
+      subtitle: [s.currentChurch?.name ?? '', '$monthName ${now.year}', if (st.approvalsOff) 'второто одобрение е изключено (проба)']
+          .where((x) => x.isNotEmpty)
+          .join(' · '),
+      actions: [
+        DeskButton('Справки', icon: Icons.bar_chart_rounded,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CashReportScreen()))),
+        DeskButton(s.closesToApprove(church).isNotEmpty ? 'Месеци · ${s.closesToApprove(church).length}' : 'Месеци',
+            icon: Icons.lock_clock_outlined,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CashMonthsScreen()))),
+        DeskIconButton(Icons.help_outline_rounded, 'Ръководство за касата',
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CashGuideScreen()))),
+        if (s.isManagerOf(church)) DeskIconButton(Icons.tune_rounded, 'Настройки на касата', () => _settings(context)),
+        DeskButton('Нов запис', icon: Icons.add_rounded, primary: true, tooltip: 'Клавиш N', onTap: newEntry),
+      ],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        DeskKpiRow([
+          DeskKpi(
+              label: cash < 0 ? 'Касата е на минус' : 'В брой в храма',
+              value: fmtEur(cash),
+              color: cash < 0 ? Theme.of(context).colorScheme.error : null,
+              sub: st.hasBank ? 'банка ${fmtEur(bank)} · общо ${fmtEur(cash + bank)}' : null),
+          DeskKpi(
+              label: 'Приходи · $monthName',
+              value: '+${fmtEur(monthIn)}',
+              color: Colors.green.shade400,
+              sub: '${inMonth.where((e) => e.book == CashBook.income).length} записа'),
+          DeskKpi(
+              label: 'Разходи · $monthName',
+              value: '−${fmtEur(monthOut)}',
+              color: Palette.yellow,
+              sub: '${inMonth.where((e) => e.book == CashBook.expense).length} записа'),
+          DeskKpi(
+              label: 'Чака одобрение',
+              value: '${pending.length}',
+              color: pending.isEmpty ? null : Palette.yellow,
+              sub: pending.isEmpty ? 'няма' : '${pending.first.ref.isEmpty ? '' : '${pending.first.ref} · '}${fmtEur(pending.first.amount)}',
+              onTap: pending.isEmpty ? null : () => pick('wait')),
+        ]),
+        const SizedBox(height: 14),
+        Expanded(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                    color: p.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.border)),
+                clipBehavior: Clip.antiAlias,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  DeskTabs<String>(
+                    value: tabKey,
+                    tabs: [
+                      ('income', 'Приходна', all.where((e) => e.isApproved && e.book == CashBook.income).length),
+                      ('expense', 'Разходна', all.where((e) => e.isApproved && e.book == CashBook.expense).length),
+                      if (st.hasBank) ('transfer', 'Банка', all.where((e) => e.isApproved && e.book == CashBook.transfer).length),
+                      ('wait', 'Чакащи', waiting.length),
+                      ('ret', 'Върнати', returned.length),
+                    ],
+                    onChanged: pick,
+                    trailing: [
+                      if (_filter.isActive)
+                        TextButton(
+                            onPressed: () => setState(() => _filter = const CashFilter()), child: const Text('Изчисти')),
+                      TextButton.icon(
+                        onPressed: () async {
+                          final f = await showCashFilter(context, _filter, church);
+                          if (f != null) setState(() => _filter = f);
+                        },
+                        icon: Icon(_filter.isActive ? Icons.filter_alt_rounded : Icons.filter_alt_outlined, size: 18),
+                        label: Text(_filter.isActive ? 'Филтър · ${_filter.count}' : 'Филтър'),
+                      ),
+                    ],
+                  ),
+                  if (_filter.isActive)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                      child: Wrap(spacing: 6, runSpacing: 6, children: [
+                        for (final c in _filter.describe(s)) DeskPill(c, p.primary),
+                      ]),
+                    ),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.all(12),
+                      children: [
+                        if (_tab == CashBook.transfer && !_ret && st.hasBank) ...[
+                          BankStatementSection(churchId: church),
+                          const SizedBox(height: 12),
+                        ],
+                        if (shown.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 40),
+                            child: Center(
+                              child: Text(
+                                  _filter.isActive
+                                      ? 'Няма записи по този филтър.'
+                                      : _ret
+                                          ? 'Няма върнати записи.'
+                                          : _tab == null
+                                              ? 'Няма записи, които чакат одобрение.'
+                                              : 'Още няма записи в тази книга.',
+                                  style: TextStyle(fontSize: 14, color: p.textMuted)),
+                            ),
+                          )
+                        else
+                          CashList(entries: shown),
+                        if (_ret && returned.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text('Върнатите не влизат в книгите и не се броят. Пазят се, защото записите не се трият.',
+                                style: TextStyle(fontSize: 12.5, color: p.textMuted)),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                    decoration: BoxDecoration(border: Border(top: BorderSide(color: p.border))),
+                    child: Row(children: [
+                      Text('${shown.length} ${shown.length == 1 ? 'запис' : 'записа'}',
+                          style: TextStyle(fontSize: 12.5, color: p.textMuted)),
+                      const Spacer(),
+                      Text('Общо: ', style: TextStyle(fontSize: 12.5, color: p.textMuted)),
+                      Text(fmtEur(total),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+            const SizedBox(width: 16),
+            SizedBox(
+              width: 320,
+              child: ListView(children: [
+                if (s.openingAccountsLeft(church).isNotEmpty) ...[
+                  DeskPanel(
+                    title: 'Начало на касата',
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text('Въведете началното салдо – колко пари има в касата днес.',
+                          style: TextStyle(fontSize: 13, color: p.textMuted, height: 1.4)),
+                      const SizedBox(height: 10),
+                      DeskButton('Въведи началното салдо', icon: Icons.flag_outlined,
+                          onTap: () => Navigator.push(context,
+                              MaterialPageRoute(builder: (_) => const CashEntryForm(holder: true, startWith: CashBook.opening)))),
+                    ]),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                for (final per in s.closesToApprove(church)) ...[CloseMonthCard(period: per), const SizedBox(height: 12)],
+                if (toDecide.isNotEmpty) ...[
+                  DeskPanel(
+                    title: 'Чака вашето решение',
+                    trailing: DeskPill('${toDecide.length}', Palette.yellow),
+                    padding: const EdgeInsets.all(10),
+                    child: Column(children: [
+                      for (final e in toDecide)
+                        Padding(padding: const EdgeInsets.only(bottom: 8), child: CashReviewCard(entry: e)),
+                    ]),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                DeskPanel(
+                  title: 'Приходи по видове · $monthName',
+                  child: cats.isEmpty
+                      ? Text('Още няма приходи този месец.', style: TextStyle(fontSize: 13, color: p.textMuted))
+                      : Column(children: [
+                          for (final c in cats.take(7))
+                            DeskBar(c.key, c.value / cats.first.value, fmtEur(c.value), color: Colors.green.shade400),
+                        ]),
+                ),
+                const SizedBox(height: 12),
+                for (final acc in const ['cash', 'bank'])
+                  if (s.openingFor(church, acc) case final o? when o.isApproved)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: DeskPanel(
+                        padding: EdgeInsets.zero,
+                        child: ListTile(
+                          dense: true,
+                          leading: Icon(Icons.flag_outlined, size: 20, color: p.textMuted),
+                          title: Text('Начално салдо · ${acc == 'bank' ? 'банка' : 'брой'}', style: const TextStyle(fontSize: 13.5)),
+                          trailing: Text(fmtEur(o.amount), style: const TextStyle(fontWeight: FontWeight.w700)),
+                          onTap: () => showCashEntry(context, o),
+                        ),
+                      ),
+                    ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                      s.cashierOf(church) == null
+                          ? 'Няма назначен касиер: председателят води касата сам и разходите влизат направо.'
+                          : 'Разход до ${fmtEur(st.limitEur)} на ден влиза направо; над това чака другия от двамата.',
+                      style: TextStyle(fontSize: 12, color: p.textMuted, height: 1.4)),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _deskPriest(BuildContext context, AppState s, String church, VoidCallback newEntry) {
+    final p = Palette.of(context);
+    final mine = s.myCashEntries(church);
+    return DeskPage(
+      title: 'Каса',
+      subtitle: '${s.currentChurch?.name ?? ''} · моите предадени приходи',
+      actions: [DeskButton('Предай приход', icon: Icons.add_rounded, primary: true, tooltip: 'Клавиш N', onTap: newEntry)],
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: mine.isEmpty
+              ? DeskPanel(child: Text('Още няма предадени приходи.', style: TextStyle(fontSize: 14, color: p.textMuted)))
+              : SingleChildScrollView(child: CashList(entries: mine)),
+        ),
+        const SizedBox(width: 16),
+        SizedBox(
+          width: 320,
+          child: DeskPanel(
+            title: 'Как работи',
+            child: Text(
+                'Касата на храма водят председателят и касиерът. Тук предавате приход (кръщене, венчавка, свещи…) – '
+                'той влиза в Приходната книга, щом касиерът го приеме.',
+                style: TextStyle(fontSize: 13, color: p.textMuted, height: 1.5)),
+          ),
+        ),
+      ]),
+    );
   }
 
   Widget _heroStat(Palette p, String label, double v, Color c) => Column(

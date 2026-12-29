@@ -10,6 +10,9 @@ import 'package:kairos/data/app_state.dart';
 import 'package:kairos/screens/calendar.dart';
 import 'package:kairos/screens/home.dart';
 import 'package:kairos/screens/duties.dart';
+import 'package:kairos/screens/leaves.dart';
+import 'package:kairos/screens/desk_priests.dart';
+import 'package:kairos/screens/church_hub.dart';
 import 'package:kairos/theme.dart';
 import 'package:kairos/widgets/desk_chrome.dart';
 import 'package:kairos/widgets/layout.dart';
@@ -158,6 +161,14 @@ void main() {
       shot(t, 'desk_home', _app(Palette.darkP, _frame(HomeScreen(openCalendar: () {}))), const Size(1600, 900)));
   testWidgets('desk_duties', (t) async =>
       shot(t, 'desk_duties', _app(Palette.darkP, _frame(const DutyScreen())), const Size(1600, 900)));
+  testWidgets('desk_leaves', (t) async =>
+      shot(t, 'desk_leaves', _app(Palette.darkP, _frame(const LeavesScreen())), const Size(1600, 900)));
+  testWidgets('desk_priests', (t) async =>
+      shot(t, 'desk_priests', _app(Palette.darkP, _frame(const DeskPriestsScreen())), const Size(1600, 900)));
+  testWidgets('desk_hub', (t) async =>
+      shot(t, 'desk_hub', _app(Palette.darkP, _frame(const ChurchHubScreen())), const Size(1600, 900)));
+  testWidgets('desk_narrow', (t) async =>
+      shot(t, 'desk_narrow', _app(Palette.darkP, _frame(const CalendarScreen())), const Size(1280, 760)));
   testWidgets('mob_calendar', (t) async =>
       shot(t, 'mob_calendar', _app(Palette.darkP, const Scaffold(body: CalendarScreen())), const Size(400, 900), desk: false));
 }

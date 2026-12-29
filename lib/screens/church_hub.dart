@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/desk_ui.dart';
+import '../widgets/layout.dart' show desktopShell;
 import '../data/app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
@@ -84,6 +86,92 @@ class ChurchHubScreen extends StatelessWidget {
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => InviteScreen(churchId: id))),
       ),
     ];
+
+    if (desktopShell.value) {
+      void addr() => Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => Scaffold(
+                    appBar: AppBar(title: Text(church.name)),
+                    body: ListView(padding: const EdgeInsets.all(20), children: [
+                      ChurchAddressBlock(church, canEdit: s.isManagerOf(id)),
+                    ]),
+                  )));
+      final all = <Widget>[
+        ...tiles,
+        HubTile(
+          icon: Icons.place_outlined,
+          color: const Color(0xFF8E7CF0),
+          title: 'Адрес, Google Maps и Waze',
+          subtitle: church.place,
+          onTap: addr,
+        ),
+        HubTile(
+          icon: Icons.event_available_rounded,
+          color: const Color(0xFF3FA7D6),
+          title: 'Календар в Google и iPhone',
+          subtitle: 'требите в календара на телефона',
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarFeedScreen())),
+        ),
+        HubTile(
+          icon: Icons.share_outlined,
+          color: const Color(0xFF3FA7D6),
+          title: 'Препоръчай Кайрос',
+          subtitle: 'на свещеници от други храмове',
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteScreen())),
+        ),
+      ];
+      final chair = priests.where((x) => x.$2.isManager).map((x) => s.priestName(x.$1.id)).firstOrNull;
+      return DeskPage(
+        title: 'Храм',
+        subtitle: [church.name, church.settlement].where((x) => x.isNotEmpty).join(' · '),
+        scroll: true,
+        actions: [
+          DeskButton('Код за присъединяване', icon: Icons.qr_code_2_rounded,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChurchCodeScreen(churchId: id)))),
+        ],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 3.6,
+            children: all,
+          ),
+          const SizedBox(height: 16),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: DeskPanel(
+                title: 'Данни на храма',
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                child: Column(children: [
+                  DeskRow('Име', Text(church.name, style: const TextStyle(fontSize: 13))),
+                  DeskRow('Населено място', Text(church.place, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
+                  DeskRow('Председател', Text(chair ?? '—', style: const TextStyle(fontSize: 13))),
+                  DeskRow('Код за присъединяване', SelectableText(church.joinCode, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)), last: true),
+                ]),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: DeskPanel(
+                title: 'Какво е включено',
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                child: Column(children: [
+                  DeskRow('Каса', church.cashEnabled ? DeskPill('включена', Colors.green.shade400) : DeskPill('изключена', p.textMuted)),
+                  DeskRow('Склад', church.stockEnabled ? DeskPill('включен', Colors.green.shade400) : DeskPill('изключен', p.textMuted)),
+                  DeskRow('Свещеници', Text('${priests.length}', style: const TextStyle(fontSize: 13))),
+                  DeskRow('Канцелария', Text(s.officeOf(id).isEmpty ? 'няма профил' : s.officeOf(id).map((x) => s.priestName(x.$1.id)).join(', '),
+                      style: const TextStyle(fontSize: 13)), last: true),
+                ]),
+              ),
+            ),
+          ]),
+        ]),
+      );
+    }
 
     // Височината расте с размера на буквите, за да не се реже текстът.
     final ts = MediaQuery.textScalerOf(context).scale(16) / 16;
