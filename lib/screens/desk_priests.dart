@@ -6,6 +6,8 @@ import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/desk_chrome.dart';
+import '../widgets/desk_ui.dart';
+import 'invite.dart';
 import 'priest_profile.dart';
 
 /// Компютър: „Свещеници“ – таблица на свещениците в храма с дежурствата,
@@ -64,7 +66,14 @@ class _DeskPriestsScreenState extends State<DeskPriestsScreen> {
                 overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ]),
-        Text(m.isManager ? 'Председател' : m.isOffice ? 'Канцелария' : (m.isCashier ? 'Свещеник · касиер' : 'Свещеник')),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: m.isManager
+              ? const DeskPill('председател', Palette.yellow)
+              : m.isOffice
+                  ? DeskPill('канцелария', p.textMuted)
+                  : DeskPill(m.isCashier ? 'свещеник · касиер' : 'свещеник', p.primary),
+        ),
         SelectableText(u.phone.isEmpty ? '—' : u.phone),
         Text('$duties'),
         Text(leave == 0 ? '—' : '$leave'),
@@ -76,50 +85,45 @@ class _DeskPriestsScreenState extends State<DeskPriestsScreen> {
     }
 
     return Scaffold(
-      body: ListView(padding: const EdgeInsets.fromLTRB(28, 24, 28, 40), children: [
-        Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Свещеници', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
-              if (church != null) Text(church.name, style: TextStyle(fontSize: 16, color: p.textMuted)),
-            ]),
-          ),
-          IconButton(
-            tooltip: 'Предишен месец',
-            icon: const Icon(Icons.chevron_left_rounded),
-            onPressed: () => setState(() => month = DateTime(month.year, month.month - 1)),
-          ),
+      body: DeskPage(
+        title: 'Свещеници',
+        subtitle: '${church?.name ?? ''} · ${priests.length} ${priests.length == 1 ? 'човек' : 'души'} в храма',
+        scroll: true,
+        actions: [
+          DeskIconButton(Icons.chevron_left_rounded, 'Предишен месец',
+              () => setState(() => month = DateTime(month.year, month.month - 1))),
           SizedBox(
-            width: 160,
+            width: 140,
             child: Text(capitalize(title),
-                textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
           ),
-          IconButton(
-            tooltip: 'Следващ месец',
-            icon: const Icon(Icons.chevron_right_rounded),
-            onPressed: () => setState(() => month = DateTime(month.year, month.month + 1)),
+          DeskIconButton(Icons.chevron_right_rounded, 'Следващ месец',
+              () => setState(() => month = DateTime(month.year, month.month + 1))),
+          const SizedBox(width: 8),
+          DeskButton('Покани колега', icon: Icons.qr_code_2_rounded, primary: true,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => InviteScreen(churchId: cid)))),
+        ],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          DeskTable(
+            columns: const [
+              ('Свещеник', 5),
+              ('Роля', 3),
+              ('Телефон', 3),
+              ('Дежурства', 2),
+              ('Дни почивка', 2),
+              ('Събития', 2),
+              ('Предстоящи', 2),
+            ],
+            numeric: const [3, 4, 5, 6],
+            rows: rows,
+            onTap: taps,
           ),
+          const SizedBox(height: 10),
+          Text('Дежурства, почивки и събития – за избрания месец; „Предстоящи“ – всички напред. '
+              'Натиснете ред за профила на свещеника.',
+              style: TextStyle(fontSize: 12.5, color: p.textMuted)),
         ]),
-        const SizedBox(height: 16),
-        DeskTable(
-          columns: const [
-            ('Свещеник', 5),
-            ('Роля', 3),
-            ('Телефон', 3),
-            ('Дежурства', 2),
-            ('Дни почивка', 2),
-            ('Събития', 2),
-            ('Предстоящи', 2),
-          ],
-          numeric: const [3, 4, 5, 6],
-          rows: rows,
-          onTap: taps,
-        ),
-        const SizedBox(height: 10),
-        Text('Дежурства, почивки и събития – за избрания месец; „Предстоящи“ – всички напред. '
-            'Натиснете ред за профила на свещеника.',
-            style: TextStyle(fontSize: 14, color: p.textMuted)),
-      ]),
+      ),
     );
   }
 }
