@@ -766,12 +766,9 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
             if (_remind != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: p.surfaceAlt,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: p.border),
-                  ),
+                child: Material(
+                  color: p.surfaceAlt,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: p.border)),
                   child: SwitchListTile(
                     value: _alarm,
                     onChanged: (v) async {
@@ -1041,12 +1038,9 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
             if (_remind != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: p.surfaceAlt,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: p.border),
-                  ),
+                child: Material(
+                  color: p.surfaceAlt,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: p.border)),
                   child: SwitchListTile(
                     value: _alarm,
                     onChanged: (v) async {

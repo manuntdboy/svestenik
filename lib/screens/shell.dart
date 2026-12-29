@@ -705,10 +705,42 @@ class _DeskTransitions extends PageTransitionsBuilder {
               border: Border.all(color: p.border),
               boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .45 : .12), blurRadius: 30, offset: const Offset(0, 10))],
             ),
-            child: ClipRRect(borderRadius: BorderRadius.circular(12), child: inner),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              // Екраните, правени за телефон, са с едри букви (18–28). В прозореца
+              // едрите се смаляват повече от дребните, за да изглеждат като в програма.
+              child: Builder(builder: (context) {
+                final mq = MediaQuery.of(context);
+                return MediaQuery(data: mq.copyWith(textScaler: _DeskScaler(mq.textScaler)), child: inner);
+              }),
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+
+/// Смаляване на текста в прозорците на компютъра: до 14 – както е,
+/// над 14 – с по-малка стъпка (18 → ~15,5; 22 → ~18; 28 → ~22).
+class _DeskScaler extends TextScaler {
+  final TextScaler base;
+  const _DeskScaler(this.base);
+
+  @override
+  double scale(double fontSize) {
+    final f = fontSize <= 14 ? fontSize : 14 + (fontSize - 14) * .62;
+    return base.scale(f);
+  }
+
+  @override
+  // ignore: deprecated_member_use
+  double get textScaleFactor => base.textScaleFactor;
+
+  @override
+  bool operator ==(Object other) => other is _DeskScaler && other.base == base;
+
+  @override
+  int get hashCode => Object.hash(_DeskScaler, base);
 }

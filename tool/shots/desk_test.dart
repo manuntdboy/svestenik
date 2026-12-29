@@ -155,6 +155,7 @@ void main() {
     t.view.devicePixelRatio = 2;
     await t.pumpWidget(w);
     await t.pump(const Duration(milliseconds: 800));
+    await t.pump(const Duration(milliseconds: 400));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('out/$name.png'));
   }
 
@@ -261,6 +262,12 @@ void main() {
               return const SizedBox.expand();
             }))),
         const Size(1600, 900));
+  });
+  testWidgets('desk_profile_look', (t) async {
+    await shot(t, 'desk_profile_look', _app(Palette.darkP, _frame(const ProfileScreen())), const Size(1600, 900));
+    await t.tap(find.text('Изглед'));
+    await t.pump(const Duration(milliseconds: 300));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('out/desk_profile_look.png'));
   });
   testWidgets('mob_calendar', (t) async =>
       shot(t, 'mob_calendar', _app(Palette.darkP, const Scaffold(body: CalendarScreen())), const Size(400, 900), desk: false));
