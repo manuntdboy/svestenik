@@ -244,10 +244,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       ),
                       const Spacer(),
                       SizedBox(width: 270, child: _ViewSwitch(value: _view, onChanged: _setView)),
-                      const SizedBox(width: 12),
-                      _RoundButton(Icons.search_rounded, 'Търсене',
-                          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
-                          size: 40),
+                      // На компютър търсачката е горе (Ctrl K) – тук не се повтаря.
+                      if (!desktopShell.value) ...[
+                        const SizedBox(width: 12),
+                        _RoundButton(Icons.search_rounded, 'Търсене',
+                            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
+                            size: 40),
+                      ],
                       const SizedBox(width: 12),
                       _NewButton(onTap: _openNew),
                     ]),
