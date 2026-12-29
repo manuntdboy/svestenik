@@ -6,6 +6,7 @@ import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'cash.dart';
+import '../widgets/layout.dart' show tapH;
 
 // Банково извлечение за месеца (21.12.2026, по предложение на счетоводител).
 // Касиерът преписва от извлечението само общите суми – постъпления, плащания и
@@ -334,7 +335,7 @@ class _BankStatementScreenState extends State<BankStatementScreen> {
           ),
         const SizedBox(height: 18),
         FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
           onPressed: !ready || _busy
               ? null
               : () async {

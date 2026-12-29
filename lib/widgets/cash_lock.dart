@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../data/app_state.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'layout.dart' show tapH;
 
 /// Заключва касата и склада с ПИН: на компютъра (сайта) винаги, щом е
 /// зададен; на телефона – ако е включено в профила. Заключва се след 5 мин.
@@ -142,7 +143,7 @@ class _PinScreenState extends State<_PinScreen> {
             ),
             const SizedBox(height: 14),
             FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(50))),
               onPressed: _busy ? null : _go,
               child: const Text('Отключи'),
             ),

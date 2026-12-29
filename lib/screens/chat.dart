@@ -17,7 +17,9 @@ import '../widgets/layout.dart';
 class ChatListScreen extends StatelessWidget {
   /// На компютър разговорът се отваря вдясно, вместо на нов екран.
   final ValueChanged<String>? onOpen;
-  const ChatListScreen({super.key, this.onOpen});
+  /// На компютър – кой разговор е отворен вдясно (подсветен в списъка).
+  final String? selected;
+  const ChatListScreen({super.key, this.onOpen, this.selected});
 
   @override
   Widget build(BuildContext context) {
@@ -98,6 +100,88 @@ class ChatListScreen extends StatelessWidget {
             ),
           ),
         );
+
+    if (desktopShell.value && onOpen != null) {
+      Widget head(String t) => Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: Text(t.toUpperCase(),
+                style: TextStyle(fontSize: 11, letterSpacing: .6, fontWeight: FontWeight.w700, color: p.textMuted)),
+          );
+      return ListView(padding: const EdgeInsets.only(bottom: 12), children: [
+        if (s.isAdmin) ...[
+          head('Митрополия'),
+          _DeskChatRow(
+            leading: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(color: p.heroBg, borderRadius: BorderRadius.circular(9)),
+              alignment: Alignment.center,
+              child: const Text('☦', style: TextStyle(fontSize: 18, color: Palette.yellow)),
+            ),
+            title: 'Чат · Митрополия',
+            preview: s.metroUnreadAll > 0 ? '${s.metroUnreadAll} нови съобщения' : 'Отваря се в нов прозорец',
+            unread: s.metroUnreadAll,
+            external: true,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => s.isMetropolitan ? metroTheme(const MetroChatScreen()) : const MetroChatScreen())),
+          ),
+        ],
+        for (final (c, n) in s.chatUnreadOther())
+          _DeskChatRow(
+            leading: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(color: Palette.yellow.withValues(alpha: .2), borderRadius: BorderRadius.circular(9)),
+              child: const Icon(Icons.mark_chat_unread_rounded, size: 19, color: Palette.yellow),
+            ),
+            title: c.name,
+            preview: '$n ${n == 1 ? 'ново съобщение' : 'нови съобщения'} · отвори храма',
+            unread: n,
+            onTap: () => s.selectChurch(c.id),
+          ),
+        head('Храм'),
+        _DeskChatRow(
+          leading: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(color: p.primary.withValues(alpha: .18), borderRadius: BorderRadius.circular(9)),
+            child: Icon(Icons.forum_rounded, size: 19, color: p.primary),
+          ),
+          title: 'Чат на храма',
+          preview: general.isEmpty
+              ? 'Всички свещеници в храма'
+              : '${general.last.senderId == me ? 'Вие' : s.priestName(general.last.senderId)}: ${general.last.body}',
+          unread: s.chatUnread(church.id, 'c'),
+          muted: s.chatMuted(church.id, 'c'),
+          at: general.isEmpty ? null : general.last.createdAt,
+          selected: selected == 'c',
+          onTap: () => onOpen!('c'),
+        ),
+        head('Лични съобщения'),
+        if (colleagues.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Text('В храма още няма други свещеници.', style: TextStyle(fontSize: 13, color: p.textMuted)),
+          ),
+        for (final u in colleagues)
+          Builder(builder: (_) {
+            final th = s.chatThread(church.id, u.id);
+            return _DeskChatRow(
+              leading: PriestBadge(name: u.fullName, color: p.priest(s.priestIndex(church.id, u.id)), size: 36, userId: u.id),
+              title: u.fullName,
+              preview: th.isEmpty ? 'Напишете съобщение' : '${th.last.senderId == me ? 'Вие: ' : ''}${th.last.body}',
+              unread: s.chatUnread(church.id, u.id),
+              muted: s.chatMuted(church.id, u.id),
+              at: th.isEmpty ? null : th.last.createdAt,
+              selected: selected == u.id,
+              onTap: () => onOpen!(u.id),
+            );
+          }),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+          child: Text('Само текст. Съобщенията се пазят 6 месеца.', style: TextStyle(fontSize: 11.5, color: p.textMuted)),
+        ),
+      ]);
+    }
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -195,6 +279,99 @@ class ChatListScreen extends StatelessWidget {
         const SizedBox(height: 8),
         Text('Само текст. Съобщенията се пазят 6 месеца.', style: TextStyle(fontSize: 14, color: p.textMuted)),
       ],
+    );
+  }
+}
+
+/// Ред в списъка с разговори на компютъра: подсветка при посочване и при избор.
+class _DeskChatRow extends StatefulWidget {
+  final Widget leading;
+  final String title, preview;
+  final int unread;
+  final bool muted, selected, external;
+  final DateTime? at;
+  final VoidCallback onTap;
+  const _DeskChatRow({
+    required this.leading,
+    required this.title,
+    required this.preview,
+    required this.unread,
+    this.muted = false,
+    this.selected = false,
+    this.external = false,
+    this.at,
+    required this.onTap,
+  });
+  @override
+  State<_DeskChatRow> createState() => _DeskChatRowState();
+}
+
+class _DeskChatRowState extends State<_DeskChatRow> {
+  bool _hover = false;
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final w = widget;
+    final bold = w.unread > 0;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: w.onTap,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          decoration: BoxDecoration(
+            color: w.selected
+                ? p.primary.withValues(alpha: p.dark ? .14 : .10)
+                : _hover
+                    ? p.text.withValues(alpha: .05)
+                    : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(children: [
+            w.leading,
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(
+                    child: Text(w.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 14, fontWeight: w.selected || bold ? FontWeight.w700 : FontWeight.w600)),
+                  ),
+                  if (w.muted) Icon(Icons.notifications_off_outlined, size: 14, color: p.textMuted),
+                  if (w.at != null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: Text(_when(w.at!),
+                          style: TextStyle(fontSize: 11.5, color: bold ? p.primary : p.textMuted, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
+                    ),
+                  if (w.external) Icon(Icons.open_in_new_rounded, size: 14, color: p.textMuted),
+                ]),
+                const SizedBox(height: 1),
+                Row(children: [
+                  Expanded(
+                    child: Text(w.preview,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, color: bold ? p.text : p.textMuted, fontWeight: bold ? FontWeight.w600 : FontWeight.w400)),
+                  ),
+                  if (bold)
+                    Container(
+                      margin: const EdgeInsets.only(left: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                      decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(9)),
+                      child: Text('${w.unread}', style: TextStyle(color: p.onPrimary, fontWeight: FontWeight.w700, fontSize: 11)),
+                    ),
+                ]),
+              ]),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }
@@ -324,10 +501,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final title = general ? 'Чат на храма' : s.priestName(widget.thread);
     final dayF = DateFormat('EEEE, d MMMM', 'bg');
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [
+    final actions = <Widget>[
           if (general && s.isManagerOf(church))
             IconButton(
               tooltip: 'Кой е заглушил чата',
@@ -352,10 +526,8 @@ class _ChatScreenState extends State<ChatScreen> {
             },
             icon: Icon(muted ? Icons.notifications_off_rounded : Icons.notifications_active_outlined),
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(children: [
+    ];
+    final content = Column(children: [
           if (muted)
             Container(
               width: double.infinity,
@@ -378,7 +550,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   )
                 : ListView(
                     controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                    padding: desktopShell.value ? const EdgeInsets.fromLTRB(22, 14, 22, 14) : const EdgeInsets.fromLTRB(12, 12, 12, 12),
                     children: [
                       for (final (i, m) in msgs.indexed) ...[
                         if (i == 0 || dayF.format(msgs[i - 1].createdAt) != dayF.format(m.createdAt))
@@ -422,22 +594,63 @@ class _ChatScreenState extends State<ChatScreen> {
                   maxLines: 5,
                   maxLength: 2000,
                   textCapitalization: TextCapitalization.sentences,
-                  style: const TextStyle(fontSize: 18),
-                  decoration: const InputDecoration(hintText: 'Съобщение', counterText: ''),
+                  style: TextStyle(fontSize: desktopShell.value ? 14.5 : 18),
+                  decoration: InputDecoration(
+                      hintText: desktopShell.value ? 'Съобщение · Enter – изпрати, Shift + Enter – нов ред' : 'Съобщение',
+                      counterText: ''),
                 ),
                 ),
               ),
               const SizedBox(width: 6),
               IconButton.filled(
                 tooltip: 'Изпрати',
-                iconSize: 26,
+                iconSize: desktopShell.value ? 19 : 26,
                 onPressed: _busy ? null : _send,
                 icon: const Icon(Icons.send_rounded),
               ),
             ]),
           ),
+        ]);
+    if (desktopShell.value) {
+      // Компютър: горна лента в панела – кой е разговорът и действията.
+      final n = s.priestsOf(church).where((x) => x.$2.isActive).length;
+      return Material(
+        color: p.surface,
+        child: Column(children: [
+          Container(
+            height: 58,
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.border))),
+            child: Row(children: [
+              general
+                  ? Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(color: p.primary.withValues(alpha: .18), borderRadius: BorderRadius.circular(9)),
+                      child: Icon(Icons.forum_rounded, size: 18, color: p.primary),
+                    )
+                  : PriestBadge(name: title, color: p.priest(s.priestIndex(church, widget.thread)), size: 34, userId: widget.thread),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                  Text(general ? '$n ${n == 1 ? 'свещеник' : 'свещеници'} · ${s.currentChurch?.name ?? ''}' : 'Личен разговор',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.textMuted)),
+                ]),
+              ),
+              ...actions,
+            ]),
+          ),
+          Expanded(child: content),
         ]),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: actions,
       ),
+      body: SafeArea(child: content),
     );
   }
 }
@@ -464,7 +677,7 @@ class _Bubble extends StatelessWidget {
       onSecondaryTap: onLongPress, // десен бутон на мишката – същото меню
       onTap: mine ? () => _showSeen(context, s, msg, seen) : null,
       child: Container(
-        constraints: BoxConstraints(maxWidth: (MediaQuery.of(context).size.width * .74).clamp(0, 560)),
+        constraints: BoxConstraints(maxWidth: desktopShell.value ? 520 : (MediaQuery.of(context).size.width * .74).clamp(0, 560)),
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
           color: bg,
@@ -479,8 +692,8 @@ class _Bubble extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (showName)
-            Text(name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: who)),
-          SelectableText(msg.body, style: TextStyle(fontSize: 16, color: onColor, height: 1.3)),
+            Text(name, style: TextStyle(fontSize: desktopShell.value ? 12.5 : 14, fontWeight: FontWeight.w700, color: who)),
+          SelectableText(msg.body, style: TextStyle(fontSize: desktopShell.value ? 14 : 16, color: onColor, height: 1.35)),
           Align(alignment: Alignment.centerRight, child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (mine && seen.isNotEmpty) ...[
               Icon(Icons.done_all_rounded, size: 15, color: onColor.withValues(alpha: .85)),

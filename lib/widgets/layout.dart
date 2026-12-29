@@ -54,3 +54,6 @@ class SplitList extends StatelessWidget {
     });
   }
 }
+
+/// Височина на бутон: на телефона – едра за пръст, на компютъра – като в програма.
+double tapH(double h) => desktopShell.value && h >= 44 ? 40 : h;

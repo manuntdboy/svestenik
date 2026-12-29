@@ -82,7 +82,7 @@ class _StockScreenState extends State<StockScreen> {
               for (final mv in toDecide)
                 Padding(padding: const EdgeInsets.only(bottom: 12), child: StockReviewCard(move: mv)),
               OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(50))),
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockBookScreen())),
                 icon: const Icon(Icons.menu_book_outlined),
                 label: const Text('Складова книга'),
@@ -93,7 +93,7 @@ class _StockScreenState extends State<StockScreen> {
               Row(children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                    style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(50))),
                     onPressed: () =>
                         Navigator.push(context, MaterialPageRoute(builder: (_) => const StockAuditsScreen())),
                     icon: const Icon(Icons.fact_check_outlined),
@@ -103,7 +103,7 @@ class _StockScreenState extends State<StockScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                    style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(50))),
                     onPressed: () =>
                         Navigator.push(context, MaterialPageRoute(builder: (_) => const StockOrderScreen())),
                     icon: const Icon(Icons.shopping_cart_outlined),
@@ -448,7 +448,7 @@ class _ItemCard extends StatelessWidget {
         Row(children: [
           Expanded(
             child: FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(48))),
               onPressed: () => _move(context, s, church, load: true),
               icon: const Icon(Icons.add_rounded),
               label: const Text('Зареди'),
@@ -457,7 +457,7 @@ class _ItemCard extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(48))),
               onPressed: () => _move(context, s, church, load: false),
               icon: const Icon(Icons.remove_rounded),
               label: const Text('Изпиши'),
@@ -879,7 +879,7 @@ class _StockReviewCardState extends State<StockReviewCard> {
           const SizedBox(width: 10),
           Expanded(
             child: FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
               onPressed: _busy ? null : () => go(true),
               child: const Text('Одобри'),
             ),
@@ -1238,7 +1238,7 @@ class _StockAuditScreenState extends State<StockAuditScreen> {
             TextField(controller: _note, decoration: const InputDecoration(hintText: 'Бележка (по желание)')),
             const SizedBox(height: 16),
             FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(56))),
               onPressed: _saving
                   ? null
                   : () async {
@@ -1404,7 +1404,7 @@ class _StockOrderScreenState extends State<StockOrderScreen> {
             const SizedBox(height: 10),
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(54),
+                minimumSize: Size.fromHeight(tapH(54)),
                 backgroundColor: const Color(0xFF7360F2),
                 foregroundColor: Colors.white,
               ),
@@ -1417,7 +1417,7 @@ class _StockOrderScreenState extends State<StockOrderScreen> {
               Expanded(
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(50),
+                    minimumSize: Size.fromHeight(tapH(50)),
                     backgroundColor: const Color(0xFF1FA855),
                     foregroundColor: Colors.white,
                   ),
@@ -1429,7 +1429,7 @@ class _StockOrderScreenState extends State<StockOrderScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                  style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(50))),
                   onPressed: () => _send(context, s, 'copy'),
                   icon: const Icon(Icons.copy_rounded),
                   label: const Text('Копирай'),

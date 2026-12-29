@@ -12,6 +12,7 @@ import '../data/error_report.dart';
 import '../data/models.dart';
 import '../data/notifier.dart';
 import '../theme.dart';
+import '../widgets/desk_ui.dart';
 import '../widgets/desk_chrome.dart';
 import '../widgets/layout.dart';
 import 'alarm_ring.dart';
@@ -353,26 +354,34 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (!items.any((i) => i.id == _dest)) _dest = 'home';
     Widget pane(String d) {
       if (d == 'chat') {
-        return Row(children: [
-          SizedBox(
-            width: 380,
-            child: ChatListScreen(onOpen: (t) => setState(() => _chatThread = t)),
-          ),
-          VerticalDivider(width: 1, color: p.border),
-          Expanded(
-            child: _chatThread == null
-                ? Center(
-                    child: Text('Изберете разговор отляво.',
-                        style: TextStyle(fontSize: 18, color: p.textMuted)))
-                : ChatScreen(key: ValueKey(_chatThread), thread: _chatThread!),
-          ),
-        ]);
+        // Чат на компютъра: вляво разговорите, вдясно отвореният – като в програма за съобщения.
+        final th = _chatThread ?? 'c';
+        return DeskPage(
+          title: 'Чат',
+          subtitle: 'Чатът на храма и личните разговори с колегите',
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(
+              width: 330,
+              decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.border)),
+              clipBehavior: Clip.antiAlias,
+              child: ChatListScreen(selected: th, onOpen: (t) => setState(() => _chatThread = t)),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.border)),
+                clipBehavior: Clip.antiAlias,
+                child: ChatScreen(key: ValueKey(th), thread: th),
+              ),
+            ),
+          ]),
+        );
       }
       final key = _navKeys.putIfAbsent(d, () => GlobalKey<NavigatorState>());
       // Работните раздели (календар, каса…) са на две колони и заемат ширината;
       // профилът и всички отворени отгоре екрани (събитие, форми, „Кайрос в числа“)
       // стоят в по-тясна колона в средата.
-      final t = _DeskTransitions(wideRoot: d != 'profile');
+      final t = const _DeskTransitions(wideRoot: true);
       return Theme(
         data: Theme.of(context).copyWith(
           pageTransitionsTheme: PageTransitionsTheme(builders: {
@@ -696,10 +705,42 @@ class _DeskTransitions extends PageTransitionsBuilder {
               border: Border.all(color: p.border),
               boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .45 : .12), blurRadius: 30, offset: const Offset(0, 10))],
             ),
-            child: ClipRRect(borderRadius: BorderRadius.circular(12), child: inner),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              // Екраните, правени за телефон, са с едри букви (18–28). В прозореца
+              // едрите се смаляват повече от дребните, за да изглеждат като в програма.
+              child: Builder(builder: (context) {
+                final mq = MediaQuery.of(context);
+                return MediaQuery(data: mq.copyWith(textScaler: _DeskScaler(mq.textScaler)), child: inner);
+              }),
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+
+/// Смаляване на текста в прозорците на компютъра: до 14 – както е,
+/// над 14 – с по-малка стъпка (18 → ~15,5; 22 → ~18; 28 → ~22).
+class _DeskScaler extends TextScaler {
+  final TextScaler base;
+  const _DeskScaler(this.base);
+
+  @override
+  double scale(double fontSize) {
+    final f = fontSize <= 14 ? fontSize : 14 + (fontSize - 14) * .62;
+    return base.scale(f);
+  }
+
+  @override
+  // ignore: deprecated_member_use
+  double get textScaleFactor => base.textScaleFactor;
+
+  @override
+  bool operator ==(Object other) => other is _DeskScaler && other.base == base;
+
+  @override
+  int get hashCode => Object.hash(_DeskScaler, base);
 }

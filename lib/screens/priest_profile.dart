@@ -10,6 +10,7 @@ import '../widgets/common.dart';
 import 'event_detail.dart';
 import 'my_profile.dart';
 import 'tour.dart';
+import '../widgets/layout.dart' show tapH;
 
 /// Профил на свещеник в храма: име, роля, цвят и предстоящите му събития.
 /// По-късно тук идват рожден ден, имен ден, ръкоположение и снимка.
@@ -349,7 +350,7 @@ class PriestProfileScreen extends StatelessWidget {
             if (canRemove) ...[
               const SizedBox(height: 24),
               OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
                 onPressed: () => showTempPassword(context, churchId, u.id, u.fullName),
                 icon: const Icon(Icons.key_rounded),
                 label: const Text('Забравена парола – дай временна'),
@@ -358,7 +359,7 @@ class PriestProfileScreen extends StatelessWidget {
               TextButton.icon(
                 style: TextButton.styleFrom(
                     foregroundColor: Theme.of(context).colorScheme.error,
-                    minimumSize: const Size.fromHeight(52)),
+                    minimumSize: Size.fromHeight(tapH(52))),
                 onPressed: () async {
                   final nav = Navigator.of(context);
                   final ok = await confirm(

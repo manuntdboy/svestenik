@@ -5,6 +5,7 @@ import '../data/app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/church_banner.dart';
+import '../widgets/desk_pickers.dart';
 import '../widgets/common.dart';
 import '../widgets/requests.dart';
 import '../widgets/layout.dart';
@@ -47,7 +48,7 @@ class DutyNowCard extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(48))),
           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DutyScreen())),
           icon: const Icon(Icons.event_repeat_rounded),
           label: const Text('Направете график на дежурствата'),
@@ -456,16 +457,14 @@ Future<void> showDutyForm(BuildContext context, {Duty? duty, DateTime? day}) asy
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
               onPressed: () async {
-                final r = await showDateRangePicker(
-                  context: ctx,
+                final r = await pickDateRange(
+                  ctx,
                   firstDate: DateTime(DateTime.now().year - 1),
                   lastDate: DateTime(DateTime.now().year + 2, 12, 31),
-                  initialDateRange: start == null ? null : DateTimeRange(start: start!, end: end!),
-                  helpText: 'От кой до кой ден (включително)',
-                  saveText: 'Избери',
-                  initialEntryMode: DatePickerEntryMode.calendarOnly,
+                  initial: start == null ? null : DateTimeRange(start: start!, end: end!),
+                  title: 'От кой до кой ден (включително)',
                 );
                 if (r != null) {
                   set(() {
@@ -496,7 +495,7 @@ Future<void> showDutyForm(BuildContext context, {Duty? duty, DateTime? day}) asy
             ),
             const SizedBox(height: 8),
             FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
               onPressed: start == null
                   ? null
                   : () async {
@@ -677,14 +676,14 @@ class _DutySeriesScreenState extends State<DutySeriesScreen> {
                 style: TextStyle(fontSize: 16, color: p.textMuted)),
             const SizedBox(height: 14),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
               onPressed: () async {
-                final d = await showDatePicker(
-                  context: context,
-                  initialDate: _start ?? _today(),
+                final d = await pickDate(
+                  context,
+                  initial: _start ?? _today(),
                   firstDate: DateTime(DateTime.now().year - 1),
                   lastDate: DateTime(DateTime.now().year + 2, 12, 31),
-                  helpText: 'Първи ден на първото дежурство',
+                  title: 'Първи ден на първото дежурство',
                 );
                 if (d != null) setState(() => _start = DateTime(d.year, d.month, d.day));
               },
@@ -754,7 +753,7 @@ class _DutySeriesScreenState extends State<DutySeriesScreen> {
             ],
             const SizedBox(height: 16),
             FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(54))),
               onPressed: _busy || _start == null || users.isEmpty || overlap
                   ? null
                   : () async {

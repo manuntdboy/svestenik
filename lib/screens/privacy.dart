@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/layout.dart' show tapH;
 
 /// Версия на текста за личните данни. При промяна на текста се вдига –
 /// тогава всички го приемат отново.
@@ -105,7 +106,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(54))),
                 onPressed: _busy
                     ? null
                     : () async {

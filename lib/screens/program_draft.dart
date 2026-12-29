@@ -4,6 +4,7 @@ import '../data/print_page.dart';
 import '../data/program_doc.dart';
 import '../data/program_memory.dart';
 import '../theme.dart';
+import '../widgets/desk_pickers.dart';
 import '../widgets/common.dart';
 
 /// „Програма (проба)“ – само в компютърната версия, само за създателя.
@@ -58,12 +59,7 @@ class _ProgramDraftScreenState extends State<ProgramDraftScreen> {
   }
 
   Future<void> _pickDate() async {
-    final d = await showDatePicker(
-      context: context,
-      initialDate: doc.date,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
-    );
+    final d = await pickDate(context, initial: doc.date, firstDate: DateTime(2020), lastDate: DateTime(2100));
     if (d != null) setState(() => doc.date = d);
   }
 

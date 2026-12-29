@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/layout.dart' show tapH;
 
 /// „Календар в Google и iPhone“ – лична връзка за абонамент.
 class CalendarFeedScreen extends StatefulWidget {
@@ -111,7 +112,7 @@ class _CalendarFeedScreenState extends State<CalendarFeedScreen> {
                   ),
                   const SizedBox(height: 10),
                   FilledButton.icon(
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                    style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(50))),
                     icon: const Icon(Icons.copy_rounded),
                     label: const Text('Копирай връзката'),
                     onPressed: () async {
@@ -130,7 +131,7 @@ class _CalendarFeedScreenState extends State<CalendarFeedScreen> {
                   step('6', 'Отворете „Кайрос“ и включете „Синхронизиране“.'),
                   step('7', 'Готово. След малко (понякога до няколко часа) събитията се появяват в календара и в уиджета.'),
                   OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(48))),
                     icon: const Icon(Icons.event_available_rounded),
                     label: const Text('Добави в Google Calendar'),
                     onPressed: () =>
@@ -145,7 +146,7 @@ class _CalendarFeedScreenState extends State<CalendarFeedScreen> {
                   step('', 'Ако не стане: копирайте връзката (горе) → Настройки → Календар → Акаунти → Добави акаунт → '
                       'Друго → „Добави абонаментен календар“ → поставете връзката → Напред → Запиши.'),
                   OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(48))),
                     icon: const Icon(Icons.phone_iphone_rounded),
                     label: const Text('Добави в календара на iPhone'),
                     onPressed: () => _open(_webcal),

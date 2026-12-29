@@ -6,8 +6,10 @@ import '../data/cash_export.dart';
 import '../data/print_page.dart';
 import '../data/models.dart';
 import '../theme.dart';
+import '../widgets/desk_pickers.dart';
 import '../widgets/common.dart';
 import 'cash.dart';
+import '../widgets/layout.dart' show tapH;
 
 final _month = DateFormat('LLLL y', 'bg');
 final _monthOnly = DateFormat('LLLL', 'bg');
@@ -118,11 +120,11 @@ Future<CashFilter?> showCashFilter(BuildContext context, CashFilter current, Str
                 avatar: const Icon(Icons.date_range_rounded, size: 18),
                 label: const Text('Избери…'),
                 onPressed: () async {
-                  final r = await showDateRangePicker(
-                    context: ctx,
+                  final r = await pickDateRange(
+                    ctx,
                     firstDate: DateTime(now.year - 5),
                     lastDate: DateTime(now.year + 1),
-                    initialDateRange: from != null && to != null ? DateTimeRange(start: from!, end: to!) : null,
+                    initial: from != null && to != null ? DateTimeRange(start: from!, end: to!) : null,
                   );
                   if (r != null) {
                     set(() {
@@ -198,7 +200,7 @@ Future<CashFilter?> showCashFilter(BuildContext context, CashFilter current, Str
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
                   onPressed: () => Navigator.pop(
                       ctx,
                       CashFilter(
@@ -356,16 +358,16 @@ class _CashReportScreenState extends State<CashReportScreen> {
               ]),
               const SizedBox(height: 10),
               OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(48))),
                 icon: const Icon(Icons.today_rounded),
                 label: const Text('Приход за деня – по предали (печат)'),
                 onPressed: () async {
-                  final d = await showDatePicker(
-                    context: context,
-                    initialDate: DateTime.now(),
+                  final d = await pickDate(
+                    context,
+                    initial: DateTime.now(),
                     firstDate: DateTime(DateTime.now().year - 2),
                     lastDate: DateTime.now(),
-                    helpText: 'За кой ден',
+                    title: 'За кой ден',
                   );
                   if (d == null || !context.mounted) return;
                   final x = CashDayExport(s, church, d);
@@ -752,7 +754,7 @@ class _CloseMonthCardState extends State<CloseMonthCard> {
           const SizedBox(width: 10),
           Expanded(
             child: FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
               onPressed: _busy ? null : () => go(true),
               child: const Text('Приключи'),
             ),
