@@ -48,7 +48,7 @@ class DutyNowCard extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(48))),
           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DutyScreen())),
           icon: const Icon(Icons.event_repeat_rounded),
           label: const Text('Направете график на дежурствата'),
@@ -457,7 +457,7 @@ Future<void> showDutyForm(BuildContext context, {Duty? duty, DateTime? day}) asy
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
               onPressed: () async {
                 final r = await pickDateRange(
                   ctx,
@@ -495,7 +495,7 @@ Future<void> showDutyForm(BuildContext context, {Duty? duty, DateTime? day}) asy
             ),
             const SizedBox(height: 8),
             FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
               onPressed: start == null
                   ? null
                   : () async {
@@ -676,7 +676,7 @@ class _DutySeriesScreenState extends State<DutySeriesScreen> {
                 style: TextStyle(fontSize: 16, color: p.textMuted)),
             const SizedBox(height: 14),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
               onPressed: () async {
                 final d = await pickDate(
                   context,
@@ -753,7 +753,7 @@ class _DutySeriesScreenState extends State<DutySeriesScreen> {
             ],
             const SizedBox(height: 16),
             FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(54))),
               onPressed: _busy || _start == null || users.isEmpty || overlap
                   ? null
                   : () async {

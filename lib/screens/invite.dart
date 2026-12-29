@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/layout.dart' show tapH;
 
 /// Постоянният адрес „Свали Кайрос“ – не се сменя при нова версия.
 const kDownloadPage = 'https://manuntdboy.github.io/svestenik/svali/';
@@ -99,14 +100,14 @@ class InviteScreen extends StatelessWidget {
             ),
             const SizedBox(height: 22),
             FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
               icon: const Icon(Icons.send_rounded),
               label: const Text('Изпрати по Viber'),
               onPressed: () => _viber(context, message),
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+              style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(50))),
               icon: const Icon(Icons.copy_rounded),
               label: Text(withCode ? 'Копирай поканата' : 'Копирай съобщението'),
               onPressed: () async {

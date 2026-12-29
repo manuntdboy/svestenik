@@ -109,7 +109,7 @@ class HomeScreen extends StatelessWidget {
             Row(children: [
               Expanded(
                 child: FilledButton.icon(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                  style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(50))),
                   icon: const Icon(Icons.add_rounded),
                   label: const Text('Нова служба', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   onPressed: () => Navigator.push(
@@ -428,7 +428,7 @@ class _PendingCardState extends State<_PendingCard> {
             const SizedBox(width: 10),
             Expanded(
               child: FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
                 onPressed: _busy ? null : () => _act(true),
                 child: const Text('Одобри'),
               ),
@@ -483,7 +483,7 @@ class _AloneCardState extends State<_AloneCard> {
             style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.4)),
         const SizedBox(height: 12),
         FilledButton.icon(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+          style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(50))),
           icon: const Icon(Icons.person_add_alt_1_rounded),
           label: const Text('Покани'),
           onPressed: () => Navigator.push(

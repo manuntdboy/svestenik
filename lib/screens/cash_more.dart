@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets/desk_pickers.dart';
 import '../widgets/common.dart';
 import 'cash.dart';
+import '../widgets/layout.dart' show tapH;
 
 final _month = DateFormat('LLLL y', 'bg');
 final _monthOnly = DateFormat('LLLL', 'bg');
@@ -199,7 +200,7 @@ Future<CashFilter?> showCashFilter(BuildContext context, CashFilter current, Str
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
                   onPressed: () => Navigator.pop(
                       ctx,
                       CashFilter(
@@ -357,7 +358,7 @@ class _CashReportScreenState extends State<CashReportScreen> {
               ]),
               const SizedBox(height: 10),
               OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(48))),
                 icon: const Icon(Icons.today_rounded),
                 label: const Text('Приход за деня – по предали (печат)'),
                 onPressed: () async {
@@ -753,7 +754,7 @@ class _CloseMonthCardState extends State<CloseMonthCard> {
           const SizedBox(width: 10),
           Expanded(
             child: FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
               onPressed: _busy ? null : () => go(true),
               child: const Text('Приключи'),
             ),

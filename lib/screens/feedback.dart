@@ -7,6 +7,7 @@ import '../data/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'survey.dart';
+import '../widgets/layout.dart' show tapH;
 
 /// Обратна връзка до създателя: текст и по желание снимка на екрана.
 class FeedbackScreen extends StatefulWidget {
@@ -110,14 +111,14 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               ])
             else
               OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(50))),
                 onPressed: _pick,
                 icon: const Icon(Icons.image_outlined),
                 label: const Text('Прикачи снимка на екрана'),
               ),
             const SizedBox(height: 16),
             FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(54))),
               onPressed: _busy ? null : _send,
               icon: const Icon(Icons.send_rounded),
               label: const Text('Изпрати'),

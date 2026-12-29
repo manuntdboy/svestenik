@@ -272,7 +272,7 @@ class _CashScreenState extends State<CashScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+              style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(50))),
               onPressed: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const CashEntryForm(holder: true, startWith: CashBook.opening))),
               icon: const Icon(Icons.flag_outlined),
@@ -321,7 +321,7 @@ class _CashScreenState extends State<CashScreen> {
         Row(children: [
           Expanded(
             child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+              style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(50))),
               onPressed: () =>
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const CashReportScreen())),
               icon: const Icon(Icons.bar_chart_rounded),
@@ -331,7 +331,7 @@ class _CashScreenState extends State<CashScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+              style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(50))),
               onPressed: () =>
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const CashMonthsScreen())),
               icon: Badge(
@@ -1172,7 +1172,7 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
               Row(children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(48))),
                     icon: const Icon(Icons.edit_rounded),
                     label: const Text('Поправи'),
                     onPressed: () async {
@@ -1187,7 +1187,7 @@ Future<void> showCashEntry(BuildContext context, CashEntry e) async {
                   Expanded(
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
+                          minimumSize: Size.fromHeight(tapH(48)),
                           foregroundColor: Theme.of(ctx).colorScheme.error),
                       icon: const Icon(Icons.delete_outline_rounded),
                       label: const Text('Изтрий'),
@@ -1403,7 +1403,7 @@ class _CashReviewCardState extends State<CashReviewCard> {
           const SizedBox(width: 10),
           Expanded(
             child: FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
               onPressed: _busy ? null : () => go(true),
               child: Text(isIncome ? 'Приеми' : 'Одобри'),
             ),
@@ -1849,7 +1849,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
               'Дата',
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52), alignment: Alignment.centerLeft),
+                    minimumSize: Size.fromHeight(tapH(52)), alignment: Alignment.centerLeft),
                 onPressed: () async {
                   final d = await pickDate(
                     context,
@@ -2001,7 +2001,7 @@ class _CashEntryFormState extends State<CashEntryForm> {
             const SizedBox(height: 12),
             FilledButton(
               style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
+                  minimumSize: Size.fromHeight(tapH(56)),
                   backgroundColor: bookColor(context, _book),
                   foregroundColor: Colors.white),
               onPressed: _saving ? null : _save,

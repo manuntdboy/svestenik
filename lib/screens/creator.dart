@@ -12,6 +12,7 @@ import '../widgets/whats_new.dart' show buildNumber, WhatsNew;
 import 'diocese.dart';
 import 'priest_profile.dart' show showTempPassword;
 import 'survey.dart' show surveySectionKeys, surveySectionName, surveyFrequencyNames, surveySourceNames;
+import '../widgets/layout.dart' show tapH;
 
 /// „Кайрос в числа“ – общ преглед за създателя. Данните идват от
 /// creator_stats(), която отговаря само на профила на създателя.
@@ -2316,7 +2317,7 @@ class _AnnounceState extends State<_Announce> {
           if (_church == _one) ...[
             const SizedBox(height: 10),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), alignment: Alignment.centerLeft),
+              style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(48)), alignment: Alignment.centerLeft),
               onPressed: _pickPerson,
               icon: const Icon(Icons.person_search_rounded),
               label: Text(_person == null ? 'Изберете човека' : _personName(_person!),
@@ -2343,7 +2344,7 @@ class _AnnounceState extends State<_Announce> {
           ),
           const SizedBox(height: 8),
           FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
             onPressed: _busy ? null : _send,
             icon: const Icon(Icons.campaign_rounded),
             label: const Text('Изпрати съобщението'),

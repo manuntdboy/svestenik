@@ -13,6 +13,7 @@ import '../data/voice_parse.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'event_form.dart';
+import '../widgets/layout.dart' show tapH;
 
 /// Отваря „Кажи на Кайрос“ с празна чернова; накрая отваря формата.
 /// [replace] – когато се вика от самата форма, тя се заменя.
@@ -261,7 +262,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
                   style: TextStyle(fontSize: 16, color: p.textMuted, height: 1.4)),
               const SizedBox(height: 24),
               FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
                 onPressed: _continue,
                 child: const Text('Попълни на ръка', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               ),
@@ -329,14 +330,14 @@ class _VoiceScreenState extends State<VoiceScreen> {
                       textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: p.textMuted)),
                 const SizedBox(height: 18),
                 FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                  style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(54))),
                   onPressed: _continue,
                   child: Text(_text.isEmpty ? 'Попълни на ръка' : 'Продължи към формата',
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                  style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(50))),
                   onPressed: _listen,
                   icon: const Icon(Icons.mic_rounded),
                   label: const Text('Кажи отново', style: TextStyle(fontSize: 16)),

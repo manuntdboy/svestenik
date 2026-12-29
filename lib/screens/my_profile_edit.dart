@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'my_profile.dart';
+import '../widgets/layout.dart' show tapH;
 
 /// Редакция на личния профил (прост екран; ще бъде дизайниран отделно).
 class MyProfileEditScreen extends StatefulWidget {
@@ -92,7 +93,7 @@ class _MyProfileEditScreenState extends State<MyProfileEditScreen> {
                 backgroundColor: p.surfaceAlt,
                 side: BorderSide(color: p.border),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                minimumSize: const Size.fromHeight(56),
+                minimumSize: Size.fromHeight(tapH(56)),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
               ),
               child: Row(children: [

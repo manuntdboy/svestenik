@@ -9,6 +9,7 @@ import '../screens/cash.dart' show CashReviewCard, fmtEur;
 import '../screens/cash_more.dart' show CloseMonthCard;
 import '../screens/stock.dart' show LowStockCard, StockReviewCard;
 import '../screens/duties.dart' show fmtDutyPeriod;
+import 'layout.dart' show tapH;
 
 final _fmtDm = DateFormat('d MMMM', 'bg');
 final _fmtSeen = DateFormat('d MMMM, HH:mm', 'bg');
@@ -253,7 +254,7 @@ class _AwaitingCardState extends State<AwaitingCard> {
         const SizedBox(width: 10),
         Expanded(
           child: FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
             onPressed: _busy
                 ? null
                 : () async {
@@ -380,7 +381,7 @@ class _ArchieraticCardState extends State<ArchieraticCard> {
       Text('записа ${s.ownerName(e)}', style: TextStyle(fontSize: 16, color: p.textMuted)),
       const SizedBox(height: 12),
       FilledButton.icon(
-        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
         onPressed: _busy
             ? null
             : () async {
@@ -504,7 +505,7 @@ class _LeaveReviewCardState extends State<LeaveReviewCard> {
         const SizedBox(width: 10),
         Expanded(
           child: FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
             onPressed: _busy ? null : () => go(true),
             child: const Text('Одобри'),
           ),
@@ -562,7 +563,7 @@ class _ChairOfferCardState extends State<ChairOfferCard> {
         const SizedBox(width: 10),
         Expanded(
           child: FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
             onPressed: _busy ? null : () => _answer(true),
             child: const Text('Приемам'),
           ),
@@ -696,7 +697,7 @@ class _DutySwapCardState extends State<DutySwapCard> {
         const SizedBox(width: 10),
         Expanded(
           child: FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
             onPressed: _busy ? null : () => go(true),
             child: Text(forChair ? 'Одобри' : 'Приемам'),
           ),
@@ -744,7 +745,7 @@ class _AckFrameState extends State<_AckFrame> {
 
   Widget _ok() => FilledButton(
         style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(50), backgroundColor: widget.color, foregroundColor: Colors.white),
+            minimumSize: Size.fromHeight(tapH(50)), backgroundColor: widget.color, foregroundColor: Colors.white),
         onPressed: _busy ? null : () => _run(widget.onOk),
         child: const Text('ОК', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
       );
@@ -775,7 +776,7 @@ class _AckFrameState extends State<_AckFrame> {
             Expanded(
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(50),
+                    minimumSize: Size.fromHeight(tapH(50)),
                     foregroundColor: p.text,
                     side: BorderSide(color: widget.color, width: 1.5)),
                 onPressed: _busy ? null : () => _run(widget.onSecond!),

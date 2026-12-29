@@ -9,6 +9,7 @@ import 'chat.dart' show openChat;
 import 'event_form.dart';
 import 'priest_profile.dart';
 import '../widgets/requests.dart';
+import '../widgets/layout.dart' show tapH;
 
 class EventDetailScreen extends StatelessWidget {
   final String eventId;
@@ -246,7 +247,7 @@ class EventDetailScreen extends StatelessWidget {
               TextButton(
                 style: TextButton.styleFrom(
                     foregroundColor: Theme.of(context).colorScheme.error,
-                    minimumSize: const Size.fromHeight(52)),
+                    minimumSize: Size.fromHeight(tapH(52))),
                 onPressed: () async {
                   final nav = Navigator.of(context);
                   final ok = await confirm(
@@ -354,7 +355,7 @@ class _StatusButtons extends StatelessWidget {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (event.status == EventStatus.done && inChurch && !hasIncome) ...[
           FilledButton.tonalIcon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
             onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(

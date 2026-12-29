@@ -11,7 +11,7 @@ import 'diocese.dart';
 import '../widgets/cash_lock.dart';
 import '../widgets/common.dart';
 import '../widgets/desk_ui.dart';
-import '../widgets/layout.dart' show desktopShell;
+import '../widgets/layout.dart' show desktopShell, tapH;
 import 'church_connect.dart';
 import 'change_password.dart';
 import 'creator.dart';
@@ -113,7 +113,7 @@ class ProfileScreen extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         OutlinedButton(
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(tapH(52))),
           onPressed: () => s.logout(),
           child: const Text('Изход'),
         ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/layout.dart' show tapH;
 
 /// Разделите в анкетата: ключ (както го пази сървърът) и име.
 const _sections = [
@@ -265,7 +266,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(54))),
               onPressed: _busy ? null : () => _send(visible),
               icon: const Icon(Icons.send_rounded),
               label: const Text('Изпрати'),

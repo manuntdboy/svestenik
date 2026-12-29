@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/layout.dart' show tapH;
 
 /// Смяна на паролата. [forced] – след временна парола от председателя:
 /// без „назад“, докато не се избере нова парола.
@@ -103,7 +104,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 ),
               const SizedBox(height: 18),
               FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                style: FilledButton.styleFrom(minimumSize: Size.fromHeight(tapH(54))),
                 onPressed: _busy ? null : _save,
                 child: const Text('Запази паролата'),
               ),
