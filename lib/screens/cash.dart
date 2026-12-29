@@ -551,6 +551,20 @@ class _CashScreenState extends State<CashScreen> {
                       ('ret', 'Върнати', returned.length),
                     ],
                     onChanged: pick,
+                    colors: {
+                      'income': bookColor(context, CashBook.income),
+                      'expense': bookColor(context, CashBook.expense),
+                      'transfer': bookColor(context, CashBook.transfer),
+                      'wait': Palette.yellow,
+                      'ret': _returnedColor,
+                    },
+                    icons: const {
+                      'income': Icons.south_west_rounded,
+                      'expense': Icons.north_east_rounded,
+                      'transfer': Icons.account_balance_outlined,
+                      'wait': Icons.hourglass_top_rounded,
+                      'ret': Icons.undo_rounded,
+                    },
                     trailing: [
                       if (_filter.isActive)
                         TextButton(
@@ -565,6 +579,35 @@ class _CashScreenState extends State<CashScreen> {
                       ),
                     ],
                   ),
+                  // Лента в цвета на книгата – да е ясно в коя книга гледате.
+                  Builder(builder: (context) {
+                    final c = _ret ? _returnedColor : _tab == null ? Palette.yellow : bookColor(context, _tab);
+                    final (icon, name) = _ret
+                        ? (Icons.undo_rounded, 'Върнати записи')
+                        : switch (_tab) {
+                            CashBook.income => (Icons.south_west_rounded, 'Приходна книга'),
+                            CashBook.expense => (Icons.north_east_rounded, 'Разходна книга'),
+                            CashBook.transfer => (Icons.account_balance_outlined, 'Банка – внасяне и теглене'),
+                            _ => (Icons.hourglass_top_rounded, 'Чакат одобрение'),
+                          };
+                    return Container(
+                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                      decoration: BoxDecoration(
+                        color: c.withValues(alpha: p.dark ? .10 : .07),
+                        border: Border(left: BorderSide(color: c, width: 4), bottom: BorderSide(color: p.border)),
+                      ),
+                      child: Row(children: [
+                        Icon(icon, size: 18, color: c),
+                        const SizedBox(width: 8),
+                        Text(name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c)),
+                        const Spacer(),
+                        if (_tab == CashBook.income && !_ret)
+                          Text('тук влизат само приходи', style: TextStyle(fontSize: 12, color: p.textMuted)),
+                        if (_tab == CashBook.expense && !_ret)
+                          Text('тук влизат само разходи', style: TextStyle(fontSize: 12, color: p.textMuted)),
+                      ]),
+                    );
+                  }),
                   if (_filter.isActive)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
@@ -1658,10 +1701,24 @@ class _CashEntryFormState extends State<CashEntryForm> {
                 'Какво',
                 SegmentedButton<CashBook>(
                   showSelectedIcon: false,
+                  // Всяка книга в свой цвят и със своя стрелка – приход и разход да не се бъркат.
+                  style: ButtonStyle(
+                    backgroundColor: WidgetStateProperty.resolveWith(
+                        (st) => st.contains(WidgetState.selected) ? bookColor(context, _book) : null),
+                    foregroundColor: WidgetStateProperty.resolveWith(
+                        (st) => st.contains(WidgetState.selected) ? Colors.white : null),
+                    side: WidgetStatePropertyAll(BorderSide(color: bookColor(context, _book), width: 1.5)),
+                  ),
                   segments: [
                     for (final b in books)
                       ButtonSegment(
                           value: b,
+                          icon: Icon(switch (b) {
+                            CashBook.income => Icons.south_west_rounded,
+                            CashBook.expense => Icons.north_east_rounded,
+                            CashBook.transfer => Icons.account_balance_outlined,
+                            CashBook.opening => Icons.flag_outlined,
+                          }),
                           label: Text(b == CashBook.transfer
                               ? 'Банка'
                               : b == CashBook.opening
@@ -1941,9 +1998,21 @@ class _CashEntryFormState extends State<CashEntryForm> {
             const ChurchConfirmLine(),
             const SizedBox(height: 12),
             FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                  backgroundColor: bookColor(context, _book),
+                  foregroundColor: Colors.white),
               onPressed: _saving ? null : _save,
-              child: Text(editing != null ? 'Запази' : widget.holder ? 'Запиши' : 'Предай'),
+              child: Text(editing != null
+                  ? 'Запази'
+                  : !widget.holder
+                      ? 'Предай приход'
+                      : switch (_book) {
+                          CashBook.income => 'Запиши приход',
+                          CashBook.expense => 'Запиши разход',
+                          CashBook.transfer => 'Запиши в банката',
+                          CashBook.opening => 'Запиши началното салдо',
+                        }),
             ),
           ],
         ),

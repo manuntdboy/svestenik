@@ -132,6 +132,7 @@ class DeskSegmented<T> extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
             child: InkWell(
               borderRadius: BorderRadius.circular(6),
+              hoverColor: p.text.withValues(alpha: .07),
               onTap: () => onChanged(v),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
@@ -148,13 +149,24 @@ class DeskSegmented<T> extends StatelessWidget {
   }
 }
 
-/// Табове над таблица: „Приходна 41 · Разходна 12 …“.
+/// Табове над таблица: „Приходна 41 · Разходна 12 …“. По желание всеки таб
+/// има свой цвят и иконка (книгите в касата); при посочване с мишката
+/// табът изсветлява и се показва бледа чертичка.
 class DeskTabs<T> extends StatelessWidget {
   final T value;
   final List<(T, String, int?)> tabs;
   final ValueChanged<T> onChanged;
   final List<Widget> trailing;
-  const DeskTabs({super.key, required this.value, required this.tabs, required this.onChanged, this.trailing = const []});
+  final Map<T, Color> colors;
+  final Map<T, IconData> icons;
+  const DeskTabs(
+      {super.key,
+      required this.value,
+      required this.tabs,
+      required this.onChanged,
+      this.trailing = const [],
+      this.colors = const {},
+      this.icons = const {}});
 
   @override
   Widget build(BuildContext context) {
@@ -164,28 +176,94 @@ class DeskTabs<T> extends StatelessWidget {
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.border))),
       child: Row(children: [
         for (final (v, l, n) in tabs)
-          InkWell(
+          _DeskTab(
+            label: l,
+            count: n,
+            selected: v == value,
+            color: colors[v] ?? p.primary,
+            tinted: colors.containsKey(v),
+            icon: icons[v],
             onTap: () => onChanged(v),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(10, 11, 10, 9),
-              decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: v == value ? p.primary : Colors.transparent, width: 2))),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(l,
-                    style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: v == value ? FontWeight.w700 : FontWeight.w500,
-                        color: v == value ? p.text : p.textMuted)),
-                if (n != null) ...[
-                  const SizedBox(width: 5),
-                  Text('$n', style: TextStyle(fontSize: 12, color: p.textMuted)),
-                ],
-              ]),
-            ),
           ),
         const Spacer(),
         ...trailing,
       ]),
+    );
+  }
+}
+
+class _DeskTab extends StatefulWidget {
+  final String label;
+  final int? count;
+  final bool selected;
+  final Color color;
+  final bool tinted;
+  final IconData? icon;
+  final VoidCallback onTap;
+  const _DeskTab(
+      {required this.label,
+      required this.count,
+      required this.selected,
+      required this.color,
+      required this.tinted,
+      required this.icon,
+      required this.onTap});
+
+  @override
+  State<_DeskTab> createState() => _DeskTabState();
+}
+
+class _DeskTabState extends State<_DeskTab> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final w = widget;
+    final c = w.color;
+    final on = w.selected;
+    final text = on ? (w.tinted ? c : p.text) : _hover ? p.text : p.textMuted;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: w.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          margin: const EdgeInsets.only(top: 6),
+          padding: const EdgeInsets.fromLTRB(11, 7, 11, 8),
+          decoration: BoxDecoration(
+            color: on && w.tinted
+                ? c.withValues(alpha: p.dark ? .14 : .10)
+                : _hover
+                    ? p.text.withValues(alpha: .05)
+                    : Colors.transparent,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
+            border: Border(
+              bottom: BorderSide(
+                  color: on ? c : _hover ? c.withValues(alpha: .45) : Colors.transparent, width: on ? 2.5 : 2),
+            ),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (w.icon != null) ...[
+              Icon(w.icon, size: 16, color: on || _hover ? (w.tinted ? c : text) : p.textMuted),
+              const SizedBox(width: 6),
+            ],
+            Text(w.label, style: TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: text)),
+            if (w.count != null) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                    color: (on && w.tinted ? c : p.textMuted).withValues(alpha: .16), borderRadius: BorderRadius.circular(8)),
+                child: Text('${w.count}',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: on && w.tinted ? c : p.textMuted)),
+              ),
+            ],
+          ]),
+        ),
+      ),
     );
   }
 }
