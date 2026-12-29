@@ -350,6 +350,9 @@ jobs:
           if [ -f ci/seo/body.html ] && ! grep -qF 'href="svali/"' site/index.html; then
             python3 -c "import sys;p=sys.argv[1];s=open(p,encoding='utf-8').read();h=open('ci/seo/body.html',encoding='utf-8').read();open(p,'w',encoding='utf-8').write(s.replace('</body>',h+'</body>',1))" site/index.html
           fi
+          # Езикът на началната страница – български (иначе Google предлага „Превод“).
+          python3 -c "import re;p='site/index.html';s=open(p,encoding='utf-8').read();open(p,'w',encoding='utf-8').write(re.sub(r'<html[^>]*>','<html lang=\"bg\">',s,1))"
+          head -c 300 site/index.html | grep -o '<html[^>]*>' || true
           ls site | head; ls site/proba 2>/dev/null | head -3
       - uses: actions/upload-pages-artifact@v3
         with:

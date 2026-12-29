@@ -8,6 +8,7 @@ cd "$SRC"
 flutter create . --platforms=web --org bg.kairos --project-name kairos >/dev/null
 rm -f test/widget_test.dart
 sed -i 's#<title>[^<]*</title>#<title>Кайрос – приложение за православни храмове</title>#' web/index.html
+sed -i 's#<html[^>]*>#<html lang="bg">#' web/index.html
 sed -i 's#name="apple-mobile-web-app-title" content="[^"]*"#name="apple-mobile-web-app-title" content="Кайрос"#' web/index.html
 sed -i 's#name="apple-mobile-web-app-status-bar-style" content="[^"]*"#name="apple-mobile-web-app-status-bar-style" content="black-translucent"#' web/index.html
 sed -i 's#href="icons/Icon-192.png"#href="icons/apple-touch-icon.png"#' web/index.html
