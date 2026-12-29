@@ -155,9 +155,9 @@ extension on HomeScreen {
     }
     final monthCount = kinds.values.fold(0, (a, b) => a + b);
     final topKinds = (kinds.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).take(3).map((e) => '${e.value} ${e.key.label.toLowerCase()}').join(' · ');
-    final waiting = s.waitingIn(cid);
     final req = requestCards(s);
     final pendingPeople = s.isManagerOf(cid) ? s.pendingRequests(cid) : const <(AppUser, Membership)>[];
+    final waiting = req.length + pendingPeople.length;
     final red = p.dark ? const Color(0xFFF28B82) : const Color(0xFFC0392B);
     const wd = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
     final f0 = feastOn(today);

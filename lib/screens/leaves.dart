@@ -170,7 +170,7 @@ class LeavesScreen extends StatelessWidget {
                   DeskPanel(child: Text('Още няма заявки за почивка.', style: TextStyle(fontSize: 14, color: p.textMuted)))
                 else
                   DeskTable(
-                    columns: const [('Свещеник', 4), ('Период', 4), ('Дни', 1), ('Състояние', 3), ('Бележка', 4), ('', 2)],
+                    columns: const [('Свещеник', 4), ('Период', 4), ('Дни', 2), ('Състояние', 3), ('Бележка', 4), ('', 2)],
                     numeric: const [2],
                     rows: [
                       for (final l in rows)

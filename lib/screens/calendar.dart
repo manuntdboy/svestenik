@@ -988,7 +988,16 @@ class _BigMonth extends StatelessWidget {
                           color: isToday ? p.onPrimary : isRedDay(d) ? feastRed(p) : p.text)),
                 ),
                 const Spacer(),
-                if (duty != null)
+                // Тесен ден – само цветна точка за дежурния (името е в подсказката).
+                if (duty != null && box.maxWidth < 118)
+                  Tooltip(
+                    message: 'Дежурен: ${s.priestName(duty.userId)}',
+                    child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(color: p.priest(s.priestIndex(cid, duty.userId)), shape: BoxShape.circle)),
+                  )
+                else if (duty != null)
                   Flexible(
                     child: Tooltip(
                       message: 'Дежурен: ${s.priestName(duty.userId)}',
