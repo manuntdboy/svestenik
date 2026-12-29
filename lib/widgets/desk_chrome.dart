@@ -56,6 +56,13 @@ class DeskFrame extends StatefulWidget {
   final Widget? banner;
   final Widget body;
 
+  /// „Добър вечер, Димитър“ горе вляво (без него – само търсачката).
+  final String? greeting;
+
+  /// Лентата най-долу: „Всичко е наред“ (зелено) или проблем (жълто).
+  final bool statusOk;
+  final String? statusText;
+
   const DeskFrame({
     super.key,
     required this.logoColor,
@@ -79,6 +86,9 @@ class DeskFrame extends StatefulWidget {
     required this.footer,
     this.banner,
     required this.body,
+    this.greeting,
+    this.statusOk = true,
+    this.statusText,
   });
 
   @override
@@ -133,13 +143,14 @@ extension on DeskFrame {
       return Focus(
         autofocus: true,
         child: Scaffold(
-          body: Column(children: [
-            _topBar(context, p, mac, st),
-            if (banner != null) banner!,
+          body: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _sidebar(context, p),
             Expanded(
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _sidebar(context, p),
+              child: Column(children: [
+                _topBar(context, p, mac, st),
+                if (banner != null) banner!,
                 Expanded(child: body),
+                _statusBar(context, p),
               ]),
             ),
           ]),
@@ -149,91 +160,25 @@ extension on DeskFrame {
   }
 
   Widget _topBar(BuildContext context, Palette p, bool mac, _DeskFrameState st) {
-    final chip = Container(
-      padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
-      decoration: BoxDecoration(
-        color: p.chipBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: logoColor.withValues(alpha: .35)),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(color: logoColor, borderRadius: BorderRadius.circular(8)),
-          child: Center(
-              child: chipIcon == '⛪'
-                  ? Icon(Icons.church_rounded, size: 18, color: _on(logoColor))
-                  : Text(chipIcon, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _on(logoColor)))),
-        ),
-        const SizedBox(width: 10),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 260),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(chipTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.text)),
-            Text(chipSubtitle,
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.textMuted)),
-          ]),
-        ),
-        if (chipMenu.isNotEmpty) ...[
-          const SizedBox(width: 4),
-          Icon(Icons.expand_more_rounded, size: 20, color: p.textMuted),
-        ],
-      ]),
-    );
     return Material(
       color: p.surface,
       child: Container(
-        height: 64,
+        height: 58,
         decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.border))),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(children: [
-          SizedBox(
-            width: 200,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Tooltip(
-                message: 'Начало и обновяване',
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: onLogo,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                    child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic, children: [
-                      Text('Кайрос', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: logoColor)),
-                      if (logoSuffix != null) ...[
-                        const SizedBox(width: 6),
-                        Text(logoSuffix!, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.textMuted)),
-                      ],
-                    ]),
-                  ),
-                ),
-              ),
+          if (greeting != null)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 300),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(greeting!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.text)),
+                Text(_today(),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.textMuted)),
+              ]),
             ),
-          ),
-          chipMenu.isEmpty
-              ? chip
-              : PopupMenuButton<int>(
-                  tooltip: '',
-                  position: PopupMenuPosition.under,
-                  onSelected: (i) => chipMenu[i].onTap(),
-                  itemBuilder: (_) => [
-                    for (var i = 0; i < chipMenu.length; i++)
-                      PopupMenuItem(
-                        value: i,
-                        child: Row(children: [
-                          Icon(chipMenu[i].icon, size: 20),
-                          const SizedBox(width: 10),
-                          Flexible(child: Text(chipMenu[i].label)),
-                        ]),
-                      ),
-                  ],
-                  child: chip,
-                ),
           const SizedBox(width: 16),
           Expanded(
             child: Center(
@@ -247,7 +192,7 @@ extension on DeskFrame {
                   child: InkWell(
                     onTap: st._openSearch,
                     child: SizedBox(
-                      height: 40,
+                      height: 38,
                       child: Row(children: [
                         const SizedBox(width: 12),
                         Icon(Icons.search_rounded, color: p.textMuted, size: 20),
@@ -326,6 +271,127 @@ extension on DeskFrame {
     );
   }
 
+  Widget _brand(BuildContext context, Palette p) {
+    final metro = logoSuffix != null;
+    return Tooltip(
+      message: 'Начало и обновяване',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onLogo,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+          child: Row(children: [
+            if (!metro)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(9),
+                child: Image.asset('assets/logo-kairos.png', width: 34, height: 34),
+              ),
+            if (!metro) const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text('Кайрос',
+                    style: TextStyle(
+                        fontSize: metro ? 26 : 20,
+                        height: 1.1,
+                        fontWeight: FontWeight.w700,
+                        color: metro ? logoColor : p.text)),
+                Text(metro ? logoSuffix! : 'за компютър',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: p.textMuted)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _churchCard(BuildContext context, Palette p) {
+    final card = Container(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.border),
+      ),
+      child: Row(children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+              color: (logoSuffix != null ? logoColor : p.primary).withValues(alpha: .16),
+              borderRadius: BorderRadius.circular(8)),
+          child: Center(
+              child: chipIcon == '⛪'
+                  ? Icon(Icons.church_outlined, size: 18, color: logoSuffix != null ? logoColor : p.primary)
+                  : Text(chipIcon,
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: logoSuffix != null ? logoColor : p.primary))),
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(chipTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.text)),
+            Text(chipSubtitle,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: p.textMuted)),
+          ]),
+        ),
+        if (chipMenu.isNotEmpty) Icon(Icons.unfold_more_rounded, size: 18, color: p.textMuted),
+      ]),
+    );
+    if (chipMenu.isEmpty) return card;
+    return PopupMenuButton<int>(
+      tooltip: 'Смяна на храма',
+      position: PopupMenuPosition.under,
+      onSelected: (i) => chipMenu[i].onTap(),
+      itemBuilder: (_) => [
+        for (var i = 0; i < chipMenu.length; i++)
+          PopupMenuItem(
+            value: i,
+            child: Row(children: [
+              Icon(chipMenu[i].icon, size: 20),
+              const SizedBox(width: 10),
+              Flexible(child: Text(chipMenu[i].label)),
+            ]),
+          ),
+      ],
+      child: card,
+    );
+  }
+
+  Widget _statusBar(BuildContext context, Palette p) {
+    final c = statusOk ? const Color(0xFF81C995) : Palette.yellow;
+    return Container(
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      decoration: BoxDecoration(color: p.surfaceAlt, border: Border(top: BorderSide(color: p.border))),
+      child: Row(children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(
+              color: c, shape: BoxShape.circle, boxShadow: [BoxShadow(color: c.withValues(alpha: .6), blurRadius: 6)]),
+        ),
+        const SizedBox(width: 7),
+        Text(statusOk ? 'Всичко е наред' : 'Няма връзка',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: statusOk ? c : p.text)),
+        if (statusText != null) ...[
+          const SizedBox(width: 14),
+          Flexible(
+            child: Text(statusText!,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.textMuted)),
+          ),
+        ],
+        const Spacer(),
+        Text(footer, style: TextStyle(fontSize: 12, color: p.textMuted)),
+      ]),
+    );
+  }
+
   Widget _sidebar(BuildContext context, Palette p) {
     final children = <Widget>[];
     for (final it in items) {
@@ -346,20 +412,20 @@ extension on DeskFrame {
             onTap: () => onSelect(it.id),
             child: Container(
               decoration: on ? BoxDecoration(border: Border(left: BorderSide(color: p.primary, width: 3))) : null,
-              padding: EdgeInsets.fromLTRB(on ? 11 : 14, 10, 12, 10),
+              padding: EdgeInsets.fromLTRB(on ? 9 : 12, 8, 10, 8),
               child: Row(children: [
                 Badge(
                   isLabelVisible: it.badge > 0,
                   label: Text(it.badge > 99 ? '99+' : '${it.badge}'),
-                  child: Icon(it.icon, size: 21, color: on ? p.primary : p.textMuted),
+                  child: Icon(it.icon, size: 19, color: on ? p.primary : p.textMuted),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 11),
                 Expanded(
                   child: Text(it.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 14,
                           fontWeight: on ? FontWeight.w700 : FontWeight.w500,
                           color: on ? p.text : p.textMuted)),
                 ),
@@ -370,19 +436,25 @@ extension on DeskFrame {
       ));
     }
     return Container(
-      width: 216,
+      width: 228,
       decoration: BoxDecoration(color: p.surfaceAlt, border: Border(right: BorderSide(color: p.border))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(10, 12, 10, 12), children: children)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(22, 8, 12, 14),
-          child: Text(footer, style: TextStyle(fontSize: 12, color: p.textMuted)),
-        ),
+        Padding(padding: const EdgeInsets.fromLTRB(10, 12, 10, 8), child: _brand(context, p)),
+        Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 4), child: _churchCard(context, p)),
+        Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(10, 0, 10, 12), children: children)),
       ]),
     );
   }
 }
 
+String _today() {
+  const wd = ['понеделник', 'вторник', 'сряда', 'четвъртък', 'петък', 'събота', 'неделя'];
+  const mo = ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'];
+  final n = DateTime.now();
+  return '${wd[n.weekday - 1]}, ${n.day} ${mo[n.month - 1]} ${n.year}';
+}
+
+// ignore: unused_element
 Color _on(Color c) => c.computeLuminance() > .45 ? const Color(0xFF1F1A10) : Colors.white;
 
 /// Търсачката (Ctrl K): пишете и избирате с мишката или Enter.

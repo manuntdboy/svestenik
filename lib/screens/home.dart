@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/feasts.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
@@ -47,6 +48,13 @@ class HomeScreen extends StatelessWidget {
                       Text(fmtDayLong(now),
                           style: TextStyle(
                               fontSize: 16, color: p.textMuted, fontWeight: FontWeight.w500)),
+                      // Празник днес или утре – в червено, както в църковния календар.
+                      if (feastOn(now) ?? feastOn(now.add(const Duration(days: 1))) case final f?)
+                        Text(feastOn(now) != null ? f.name : 'Утре: ${f.name}',
+                            style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: p.dark ? const Color(0xFFF28B82) : const Color(0xFFC0392B))),
                       const SizedBox(height: 2),
                       Row(children: [
                         Flexible(

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
+import 'layout.dart' show desktopShell;
 
 final _fmtTime = DateFormat('HH:mm', 'bg');
 final _fmtDayLong = DateFormat('EEEE, d MMMM', 'bg');
@@ -185,7 +186,8 @@ class SurfaceCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: p.surface,
-        borderRadius: BorderRadius.circular(radius),
+        // На компютър – по-малко заобляне, като в сайт.
+        borderRadius: BorderRadius.circular(desktopShell.value ? (radius > 12 ? 12 : radius) : radius),
         border: Border.all(color: p.border),
       ),
       child: child,

@@ -179,6 +179,9 @@ class AppState extends ChangeNotifier {
   /// Текст, ако последното обновяване от сървъра не е успяло.
   String? syncError;
 
+  /// Кога за последно са заредени данните успешно (лентата долу на компютъра).
+  DateTime? lastSyncAt;
+
   final _rnd = Random.secure();
 
   // ------------------------------------------------------------------
@@ -450,6 +453,7 @@ class AppState extends ChangeNotifier {
         currentChurchId = myChurches.firstOrNull?.id;
       }
       syncError = null;
+      lastSyncAt = DateTime.now();
       if (_bg) {
         await HomeWidgets.publish(this, background: true);
         return;
@@ -2831,6 +2835,27 @@ class AppState extends ChangeNotifier {
 
   /// Само за снимките на екраните (tool/shots): примерен храм без сървър.
   @visibleForTesting
+  /// Само за снимките: храм, хора, събития, дежурства и почивки без сървър.
+  void debugSeedCalendar({
+    required String meId,
+    required List<Map<String, dynamic>> profiles,
+    required List<Map<String, dynamic>> churches,
+    required List<Map<String, dynamic>> members,
+    List<Map<String, dynamic>> events = const [],
+    List<Map<String, dynamic>> duties = const [],
+    List<Map<String, dynamic>> leaves = const [],
+  }) {
+    _profiles..clear()..addAll(profiles.map(AppUser.fromRow));
+    _churches..clear()..addAll(churches.map(Church.fromRow));
+    _members..clear()..addAll(members.map(Membership.fromRow));
+    _events..clear()..addAll(events.map(ChurchEvent.fromRow));
+    _duties..clear()..addAll(duties.map(Duty.fromRow));
+    _leaves..clear()..addAll(leaves.map(LeaveRequest.fromRow));
+    currentUser = _profiles.firstWhere((u) => u.id == meId);
+    currentChurchId = _churches.first.id;
+    lastSyncAt = DateTime.now();
+  }
+
   void debugSeedCash(String churchId, List<CashCategory> cats, [List<CashHander> handers = const []]) {
     currentChurchId = churchId;
     _handers

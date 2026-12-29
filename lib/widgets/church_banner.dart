@@ -4,6 +4,7 @@ import '../data/app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'layout.dart' show desktopShell;
 
 /// Моята роля в храма – председател, касиер или свещеник.
 enum ChurchRole {
@@ -166,6 +167,8 @@ class ChurchBanner extends StatelessWidget {
     final s = AppScope.of(context);
     final c = s.currentChurch;
     if (c == null) return const SizedBox.shrink();
+    // На компютър храмът е в менюто вляво – без повторение (освен със заглавие).
+    if (desktopShell.value && title == null) return const SizedBox.shrink();
     final role = roleIn(s, c.id);
     final many = s.myChurches.length > 1;
     return Material(

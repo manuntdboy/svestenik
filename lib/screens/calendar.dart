@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/app_state.dart';
+import '../data/feasts.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -17,6 +18,9 @@ import '../widgets/whats_new.dart' show buildNumber;
 import '../widgets/layout.dart';
 
 enum CalView { day, week, month }
+
+/// Червеното на неделите и празниците (както в църковния календар).
+Color feastRed(Palette p) => p.dark ? const Color(0xFFF28B82) : const Color(0xFFC0392B);
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -133,6 +137,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
+                if (desktopShell.value) ...[_NewButton(onTap: _openNew), const SizedBox(width: 10)],
                 _RoundButton(Icons.search_rounded, 'Търсене',
                     () => Navigator.push(
                         context, MaterialPageRoute(builder: (_) => const SearchScreen())),
@@ -215,18 +220,39 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Row(children: [
                       _RoundButton(Icons.chevron_left_rounded, 'Предишен месец', () => _shift(-1), size: 40),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(monthTitle,
-                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+                      Flexible(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(monthTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+                        ),
                       ),
                       _RoundButton(Icons.chevron_right_rounded, 'Следващ месец', () => _shift(1), size: 40),
+                      const SizedBox(width: 10),
+                      OutlinedButton(
+                        onPressed: () => setState(() => _selected = DateTime.now()),
+                        style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 38),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            side: BorderSide(color: p.border),
+                            foregroundColor: p.text,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                        child: const Text('Днес'),
+                      ),
                       const Spacer(),
-                      SizedBox(width: 330, child: _ViewSwitch(value: _view, onChanged: _setView)),
+                      SizedBox(width: 270, child: _ViewSwitch(value: _view, onChanged: _setView)),
+                      // На компютър търсачката е горе (Ctrl K) – тук не се повтаря.
+                      if (!desktopShell.value) ...[
+                        const SizedBox(width: 12),
+                        _RoundButton(Icons.search_rounded, 'Търсене',
+                            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
+                            size: 40),
+                      ],
                       const SizedBox(width: 12),
-                      _RoundButton(Icons.search_rounded, 'Търсене',
-                          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
-                          size: 40),
+                      _NewButton(onTap: _openNew),
                     ]),
                     const SizedBox(height: 12),
                     Expanded(
@@ -240,8 +266,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 width: 400,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(12, 32, 24, 110),
-                  children: days,
+                  padding: const EdgeInsets.fromLTRB(12, 16, 24, 40),
+                  children: [_DayInfoCard(day: _selected), const SizedBox(height: 14), ...days],
                 ),
               ),
             ]);
@@ -273,7 +299,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
             children: [...top, const SizedBox(height: 14), ...days],
           );
         }),
-        Positioned(
+        // На компютър бутонът е горе в заглавието, не плаващ.
+        if (!desktopShell.value) Positioned(
           right: 20,
           bottom: 16,
           child: FloatingActionButton.extended(
@@ -313,6 +340,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ],
         ),
       ),
+      if (feastOn(day) case final f?)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(f.name,
+              style: TextStyle(
+                  fontSize: f.great ? 17 : 15, fontWeight: FontWeight.w700, color: feastRed(p))),
+        ),
       if (s.dutyOn(s.currentChurchId!, day) case final du?)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -392,6 +426,144 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ),
         ),
     ];
+  }
+}
+
+/// „Ново събитие“ в заглавието (компютър).
+class _NewButton extends StatelessWidget {
+  final VoidCallback onTap;
+  const _NewButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return FilledButton.icon(
+      onPressed: onTap,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        backgroundColor: p.primary,
+        foregroundColor: p.onPrimary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+      ),
+      icon: const Icon(Icons.add_rounded, size: 20),
+      label: const Text('Ново събитие'),
+    );
+  }
+}
+
+/// Горе в дясната колона (компютър): избраният ден с голяма дата и празника,
+/// и колко треби има през месеца по видове.
+class _DayInfoCard extends StatelessWidget {
+  final DateTime day;
+  const _DayInfoCard({required this.day});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final s = AppScope.of(context);
+    final f = feastOn(day);
+    final weekday = capitalize(DateFormat('EEEE', 'bg').format(day));
+    const mon = ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'];
+    final month = mon[day.month - 1];
+    final kinds = <EventKind, int>{};
+    final last = DateTime(day.year, day.month + 1, 0).day;
+    for (var i = 1; i <= last; i++) {
+      for (final e in s.eventsOn(DateTime(day.year, day.month, i)).where((e) => !e.isCancelled)) {
+        kinds[e.kind] = (kinds[e.kind] ?? 0) + 1;
+      }
+    }
+    final top = kinds.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final max = top.isEmpty ? 1 : top.first.value;
+    final total = kinds.values.fold(0, (a, b) => a + b);
+    final monthName = capitalize(DateFormat('LLLL', 'bg').format(day));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: p.border),
+        ),
+        child: Row(children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: (f != null || day.weekday == DateTime.sunday ? feastRed(p) : p.primary).withValues(alpha: .14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('${day.day}',
+                  style: TextStyle(
+                      fontSize: 22,
+                      height: 1,
+                      fontWeight: FontWeight.w700,
+                      color: f != null || day.weekday == DateTime.sunday ? feastRed(p) : p.primary)),
+              Text(month, style: TextStyle(fontSize: 11, color: p.textMuted)),
+            ]),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(weekday, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              Text(f?.name ?? (sameDay(day, DateTime.now()) ? 'Днес' : DateFormat('d MMMM y', 'bg').format(day)),
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: f != null ? FontWeight.w600 : FontWeight.w400,
+                      color: f != null ? feastRed(p) : p.textMuted)),
+            ]),
+          ),
+        ]),
+      ),
+      if (total > 0) ...[
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: p.border),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Text(monthName, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.textMuted)),
+              const Spacer(),
+              Text('$total ${total == 1 ? 'събитие' : 'събития'}', style: TextStyle(fontSize: 12, color: p.textMuted)),
+            ]),
+            const SizedBox(height: 6),
+            for (final e in top.take(5))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(children: [
+                  SizedBox(
+                      width: 110,
+                      child: Text(e.key.label,
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: e.value / max,
+                        minHeight: 7,
+                        backgroundColor: p.surfaceAlt,
+                        color: p.primary,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                      width: 28,
+                      child: Text('${e.value}',
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700))),
+                ]),
+              ),
+          ]),
+        ),
+      ],
+    ]);
   }
 }
 
@@ -501,6 +673,7 @@ class _DayCell extends StatelessWidget {
         (selected ? ', избран' : '') +
         (count > 0 ? ', събития: $count' : '') +
         (archi ? ', Архиерейска Литургия' : '') +
+        (feastOn(day) != null ? ', ${feastOn(day)!.name}' : '') +
         (leaves.isNotEmpty ? ', почивка' : '') +
         (duty != null ? ', има дежурен' : '');
     return Semantics(
@@ -513,7 +686,7 @@ class _DayCell extends StatelessWidget {
           InkResponse(
             onTap: onTap,
             radius: 22,
-            child: Container(
+            child: Stack(clipBehavior: Clip.none, children: [Container(
               width: 40,
               height: 40,
               alignment: Alignment.center,
@@ -543,6 +716,19 @@ class _DayCell extends StatelessWidget {
                               ? p.textMuted.withValues(alpha: 0.5)
                               : duty ?? p.text)),
             ),
+            // Празник – малка червена точка горе вдясно (голям празник – по-голяма).
+            if (feastOn(day) case final f?)
+              Positioned(
+                right: f.great ? -1 : 1,
+                top: f.great ? -1 : 1,
+                child: Container(
+                  width: f.great ? 10 : 8,
+                  height: f.great ? 10 : 8,
+                  decoration: BoxDecoration(
+                      color: feastRed(p), shape: BoxShape.circle, border: Border.all(color: p.surface, width: 1.5)),
+                ),
+              ),
+            ]),
           ),
           const SizedBox(height: 2),
           // Точки под деня: по една в цвета на всеки свещеник със събитие;
@@ -610,7 +796,7 @@ class _WeekStrip extends StatelessWidget {
                   Text(_weekdayShort[i],
                       style: TextStyle(
                           fontSize: 14,
-                          color: today ? p.text : p.textMuted,
+                          color: i == 6 ? feastRed(p) : today ? p.text : p.textMuted,
                           fontWeight: today ? FontWeight.w700 : FontWeight.w400)),
                   const SizedBox(height: 2),
                   _DayCell(
@@ -671,7 +857,7 @@ class _MonthGrid extends StatelessWidget {
                   width: 44,
                   child: Text(w,
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 14, color: p.textMuted)),
+                      style: TextStyle(fontSize: 14, color: w == 'Нд' ? feastRed(p) : p.textMuted)),
                 ),
             ],
           ),
@@ -732,6 +918,15 @@ class _BigMonth extends StatelessWidget {
       return parts.length > 2 ? parts.take(2).join(' ') : name;
     }
 
+    // За етикетчето на дежурния – само името, без сана.
+    String bare(String name) {
+      var n = name.trim();
+      for (final r in ClergyRank.values) {
+        if (n.startsWith('${r.label} ')) n = n.substring(r.label.length + 1);
+      }
+      return n.split(RegExp(r'\s+')).first;
+    }
+
     Widget cell(DateTime d) {
       final sel = sameDay(d, selected);
       final isToday = sameDay(d, today);
@@ -740,19 +935,24 @@ class _BigMonth extends StatelessWidget {
         ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
       final duty = s.dutyOn(cid, d);
       final leaves = s.leavesOn(cid, d).where((l) => l.status == LeaveStatus.approved).toList();
+      final feast = feastOn(d);
       return InkWell(
         onTap: () => onSelect(d),
         child: Container(
           padding: const EdgeInsets.fromLTRB(7, 5, 7, 4),
           decoration: BoxDecoration(
-            color: sel ? p.primary.withValues(alpha: .10) : null,
-            border: Border.all(color: sel ? p.primary : p.border, width: sel ? 2 : .6),
+            color: sel
+                ? p.primary.withValues(alpha: .10)
+                : feast?.great == true
+                    ? feastRed(p).withValues(alpha: .06)
+                    : null,
+            border: Border.all(color: sel ? p.primary : p.border.withValues(alpha: .6), width: sel ? 1.5 : .5),
           ),
           child: Opacity(
             opacity: dim ? .45 : 1,
             child: LayoutBuilder(builder: (context, box) {
             // Колкото събития се побират във височината на деня.
-            final room = box.maxHeight - 30 - (leaves.isEmpty ? 0 : 15);
+            final room = box.maxHeight - 30 - (leaves.isEmpty ? 0 : 15) - (feast == null ? 0 : 15);
             var max = (room / 19).floor();
             if (events.length > max) max = ((room - 17) / 19).floor();
             if (max < 0) max = 0;
@@ -766,22 +966,37 @@ class _BigMonth extends StatelessWidget {
                   decoration: isToday ? BoxDecoration(color: p.primary, shape: BoxShape.circle) : null,
                   child: Text('${d.day}',
                       style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: isToday ? p.onPrimary : p.text)),
+                          color: isToday ? p.onPrimary : isRedDay(d) ? feastRed(p) : p.text)),
                 ),
-                const SizedBox(width: 6),
+                const Spacer(),
                 if (duty != null)
-                  Expanded(
-                    child: Text('Д: ${short(s.priestName(duty.userId))}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: p.priest(s.priestIndex(cid, duty.userId)))),
+                  Flexible(
+                    child: Tooltip(
+                      message: 'Дежурен: ${s.priestName(duty.userId)}',
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: p.priest(s.priestIndex(cid, duty.userId)).withValues(alpha: .15),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(bare(s.priestName(duty.userId)),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: p.priest(s.priestIndex(cid, duty.userId)))),
+                      ),
+                    ),
                   ),
               ]),
+              if (feast != null)
+                Text(feast.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: feastRed(p))),
               for (final l in leaves.take(1))
                 Text('почивка: ${short(s.priestName(l.userId))}${leaves.length > 1 ? ' +${leaves.length - 1}' : ''}',
                     maxLines: 1,
@@ -791,8 +1006,10 @@ class _BigMonth extends StatelessWidget {
               for (final e in events.take(max))
                 Container(
                   margin: const EdgeInsets.only(top: 2),
-                  padding: const EdgeInsets.only(left: 5),
+                  padding: const EdgeInsets.fromLTRB(5, 1, 4, 1),
                   decoration: BoxDecoration(
+                    color: p.priest(s.priestIndex(cid, e.assigneeId)).withValues(alpha: .10),
+                    borderRadius: BorderRadius.circular(4),
                     border: Border(left: BorderSide(color: p.priest(s.priestIndex(cid, e.assigneeId)), width: 3)),
                   ),
                   child: Text.rich(
@@ -836,7 +1053,8 @@ class _BigMonth extends StatelessWidget {
               Expanded(
                 child: Text(w,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: p.textMuted, fontWeight: FontWeight.w700)),
+                    style: TextStyle(
+                        fontSize: 13, color: w == 'Нд' ? feastRed(p) : p.textMuted, fontWeight: FontWeight.w700)),
               ),
           ]),
         ),

@@ -270,3 +270,61 @@ ThemeData buildTheme(Palette p) {
     ),
   );
 }
+
+
+/// Изгледът за компютър: по-плътно, като сайт – по-ниски бутони, по-малки
+/// заобляния и по-дребен основен текст. Телефонът не се променя.
+ThemeData deskTheme(ThemeData base, Palette p) {
+  final t = base.textTheme;
+  OutlineInputBorder ob(Color c, [double w = 1]) =>
+      OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: c, width: w));
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
+  return base.copyWith(
+    visualDensity: VisualDensity.compact,
+    textTheme: t.copyWith(
+      bodyLarge: t.bodyLarge?.copyWith(fontSize: 15),
+      bodyMedium: t.bodyMedium?.copyWith(fontSize: 15),
+    ),
+    appBarTheme: base.appBarTheme.copyWith(
+      toolbarHeight: 52,
+      titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: p.text),
+    ),
+    inputDecorationTheme: base.inputDecorationTheme.copyWith(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      border: ob(p.border),
+      enabledBorder: ob(p.border),
+      focusedBorder: ob(p.primary, 1.5),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: p.primary,
+        foregroundColor: p.onPrimary,
+        minimumSize: const Size(0, 42),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        shape: shape,
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: p.primary,
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        shape: shape,
+        side: BorderSide(color: p.border),
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: p.primary,
+        minimumSize: const Size(36, 36),
+        shape: shape,
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+      ),
+    ),
+    cardTheme: base.cardTheme.copyWith(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+    listTileTheme: base.listTileTheme.copyWith(dense: true),
+    dividerTheme: DividerThemeData(color: p.border, thickness: .6, space: 1),
+  );
+}
