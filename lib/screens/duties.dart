@@ -5,6 +5,7 @@ import '../data/app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/church_banner.dart';
+import '../widgets/desk_pickers.dart';
 import '../widgets/common.dart';
 import '../widgets/requests.dart';
 import '../widgets/layout.dart';
@@ -458,14 +459,12 @@ Future<void> showDutyForm(BuildContext context, {Duty? duty, DateTime? day}) asy
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
               onPressed: () async {
-                final r = await showDateRangePicker(
-                  context: ctx,
+                final r = await pickDateRange(
+                  ctx,
                   firstDate: DateTime(DateTime.now().year - 1),
                   lastDate: DateTime(DateTime.now().year + 2, 12, 31),
-                  initialDateRange: start == null ? null : DateTimeRange(start: start!, end: end!),
-                  helpText: 'От кой до кой ден (включително)',
-                  saveText: 'Избери',
-                  initialEntryMode: DatePickerEntryMode.calendarOnly,
+                  initial: start == null ? null : DateTimeRange(start: start!, end: end!),
+                  title: 'От кой до кой ден (включително)',
                 );
                 if (r != null) {
                   set(() {
@@ -679,12 +678,12 @@ class _DutySeriesScreenState extends State<DutySeriesScreen> {
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
               onPressed: () async {
-                final d = await showDatePicker(
-                  context: context,
-                  initialDate: _start ?? _today(),
+                final d = await pickDate(
+                  context,
+                  initial: _start ?? _today(),
                   firstDate: DateTime(DateTime.now().year - 1),
                   lastDate: DateTime(DateTime.now().year + 2, 12, 31),
-                  helpText: 'Първи ден на първото дежурство',
+                  title: 'Първи ден на първото дежурство',
                 );
                 if (d != null) setState(() => _start = DateTime(d.year, d.month, d.day));
               },

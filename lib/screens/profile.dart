@@ -10,6 +10,8 @@ import '../theme.dart';
 import 'diocese.dart';
 import '../widgets/cash_lock.dart';
 import '../widgets/common.dart';
+import '../widgets/desk_ui.dart';
+import '../widgets/layout.dart' show desktopShell;
 import 'church_connect.dart';
 import 'change_password.dart';
 import 'creator.dart';
@@ -29,6 +31,7 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (desktopShell.value) return const _DeskProfile();
     final p = Palette.of(context);
     final s = AppScope.of(context);
     final u = s.currentUser!;
@@ -134,7 +137,9 @@ class _Sub extends StatelessWidget {
   const _Sub(this.title, this.children);
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => DeskPaneScope.of(context)
+      ? ListView(padding: const EdgeInsets.fromLTRB(24, 4, 24, 28), children: children)
+      : Scaffold(
         appBar: AppBar(title: Text(title)),
         body: Center(
           child: ConstrainedBox(
@@ -146,13 +151,14 @@ class _Sub extends StatelessWidget {
 }
 
 Widget _heading(String t) => Padding(
-      padding: const EdgeInsets.only(top: 18, bottom: 8),
-      child: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      padding: EdgeInsets.only(top: desktopShell.value ? 20 : 18, bottom: 8),
+      child: Text(t, style: TextStyle(fontSize: desktopShell.value ? 14 : 18, fontWeight: FontWeight.w700)),
     );
 
 ButtonStyle get _segStyle => SegmentedButton.styleFrom(
-      minimumSize: const Size(44, 52),
-      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      minimumSize: Size(44, desktopShell.value ? 38 : 52),
+      textStyle: TextStyle(fontSize: desktopShell.value ? 13.5 : 16, fontWeight: FontWeight.w700),
+      shape: desktopShell.value ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)) : null,
     );
 
 class _AppearanceScreen extends StatelessWidget {
@@ -161,6 +167,7 @@ class _AppearanceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
+    if (desktopShell.value) return const _DeskAppearance();
     return _Sub('Изглед', [
       _heading('Тема'),
       SegmentedButton<ThemeMode>(
@@ -536,5 +543,303 @@ class _WebPushCardState extends State<_WebPushCard> {
         ],
       ]),
     );
+  }
+}
+
+
+// ─────────────────────────── компютър ───────────────────────────
+
+/// „Профил“ на компютъра: вляво – кой сте и менюто с настройките,
+/// вдясно – избраната настройка, без да се отваря нов екран.
+class _DeskProfile extends StatefulWidget {
+  const _DeskProfile();
+  @override
+  State<_DeskProfile> createState() => _DeskProfileState();
+}
+
+class _DeskProfileState extends State<_DeskProfile> {
+  String _sel = 'me';
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final s = AppScope.of(context);
+    final u = s.currentUser!;
+    void go(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    final metroLabel = s.isMetropolitan ? 'Митрополитски изглед' : s.isAdmin ? 'Митрополия' : 'Епархия';
+    final metroRoles = s.myStaff
+        .map((e) => e.role == StaffRole.employee ? (e.title ?? e.role.label) : e.role.label)
+        .toSet()
+        .join(' · ');
+    // (ключ, икона, цвят, заглавие, пояснение, екран)
+    final items = <(String, IconData, Color, String, String, Widget)>[
+      ('me', Icons.badge_outlined, p.primary, 'Моят профил', 'Снимка, телефон, имен ден', const MyProfileScreen()),
+      ('look', Icons.palette_outlined, const Color(0xFF2BA3A3), 'Изглед', 'Тема и размер на текста', const _AppearanceScreen()),
+      ('notify', Icons.notifications_outlined, const Color(0xFFE08A3C), 'Известия', 'На този компютър', const _NotifyScreen()),
+      if (s.holdsAnyCash)
+        ('cash', Icons.lock_outline_rounded, const Color(0xFF3A9D5D), 'Каса и склад', 'ПИН и заключване', const _CashSettingsScreen()),
+      ('security', Icons.shield_outlined, const Color(0xFFD46A9A), 'Профил и сигурност', 'Парола, лични данни', const _SecurityScreen()),
+      ('help', Icons.help_outline_rounded, const Color(0xFF5B8DEF), 'Помощ', 'Как работи, обратна връзка', const _HelpHubScreen()),
+    ];
+    if (!items.any((x) => x.$1 == _sel)) _sel = 'me';
+    final cur = items.firstWhere((x) => x.$1 == _sel);
+    final initials = u.fullName.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).take(2).map((x) => x[0]).join().toUpperCase();
+    final photo = s.myPhoto;
+
+    final left = SizedBox(
+      width: 290,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        DeskPanel(
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: p.primary.withValues(alpha: .18),
+                image: photo == null ? null : DecorationImage(image: MemoryImage(photo), fit: BoxFit.cover),
+              ),
+              alignment: Alignment.center,
+              child: photo == null
+                  ? Text(initials, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.primary))
+                  : null,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(withRank(u.rank, u.fullName),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                Text('@${u.username}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: p.textMuted)),
+                if (u.email.isNotEmpty)
+                  Text(u.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: p.textMuted)),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        DeskPanel(
+          padding: const EdgeInsets.all(6),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final it in items)
+              DeskNavTile(
+                icon: it.$2,
+                color: it.$3,
+                title: it.$4,
+                subtitle: it.$5,
+                selected: it.$1 == _sel,
+                onTap: () => setState(() => _sel = it.$1),
+              ),
+            Divider(height: 13, color: p.border),
+            if (s.myStaff.isNotEmpty && (s.hasDioceseView || s.isAdmin))
+              DeskNavTile(
+                icon: Icons.account_balance_outlined,
+                color: p.textMuted,
+                title: metroLabel,
+                subtitle: metroRoles,
+                external: true,
+                onTap: () => s.isAdmin ? s.setMetroMode(true) : go(const DioceseScreen()),
+              ),
+            DeskNavTile(
+              icon: Icons.add_circle_outline_rounded,
+              color: const Color(0xFF6C8CF5),
+              title: 'Добави още един храм',
+              external: true,
+              onTap: () => go(const ChurchConnectScreen(pushed: true)),
+            ),
+            DeskNavTile(
+              icon: Icons.logout_rounded,
+              color: const Color(0xFFB23A3A),
+              title: 'Изход',
+              onTap: () async {
+                if (await confirm(context, 'Изход от Кайрос?', 'Ще трябва да влезете отново с потребителско име и парола.', 'Изход')) {
+                  s.logout();
+                }
+              },
+            ),
+          ]),
+        ),
+        const Spacer(),
+        GestureDetector(
+          onLongPress: s.isCreator ? () => go(const CreatorScreen()) : null,
+          onSecondaryTap: s.isCreator ? () => go(const CreatorScreen()) : null,
+          child: Text('Кайрос${buildNumber > 0 ? ' · версия $buildNumber' : ''}\nданните са в ЕС (Франкфурт)',
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, height: 1.4, color: p.textMuted)),
+        ),
+      ]),
+    );
+
+    final right = Container(
+      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.border)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 14),
+          child: Row(children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: cur.$3.withValues(alpha: p.dark ? .18 : .14), borderRadius: BorderRadius.circular(8)),
+              child: Icon(cur.$2, size: 19, color: cur.$3),
+            ),
+            const SizedBox(width: 12),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(cur.$4, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              Text(cur.$5, style: TextStyle(fontSize: 12.5, color: p.textMuted)),
+            ]),
+          ]),
+        ),
+        Divider(height: 1, color: p.border),
+        Expanded(
+          child: DeskPaneScope(
+            child: Material(
+              type: MaterialType.transparency,
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: KeyedSubtree(key: ValueKey(_sel), child: cur.$6),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+
+    return DeskPage(
+      title: 'Профил',
+      subtitle: 'Вашите данни и настройките на Кайрос',
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        left,
+        const SizedBox(width: 16),
+        Expanded(child: right),
+      ]),
+    );
+  }
+}
+
+/// „Изглед“ на компютъра: темата като три картинки, размерът на текста – с пример.
+class _DeskAppearance extends StatelessWidget {
+  const _DeskAppearance();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final p = Palette.of(context);
+    Widget themeCard(ThemeMode m, String label, String sub) {
+      final on = s.themeMode == m;
+      Widget mini(Palette x) => Container(
+            decoration: BoxDecoration(color: x.bg, borderRadius: BorderRadius.circular(5), border: Border.all(color: x.border)),
+            padding: const EdgeInsets.all(5),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Container(width: 18, decoration: BoxDecoration(color: x.surface, borderRadius: BorderRadius.circular(3))),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Container(height: 7, width: 30, decoration: BoxDecoration(color: x.text.withValues(alpha: .7), borderRadius: BorderRadius.circular(2))),
+                  const SizedBox(height: 5),
+                  Expanded(child: Container(decoration: BoxDecoration(color: x.surface, borderRadius: BorderRadius.circular(3), border: Border.all(color: x.border)))),
+                  const SizedBox(height: 4),
+                  Align(alignment: Alignment.centerRight, child: Container(height: 7, width: 22, decoration: BoxDecoration(color: x.primary, borderRadius: BorderRadius.circular(2)))),
+                ]),
+              ),
+            ]),
+          );
+      final preview = switch (m) {
+        ThemeMode.light => mini(Palette.light),
+        ThemeMode.dark => mini(Palette.darkP),
+        _ => Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: mini(Palette.light)),
+            const SizedBox(width: 4),
+            Expanded(child: mini(Palette.darkP)),
+          ]),
+      };
+      return Expanded(
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => s.setThemeMode(m),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: on ? p.primary.withValues(alpha: .08) : p.surfaceAlt,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: on ? p.primary : p.border, width: on ? 1.6 : 1),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(height: 74, child: preview),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Icon(on ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                      size: 17, color: on ? p.primary : p.textMuted),
+                  const SizedBox(width: 7),
+                  Text(label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                ]),
+                Padding(
+                  padding: const EdgeInsets.only(left: 24, top: 1),
+                  child: Text(sub, style: TextStyle(fontSize: 11.5, color: p.textMuted)),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return ListView(padding: const EdgeInsets.fromLTRB(24, 4, 24, 28), children: [
+      _heading('Тема'),
+      Row(children: [
+        themeCard(ThemeMode.system, 'Като системата', 'Следва настройката на компютъра'),
+        const SizedBox(width: 10),
+        themeCard(ThemeMode.light, 'Светла', 'Удобна през деня'),
+        const SizedBox(width: 10),
+        themeCard(ThemeMode.dark, 'Тъмна', 'По-меко за очите вечер'),
+      ]),
+      _heading('Размер на текста'),
+      Row(children: [
+        Expanded(
+          child: SegmentedButton<double>(
+            showSelectedIcon: false,
+            style: _segStyle,
+            segments: const [
+              ButtonSegment(value: 1.0, label: Text('Обичаен')),
+              ButtonSegment(value: 1.15, label: Text('Голям')),
+              ButtonSegment(value: 1.3, label: Text('Много голям')),
+            ],
+            selected: {s.textScale},
+            onSelectionChanged: (v) => s.setTextScale(v.first),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 8),
+      Text('Важи за целия Кайрос на този компютър. Може и с Ctrl + и Ctrl − в браузъра.',
+          style: TextStyle(fontSize: 12, color: p.textMuted)),
+      if (s.isAdmin && s.myChurches.isNotEmpty) ...[
+        _heading('Кайрос започва от'),
+        SegmentedButton<bool>(
+          showSelectedIcon: false,
+          style: _segStyle,
+          segments: const [
+            ButtonSegment(value: true, label: Text('Митрополия'), icon: Icon(Icons.account_balance_outlined, size: 17)),
+            ButtonSegment(value: false, label: Text('Храм'), icon: Icon(Icons.church_outlined, size: 17)),
+          ],
+          selected: {s.startsInMetro},
+          onSelectionChanged: (v) => s.setStartMetro(v.first),
+        ),
+      ],
+      _heading('Кайрос се отваря в'),
+      SegmentedButton<bool>(
+        showSelectedIcon: false,
+        style: _segStyle,
+        segments: const [
+          ButtonSegment(value: false, label: Text('Календар'), icon: Icon(Icons.calendar_month_outlined, size: 17)),
+          ButtonSegment(value: true, label: Text('Начало'), icon: Icon(Icons.home_outlined, size: 17)),
+        ],
+        selected: {s.startHome},
+        onSelectionChanged: (v) => s.setStartHome(v.first),
+      ),
+    ]);
   }
 }

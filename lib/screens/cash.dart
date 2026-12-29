@@ -6,6 +6,7 @@ import '../data/app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/cash_lock.dart';
+import '../widgets/desk_pickers.dart';
 import '../widgets/common.dart';
 import '../widgets/desk_chrome.dart';
 import 'cash_bank.dart';
@@ -1850,11 +1851,12 @@ class _CashEntryFormState extends State<CashEntryForm> {
                 style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(52), alignment: Alignment.centerLeft),
                 onPressed: () async {
-                  final d = await showDatePicker(
-                    context: context,
-                    initialDate: _date,
+                  final d = await pickDate(
+                    context,
+                    initial: _date,
                     firstDate: DateTime(DateTime.now().year - 2),
                     lastDate: DateTime.now().add(const Duration(days: 1)),
+                    title: 'Дата на записа',
                   );
                   if (d != null) setState(() => _date = d);
                 },

@@ -6,6 +6,7 @@ import '../data/app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/desk_ui.dart';
 import 'my_profile_edit.dart';
 
 final _fmtFull = DateFormat('d MMMM y', 'bg');
@@ -161,6 +162,86 @@ class MyProfileScreen extends StatelessWidget {
     final yellowFg = p.dark ? Palette.yellow : const Color(0xFF7A5C00);
     Widget divider() => Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 16), color: p.border);
 
+    // Компютър, в „Профил“: снимката и името вляво, данните в таблица вдясно.
+    if (DeskPaneScope.of(context)) {
+      Widget field(IconData icon, String label, String value, {Widget? trailing}) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(children: [
+              Icon(icon, size: 18, color: p.textMuted),
+              const SizedBox(width: 12),
+              SizedBox(width: 170, child: Text(label, style: TextStyle(fontSize: 13, color: p.textMuted))),
+              Expanded(child: Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+              if (trailing != null) trailing,
+            ]),
+          );
+      return ListView(padding: const EdgeInsets.fromLTRB(24, 18, 24, 28), children: [
+        Row(children: [
+          SizedBox(
+            width: 92,
+            height: 92,
+            child: Stack(clipBehavior: Clip.none, children: [
+              const ProfilePhoto(size: 92),
+              Positioned(
+                right: -4,
+                bottom: -2,
+                child: Material(
+                  color: p.primary,
+                  shape: CircleBorder(side: BorderSide(color: p.surface, width: 3)),
+                  child: IconButton(
+                    tooltip: 'Смени снимката',
+                    iconSize: 17,
+                    constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+                    padding: EdgeInsets.zero,
+                    onPressed: () => pickAndUploadPhoto(context),
+                    icon: Icon(Icons.photo_camera_outlined, color: p.onPrimary),
+                  ),
+                ),
+              ),
+            ]),
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name.isEmpty ? 'Добавете трите си имена' : name,
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+              const SizedBox(height: 2),
+              Text([role, if (church != null) church.name].join(' · '), style: TextStyle(fontSize: 13, color: p.textMuted)),
+            ]),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyProfileEditScreen())),
+            icon: const Icon(Icons.edit_outlined, size: 17),
+            label: const Text('Редактирай'),
+          ),
+        ]),
+        const SizedBox(height: 18),
+        Divider(height: 1, color: p.border),
+        field(Icons.call_outlined, 'Телефон',
+            (s.currentUser?.phone ?? '').isEmpty ? 'Не е въведен' : s.currentUser!.phone),
+        Divider(height: 1, color: p.border),
+        field(Icons.cake_outlined, 'Дата на раждане', fmtDateFull(d.birthDate)),
+        Divider(height: 1, color: p.border),
+        field(Icons.add_rounded, 'Дата на ръкоположение', fmtDateFull(d.ordinationDate)),
+        Divider(height: 1, color: p.border),
+        field(Icons.star_outline_rounded, 'Имен ден', fmtNameDay(d),
+            trailing: days == null
+                ? null
+                : Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(color: blueBg, borderRadius: BorderRadius.circular(6)),
+                    child: Text(daysLabel(days),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.primary)),
+                  )),
+        Divider(height: 1, color: p.border),
+        const SizedBox(height: 14),
+        Row(children: [
+          Icon(Icons.visibility_outlined, size: 15, color: p.textMuted),
+          const SizedBox(width: 6),
+          Text('Тези данни и снимката виждат и свещениците от вашия храм.',
+              style: TextStyle(fontSize: 12, color: p.textMuted)),
+        ]),
+      ]);
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Моят профил'), centerTitle: true),
       body: SafeArea(

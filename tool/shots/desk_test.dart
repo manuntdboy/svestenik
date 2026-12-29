@@ -14,6 +14,10 @@ import 'package:kairos/screens/leaves.dart';
 import 'package:kairos/screens/desk_priests.dart';
 import 'package:kairos/screens/church_hub.dart';
 import 'package:kairos/screens/event_form.dart';
+import 'package:kairos/screens/profile.dart';
+import 'package:kairos/screens/chat.dart';
+import 'package:kairos/widgets/desk_pickers.dart';
+import 'package:kairos/widgets/desk_ui.dart';
 import 'package:kairos/theme.dart';
 import 'package:kairos/widgets/desk_chrome.dart';
 import 'package:kairos/widgets/layout.dart';
@@ -191,6 +195,71 @@ void main() {
                 child: SizedBox(width: 760, height: 760, child: EventFormScreen(draft: st.newEventDraft(DateTime.now()))))),
           ),
         ),
+        const Size(1600, 900));
+  });
+  testWidgets('desk_profile', (t) async =>
+      shot(t, 'desk_profile', _app(Palette.darkP, _frame(const ProfileScreen())), const Size(1600, 900)));
+  testWidgets('desk_chat', (t) async => shot(
+      t,
+      'desk_chat',
+      _app(
+          Palette.darkP,
+          _frame(Builder(builder: (context) {
+            final p = Palette.of(context);
+            return DeskPage(
+              title: 'Чат',
+              subtitle: 'Чатът на храма и личните разговори с колегите',
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Container(
+                  width: 330,
+                  decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.border)),
+                  child: ChatListScreen(selected: 'c', onOpen: (_) {}),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.border)),
+                    clipBehavior: Clip.antiAlias,
+                    child: const ChatScreen(thread: 'c'),
+                  ),
+                ),
+              ]),
+            );
+          }))),
+      const Size(1600, 900)));
+  testWidgets('desk_leave_pick', (t) async {
+    await shot(
+        t,
+        'desk_leave_pick',
+        _app(
+            Palette.darkP,
+            _frame(Builder(builder: (context) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                final n = DateTime.now();
+                pickDateRangeWithNote(context,
+                    firstDate: n,
+                    lastDate: DateTime(n.year + 2),
+                    initial: DateTimeRange(start: n.add(const Duration(days: 3)), end: n.add(const Duration(days: 9))),
+                    title: 'Заявка за почивка',
+                    saveText: 'Изпрати',
+                    notePlaceholder: 'Бележка (по желание)');
+              });
+              return const SizedBox.expand();
+            }))),
+        const Size(1600, 900));
+  });
+  testWidgets('desk_time_pick', (t) async {
+    await shot(
+        t,
+        'desk_time_pick',
+        _app(
+            Palette.darkP,
+            _frame(Builder(builder: (context) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                pickTime(context, initial: const TimeOfDay(hour: 10, minute: 0));
+              });
+              return const SizedBox.expand();
+            }))),
         const Size(1600, 900));
   });
   testWidgets('mob_calendar', (t) async =>

@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/requests.dart';
 import '../widgets/layout.dart';
+import '../widgets/desk_pickers.dart';
 
 /// Почивки: заявка (само дати), моите заявки, а председателят – одобрение
 /// и всички одобрени. Одобрените виждат всички в храма и в календара.
@@ -19,6 +20,19 @@ class LeavesScreen extends StatelessWidget {
     final s = AppScope.read(context);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
+    // На компютъра датите и бележката са в един прозорец.
+    if (desktopShell.value) {
+      final r = await pickDateRangeWithNote(
+        context,
+        firstDate: today,
+        lastDate: DateTime(now.year + 2, 12, 31),
+        title: 'Заявка за почивка',
+        saveText: 'Изпрати',
+        notePlaceholder: 'Бележка (по желание)',
+      );
+      if (r == null || !context.mounted) return;
+      return _send(context, s, r.$1.start, r.$1.end, r.$2);
+    }
     final range = await showDateRangePicker(
       context: context,
       firstDate: today,
@@ -56,8 +70,12 @@ class LeavesScreen extends StatelessWidget {
     final text = note.text;
     note.dispose();
     if (send != true || !context.mounted) return;
+    await _send(context, s, range.start, range.end, text);
+  }
+
+  Future<void> _send(BuildContext context, AppState s, DateTime start, DateTime end, String text) async {
     try {
-      await s.requestLeave(range.start, range.end, text);
+      await s.requestLeave(start, end, text);
       if (context.mounted) {
         showMessage(context, s.isManagerOf(s.currentChurchId!)
             ? 'Заявката е създадена – одобрете я по-долу.'

@@ -433,3 +433,86 @@ class DeskBar extends StatelessWidget {
     );
   }
 }
+
+/// Казва на екрана, че е вграден в десния панел на страница за компютър
+/// (напр. „Профил“) – тогава той не рисува своя горна лента.
+class DeskPaneScope extends InheritedWidget {
+  const DeskPaneScope({super.key, required super.child});
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<DeskPaneScope>() != null;
+  @override
+  bool updateShouldNotify(DeskPaneScope oldWidget) => false;
+}
+
+/// Ред в лявото меню на страница с настройки: икона в цвят, заглавие, пояснение,
+/// подсветка при посочване и при избор.
+class DeskNavTile extends StatefulWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String? subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool external;
+  const DeskNavTile(
+      {super.key,
+      required this.icon,
+      required this.color,
+      required this.title,
+      this.subtitle,
+      this.selected = false,
+      required this.onTap,
+      this.external = false});
+  @override
+  State<DeskNavTile> createState() => _DeskNavTileState();
+}
+
+class _DeskNavTileState extends State<DeskNavTile> {
+  bool _hover = false;
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final w = widget;
+    final on = w.selected;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: w.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          margin: const EdgeInsets.symmetric(vertical: 1),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: on
+                ? p.primary.withValues(alpha: p.dark ? .14 : .10)
+                : _hover
+                    ? p.text.withValues(alpha: .05)
+                    : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(color: w.color.withValues(alpha: p.dark ? .18 : .14), borderRadius: BorderRadius.circular(7)),
+              child: Icon(w.icon, size: 17, color: w.color),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(w.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14, fontWeight: on ? FontWeight.w700 : FontWeight.w600, color: on ? p.text : p.text.withValues(alpha: _hover ? 1 : .9))),
+                if (w.subtitle != null && w.subtitle!.isNotEmpty)
+                  Text(w.subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.textMuted)),
+              ]),
+            ),
+            if (w.external) Icon(Icons.open_in_new_rounded, size: 15, color: p.textMuted),
+          ]),
+        ),
+      ),
+    );
+  }
+}

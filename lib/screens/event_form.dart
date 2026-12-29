@@ -6,6 +6,7 @@ import '../data/app_state.dart';
 import '../data/notifier.dart';
 import '../data/models.dart';
 import '../theme.dart';
+import '../widgets/desk_pickers.dart';
 import '../widgets/common.dart';
 import '../widgets/layout.dart' show desktopShell;
 import 'voice.dart';
@@ -159,13 +160,7 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
   }
 
   Future<void> _pickDate() async {
-    final d = await showDatePicker(
-      context: context,
-      initialDate: _start,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
-      helpText: 'Изберете дата',
-    );
+    final d = await pickDate(context, initial: _start, firstDate: DateTime(2020), lastDate: DateTime(2100));
     if (d != null) {
       setState(() => _start = DateTime(d.year, d.month, d.day, _start.hour, _start.minute));
       _announceOverlap();
@@ -199,12 +194,7 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
   }
 
   Future<void> _pickTime() async {
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(_start),
-      helpText: 'Изберете час',
-      initialEntryMode: TimePickerEntryMode.dial,
-    );
+    final t = await pickTime(context, initial: TimeOfDay.fromDateTime(_start));
     if (t != null) {
       setState(() => _start = DateTime(_start.year, _start.month, _start.day, t.hour, t.minute));
       _announceOverlap();
@@ -323,21 +313,23 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
         foregroundColor: p.text,
         backgroundColor: p.surfaceAlt,
         side: BorderSide(color: p.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        minimumSize: const Size.fromHeight(56),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(_desk ? 8 : 16)),
+        minimumSize: Size.fromHeight(_desk ? 44 : 56),
+        padding: EdgeInsets.symmetric(horizontal: _desk ? 12 : 16),
       ),
       child: Row(children: [
-        Icon(icon, color: p.textMuted),
+        Icon(icon, color: p.textMuted, size: _desk ? 18 : null),
         const SizedBox(width: 10),
         Expanded(
           child: Text(text,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+              style: TextStyle(fontSize: _desk ? 15 : 18, fontWeight: FontWeight.w600)),
         ),
       ]),
     );
   }
+
+  bool get _desk => desktopShell.value;
 
   /// Падащо меню „Свещеник“ – кой ще извърши събитието.
   Widget _priestPicker(TextStyle fieldStyle) {
@@ -363,6 +355,7 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       DropdownButtonFormField<String>(
         key: ValueKey('priest-${_start.year}-${_start.month}-${_start.day}'),
+        isExpanded: true,
         initialValue: _assignee,
         style: fieldStyle.copyWith(color: p.text),
         items: [
@@ -373,7 +366,7 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
                 PriestBadge(
                     name: u.fullName,
                     color: p.priest(s.priestIndex(widget.draft.churchId, u.id)),
-                    size: 32,
+                    size: _desk ? 24 : 32,
                     userId: u.id),
                 const SizedBox(width: 10),
                 Flexible(
@@ -412,7 +405,7 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
               const SizedBox(width: 8),
               Expanded(
                 child: Text('Дежурен на тази дата: ${s.priestName(dutyUser)}',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    style: TextStyle(fontSize: _desk ? 13.5 : 16, fontWeight: FontWeight.w600)),
               ),
               TextButton(
                 onPressed: () {
@@ -451,9 +444,11 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
     Widget stepButton(IconData icon, String tooltip, VoidCallback? onTap) => IconButton(
           tooltip: tooltip,
           onPressed: onTap,
-          icon: Icon(icon, size: 26),
+          icon: Icon(icon, size: _desk ? 20 : 26),
           style: IconButton.styleFrom(
-            fixedSize: const Size(56, 56),
+            fixedSize: Size.square(_desk ? 34 : 56),
+            minimumSize: Size.square(_desk ? 34 : 56),
+            shape: _desk ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)) : null,
             backgroundColor: p.surface,
             foregroundColor: p.primary,
             disabledForegroundColor: p.border,
@@ -461,10 +456,10 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
           ),
         );
     return Container(
-      padding: const EdgeInsets.all(6),
+      padding: EdgeInsets.all(_desk ? 4 : 6),
       decoration: BoxDecoration(
         color: p.surfaceAlt,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(_desk ? 8 : 16),
         border: Border.all(color: p.border),
       ),
       child: Row(
@@ -479,9 +474,9 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
             child: Column(
               children: [
                 Text(fmtDuration(_duration),
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                    style: TextStyle(fontSize: _desk ? 15 : 22, fontWeight: FontWeight.w700)),
                 Text('до ${fmtTime(_start.add(Duration(minutes: _duration)))}',
-                    style: TextStyle(fontSize: 16, color: p.textMuted)),
+                    style: TextStyle(fontSize: _desk ? 12 : 16, color: p.textMuted)),
               ],
             ),
           ),
@@ -504,16 +499,16 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
         button: true,
         child: Material(
           color: active ? p.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(_desk ? 6 : 12),
           child: InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(_desk ? 6 : 12),
             onTap: onTap,
             child: SizedBox(
-              height: 48,
+              height: _desk ? 34 : 48,
               child: Center(
                 child: Text(label,
                     style: TextStyle(
-                        fontSize: 16,
+                        fontSize: _desk ? 13.5 : 16,
                         fontWeight: FontWeight.w700,
                         color: active ? p.onPrimary : p.chipText)),
               ),
@@ -528,7 +523,7 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
     final p = Palette.of(context);
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: p.chipBg, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: p.chipBg, borderRadius: BorderRadius.circular(_desk ? 8 : 16)),
       child: Row(children: [
         _choice(a, !second, () => onChanged(false)),
         const SizedBox(width: 4),
@@ -700,7 +695,7 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
                     child: Material(
                       elevation: 6,
                       color: p.surface,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(8),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
                             maxHeight: 280, maxWidth: MediaQuery.of(context).size.width - 40),
@@ -712,7 +707,7 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
                               ListTile(
                                 minTileHeight: 52,
                                 leading: const Icon(Icons.history_rounded),
-                                title: Text(o.$1, style: const TextStyle(fontSize: 18)),
+                                title: Text(o.$1, style: const TextStyle(fontSize: 15)),
                                 subtitle: o.$2.isEmpty ? null : Text(o.$2),
                                 onTap: () => onSelected(o),
                               ),
@@ -774,7 +769,7 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
                 child: Container(
                   decoration: BoxDecoration(
                     color: p.surfaceAlt,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: p.border),
                   ),
                   child: SwitchListTile(
@@ -783,15 +778,15 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
                       setState(() => _alarm = v);
                       if (v) await Notifier.requestAlarmPermissions();
                     },
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     title: const Text('Аларма',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                     subtitle: Text(
                         _alarm
                             ? 'Звъни като будилник, докато не натиснете „Спри“'
                             : 'Само известие с кратък звук',
-                        style: TextStyle(fontSize: 16, color: p.textMuted)),
+                        style: TextStyle(fontSize: 13.5, color: p.textMuted)),
                   ),
                 ),
               ),
@@ -823,7 +818,7 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
                     Expanded(
                       child: Text(
                           'Когато се отбележи като проведено, от склада ${need.values.fold(0, (a, b) => a + b) == 1 ? 'ще излезе' : 'ще излязат'} $what.$have',
-                          style: TextStyle(fontSize: 16, color: p.textMuted)),
+                          style: TextStyle(fontSize: 13.5, color: p.textMuted)),
                     ),
                   ]);
                 }),
@@ -834,7 +829,7 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
                 child: Text(
                     'Архиерейската Литургия е за целия храм: всички свещеници получават известие '
                     'и потвърждават с „Приемам“.',
-                    style: TextStyle(fontSize: 16, color: p.textMuted)),
+                    style: TextStyle(fontSize: 13.5, color: p.textMuted)),
               )
             else if (_assignee == widget.draft.ownerId)
               _section(
@@ -849,7 +844,7 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
                 child: Text(
                     'Събитие за колега се вижда от целия храм, а '
                     '${AppScope.read(context).priestName(_assignee)} получава известие.',
-                    style: TextStyle(fontSize: 16, color: p.textMuted)),
+                    style: TextStyle(fontSize: 13.5, color: p.textMuted)),
               ),
             _section(
               'Бележка',
