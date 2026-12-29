@@ -249,9 +249,9 @@ const V = {
     h.notify.forEach((x) => { (ntf[x.type] ??= { ok: 0, bad: 0 }); x.status >= 200 && x.status < 300 ? ntf[x.type].ok += x.n : ntf[x.type].bad += x.n; });
     return `${card('s4', 'Състояние', '', statusCard())}
       ${card('s4', 'Сигурност', 'за периода', `<table><tr><td>Блокирани входове (5 грешни пароли, последните 24 ч)</td><td class="n">${h.blocked}</td></tr><tr><td>Нови пароли от председател</td><td class="n">${h.resets}</td></tr><tr><td>Бавни стартирания на сайта</td><td class="n">${(D.counters.find((c) => c.key === 'slow_start') || {}).n || 0}</td></tr></table>`)}
-      ${card('s4', 'База данни', 'размер и най-големите таблици', `<p>Общо: <b>${bytes(h.db_bytes)}</b> от 500 MB безплатно</p>` + hbars(h.tables.slice(0, 8), (r) => `${r.table} (${fmtN(r.rows)} реда)`, (r) => Math.round(r.bytes / 1024)))}
+      ${card('s4', 'База данни', 'размер и най-големите таблици (в KB)', `<p>Общо: <b>${bytes(h.db_bytes)}</b> от 500 MB безплатно</p>` + hbars(h.tables.slice(0, 8), (r) => `${TBL[r.table] ?? r.table} (${fmtN(r.rows)} реда)`, (r) => Math.round(r.bytes / 1024)))}
       ${card('s12', 'Грешки в приложението', 'групирани по версия, екран и съобщение · натиснете ред за подробности и „Копирай за Чатко“', table('err', [{ h: 'Брой', n: 1, v: (r) => r.n }, { h: 'Хора', n: 1, v: (r) => r.people }, { h: 'Версия', v: (r) => r.build }, { h: 'Екран', v: (r) => r.screen ?? '' }, { h: 'Грешка', v: (r) => r.message }, { h: 'Последна', v: (r) => fmtDT(r.last) }], (errRows = h.errors.filter((e) => match(e.message, e.screen, e.build))), { click: (r) => 'err:' + errRows.indexOf(r) }))}
-      ${card('s12', 'Известия', 'изпратени / неуспешни по вид', table('ntf', [{ h: 'Вид', v: (r) => r[0] }, { h: 'Изпратени', n: 1, v: (r) => r[1].ok }, { h: 'Неуспешни', n: 1, html: (r) => `<span class="${r[1].bad ? 'bad' : ''}">${r[1].bad}</span>` }], Object.entries(ntf)))}`;
+      ${card('s12', 'Известия', 'изпратени / неуспешни по вид', table('ntf', [{ h: 'Вид', v: (r) => NTF[r[0]] ?? r[0] }, { h: 'Изпратени', n: 1, v: (r) => r[1].ok }, { h: 'Неуспешни', n: 1, html: (r) => r[0] === 'smoke' ? `<span class="m">${r[1].bad} – нарочно, не е грешка</span>` : `<span class="${r[1].bad ? 'bad' : ''}">${r[1].bad}</span>` }], Object.entries(ntf)))}`;
   },
   versions() {
     const total = D.versions.reduce((a, v) => a + v.n, 0), latest = D.kpi.latest_build;
@@ -314,6 +314,20 @@ function statusCard() {
     ${row('Място в базата', D.health.db_bytes < 4e8, bytes(D.health.db_bytes) + ' / 500 MB')}</table>`;
 }
 
+const NTF = { event: 'Ново събитие', church_event: 'Събитие за храма', event_confirmed: 'Потвърдена архиерейска', assignment_accepted: 'Прието събитие',
+  assignment_declined: 'Отказано събитие', assignment_kept: 'Събитието остава', join_request: 'Заявка за влизане', member_approved: 'Одобрен свещеник',
+  chair_proposed: 'Предложен председател', chair_responded: 'Отговор за председател', leave_request: 'Заявка за почивка', leave_decided: 'Решение за почивка',
+  leave_ended: 'Прекратена почивка', duty: 'Дежурство', duty_swap: 'Размяна на дежурства', cash_pending: 'Каса – чака', cash_decided: 'Каса – решено',
+  cash_close_pending: 'Затваряне на месеца – чака', cash_close_decided: 'Затваряне на месеца – решено', stock_loaded: 'Склад – заредено', stock_pending: 'Склад – чака',
+  stock_decided: 'Склад – решено', chat: 'Чат на храма', creator_event: 'До теб (създателя)', creator_test: 'Пробно известие', creator_digest: 'Проверка на Кайрос (до теб)',
+  creator_message: 'Лично съобщение', announcement: 'Съобщение до храмовете', version_reminder: 'Напомняне за нова версия', metro_call: 'Митрополия – повикване',
+  metro_call_answer: 'Митрополия – отговор', metro_chat: 'Митрополия – чат', metro_task: 'Митрополия – задача', metro_task_done: 'Митрополия – изпълнена задача',
+  metro_task_returned: 'Митрополия – върната задача', smoke: 'Самопроверка при пускане на версия' };
+const TBL = { cash_entries: 'Касови записи', activity_log: 'Дневник на действията', events: 'Служби и събития', notify_log: 'Дневник на известията',
+  stock_moves: 'Движения в склада', duties: 'Дежурства', announcement_seen: 'Прочетени съобщения', metro_calls: 'Повиквания от митрополията',
+  profiles: 'Профили', church_members: 'Членове на храмове', churches: 'Храмове', chat_messages: 'Чат', app_errors: 'Грешки', feedback: 'Отзиви',
+  device_tokens: 'Устройства за известия', leave_requests: 'Почивки', announcements: 'Съобщения', site_hits: 'Посещения на сайта', cash_entry_changes: 'Поправки в касата',
+  support_log: 'Дневник на поддръжката', login_attempts: 'Опити за вход', bank_statements: 'Банкови извлечения', survey_answers: 'Анкети' };
 // ---------------------------------------------------------------- отчет, проверка, грешки
 const R = { hours: 24, data: null, busy: false }, C = { data: null, cash: [], busy: false, at: null };
 let errRows = [];
