@@ -791,7 +791,7 @@ class _DeskAppearance extends StatelessWidget {
     return ListView(padding: const EdgeInsets.fromLTRB(24, 4, 24, 28), children: [
       _heading('Тема'),
       Row(children: [
-        themeCard(ThemeMode.system, 'Като системата', 'Следва настройката на компютъра'),
+        themeCard(ThemeMode.system, 'Като системата', 'Следва компютъра'),
         const SizedBox(width: 10),
         themeCard(ThemeMode.light, 'Светла', 'Удобна през деня'),
         const SizedBox(width: 10),

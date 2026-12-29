@@ -210,7 +210,7 @@ class _Month extends StatelessWidget {
     // Докъде да се оцвети: до края или – докато се избира – до посочения ден.
     DateTime? a = start, b = end;
     if (a != null && b == null && hover != null && !hover!.isBefore(a)) b = hover;
-    const cell = 38.0;
+    const cell = 36.0;
     final rows = ((lead + count) / 7).ceil();
     return SizedBox(
       width: cell * 7,
@@ -382,7 +382,7 @@ class _RangeDialogState extends State<_RangeDialog> {
         ]);
     return _Frame(
       title: widget.title,
-      width: 640,
+      width: 700,
       saveText: widget.saveText,
       onSave: _a == null ? null : _save,
       footerLeft: Text(
@@ -546,10 +546,10 @@ class _TimeDialogState extends State<_TimeDialog> {
     final slots = [for (var h = 6; h <= 21; h++) for (final m in [0, 30]) TimeOfDay(hour: h, minute: m)];
     return _Frame(
       title: widget.title,
-      width: 420,
+      width: 460,
       saveText: 'Избери',
       onSave: _save,
-      footerLeft: Text('Enter – избери · Esc – затвори', style: TextStyle(fontSize: 12, color: p.textMuted)),
+      footerLeft: Text('Двойно щракване – избира веднага', style: TextStyle(fontSize: 12, color: p.textMuted)),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         TextField(
           controller: _field,
