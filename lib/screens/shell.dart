@@ -432,6 +432,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       current: _dest,
       onSelect: _go,
       footer: 'Кайрос за компютър · Beta',
+      greeting: me == null ? null : '${_hello()}, ${me.name.trim().split(RegExp(r'\s+')).first}',
+      statusOk: s.syncError == null,
+      statusText: s.syncError ??
+          (s.lastSyncAt == null
+              ? null
+              : 'обновено в ${s.lastSyncAt!.hour.toString().padLeft(2, '0')}:${s.lastSyncAt!.minute.toString().padLeft(2, '0')}'),
       banner: s.syncError == null
           ? null
           : Material(
@@ -445,7 +451,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 ),
               ),
             ),
-      body: Container(
+      body: Theme(
+        data: deskTheme(Theme.of(context), p),
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(.92)),
+          child: Container(
         color: p.bg,
         child: IndexedStack(
           index: items.indexWhere((i) => i.id == _dest),
@@ -464,7 +474,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           ],
         ),
       ),
+        ),
+      ),
     );
+  }
+
+  static String _hello() {
+    final h = DateTime.now().hour;
+    return h < 5 ? 'Добър вечер' : h < 11 ? 'Добро утро' : h < 18 ? 'Добър ден' : 'Добър вечер';
   }
 
   static String _initials(String name) {

@@ -179,6 +179,9 @@ class AppState extends ChangeNotifier {
   /// Текст, ако последното обновяване от сървъра не е успяло.
   String? syncError;
 
+  /// Кога за последно са заредени данните успешно (лентата долу на компютъра).
+  DateTime? lastSyncAt;
+
   final _rnd = Random.secure();
 
   // ------------------------------------------------------------------
@@ -450,6 +453,7 @@ class AppState extends ChangeNotifier {
         currentChurchId = myChurches.firstOrNull?.id;
       }
       syncError = null;
+      lastSyncAt = DateTime.now();
       if (_bg) {
         await HomeWidgets.publish(this, background: true);
         return;
