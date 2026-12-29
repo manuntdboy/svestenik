@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show TickerCanceled;
+import 'package:flutter/services.dart';
 
 import '../data/app_state.dart';
 import '../data/notifier.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/layout.dart' show desktopShell;
 import 'voice.dart';
 
 /// Един и същ формуляр за ново събитие и за редакция.
@@ -535,10 +537,29 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
     );
   }
 
+  void _setKind(EventKind k) {
+    setState(() {
+                    // При смяна на вида „къде“ следва подразбирането за вида,
+                    // докато потребителят не е въвел адрес.
+                    if (_address.text.isEmpty) _outside = k.defaultOutside;
+                    _kind = k;
+                    if (!_durationTouched) _duration = k.defaultMinutes;
+                    // Архиерейска Литургия: 08:00–14:00 в избрания ден.
+                    final h = k.defaultStartHour;
+                    if (k.occupiesChurch) _assignee = widget.draft.ownerId;
+                    if (h != null) {
+                      _start = DateTime(_start.year, _start.month, _start.day, h);
+                      _duration = k.defaultMinutes;
+                      _outside = false;
+                    }
+                    _syncShared();
+                  });
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    const fieldStyle = TextStyle(fontSize: 18, fontWeight: FontWeight.w600);
+    final fieldStyle = TextStyle(fontSize: desktopShell.value ? 15 : 18, fontWeight: FontWeight.w600);
     {
       final st = AppScope.of(context);
       if (!widget.editing &&
@@ -546,6 +567,325 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
           (_assigneeAuto || _assignee == widget.draft.ownerId)) {
         _assignee = _officeAssignee(st);
       }
+    }
+    // Компютър: прозорец в две колони – видът с бутони, долу „Отказ“ и „Запиши“.
+    if (desktopShell.value) {
+      return CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.maybePop(context),
+          const SingleActivator(LogicalKeyboardKey.enter, control: true): () {
+            if (!_saving) _save();
+          },
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            backgroundColor: p.surface,
+            body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(22, 12, 10, 12),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.border))),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(widget.editing ? 'Редакция' : widget.copying ? 'Копие на събитие' : 'Ново събитие',
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  ),
+                  if (!widget.editing && !widget.copying)
+                    IconButton(
+                      tooltip: 'Кажи на Кайрос',
+                      icon: Icon(Icons.mic_rounded, color: p.textMuted),
+                      onPressed: () => openVoice(context, widget.draft, replace: true),
+                    ),
+                  IconButton(
+                    tooltip: 'Затвори (Esc)',
+                    icon: Icon(Icons.close_rounded, color: p.textMuted),
+                    onPressed: () => Navigator.maybePop(context),
+                  ),
+                ]),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
+                  children: [
+                    FieldLabel('Вид'),
+                    Wrap(spacing: 6, runSpacing: 6, children: [
+                      for (final k in EventKind.values)
+                        ChoiceChip(
+                          label: Text(k.label),
+                          selected: _kind == k,
+                          showCheckmark: false,
+                          visualDensity: VisualDensity.compact,
+                          onSelected: (_) => _setKind(k),
+                        ),
+                    ]),
+                    const SizedBox(height: 16),
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(
+                child: _section('Дата',
+                    _pickerButton(fmtDayLong(_start), Icons.event_outlined, _pickDate)),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 130,
+                child: _section('Час',
+                    _pickerButton(fmtTime(_start), Icons.schedule_outlined, _pickTime)),
+              ),
+            ]),
+                      ])),
+                      const SizedBox(width: 16),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _section('Продължителност', _durationControl()),
+                      ])),
+                    ]),
+            // Предупреждението е точно под датата и часа, за да се види веднага.
+            Builder(builder: (context) {
+              final s = AppScope.of(context);
+              final overlaps = s.overlapsFor(_probe);
+              final place = s.placeOverlapsFor(_probe);
+              if (overlaps.isEmpty && place.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Column(children: [
+                  if (overlaps.isNotEmpty)
+                    OverlapNotice(
+                      overlaps,
+                      otherChurch: (o) =>
+                          o.churchId == widget.draft.churchId ? '' : s.churchName(o.churchId),
+                    ),
+                  if (overlaps.isNotEmpty && place.isNotEmpty) const SizedBox(height: 10),
+                  if (place.isNotEmpty)
+                    OverlapNotice(
+                      place,
+                      title: s.placeOverlapTitle(_probe, place),
+                      suffix: (o) => s.priestName(o.assigneeId),
+                    ),
+                ]),
+              );
+            }),
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (!_kind.occupiesChurch) _priestPicker(fieldStyle),
+                      ])),
+                      if (!_kind.occupiesChurch) const SizedBox(width: 16),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _section(
+              'За кого',
+              // Предлага последно въведените имена; изборът попълва и телефона.
+              RawAutocomplete<(String, String)>(
+                textEditingController: _forWhom,
+                focusNode: _forWhomFocus,
+                optionsBuilder: (v) =>
+                    v.text.trim().isEmpty
+                    ? const <(String, String)>[]
+                    : AppScope.read(context).recentContacts(v.text),
+                displayStringForOption: (o) => o.$1,
+                onSelected: (o) {
+                  if (_phone.text.trim().isEmpty && o.$2.isNotEmpty) {
+                    setState(() => _phone.text = o.$2);
+                  }
+                },
+                fieldViewBuilder: (context, controller, focusNode, onSubmit) => TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  textCapitalization: TextCapitalization.words,
+                  style: fieldStyle,
+                  decoration: const InputDecoration(hintText: 'например Иван Петров'),
+                ),
+                optionsViewBuilder: (context, onSelected, options) {
+                  final p = Palette.of(context);
+                  return Align(
+                    alignment: Alignment.topLeft,
+                    child: Material(
+                      elevation: 6,
+                      color: p.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                            maxHeight: 280, maxWidth: MediaQuery.of(context).size.width - 40),
+                        child: ListView(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          shrinkWrap: true,
+                          children: [
+                            for (final o in options)
+                              ListTile(
+                                minTileHeight: 52,
+                                leading: const Icon(Icons.history_rounded),
+                                title: Text(o.$1, style: const TextStyle(fontSize: 18)),
+                                subtitle: o.$2.isEmpty ? null : Text(o.$2),
+                                onTap: () => onSelected(o),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+                      ])),
+                    ]),
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _section('Телефон за връзка', _phoneField(fieldStyle)),
+                      ])),
+                      const SizedBox(width: 16),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _section(
+                'Къде',
+                _twoWay('В храма', 'Извън храма', _outside, (v) => setState(() {
+                      _outside = v;
+                      _syncShared();
+                    }))),
+                      ])),
+                    ]),
+            if (_outside)
+              _section(
+                'Адрес',
+                TextField(
+                  controller: _address,
+                  textCapitalization: TextCapitalization.sentences,
+                  style: fieldStyle,
+                  maxLines: 2,
+                  minLines: 1,
+                ),
+              ),
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _section(
+              'Напомняне',
+              DropdownButtonFormField<int?>(
+                initialValue: _remind,
+                style: fieldStyle.copyWith(color: p.text),
+                items: [
+                  for (final entry in reminderOptions.entries)
+                    DropdownMenuItem<int?>(value: entry.key, child: Text(entry.value)),
+                ],
+                onChanged: (v) => setState(() => _remind = v),
+              ),
+            ),
+                      ])),
+                      const SizedBox(width: 16),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (_remind != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: p.surfaceAlt,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: p.border),
+                  ),
+                  child: SwitchListTile(
+                    value: _alarm,
+                    onChanged: (v) async {
+                      setState(() => _alarm = v);
+                      if (v) await Notifier.requestAlarmPermissions();
+                    },
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    title: const Text('Аларма',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    subtitle: Text(
+                        _alarm
+                            ? 'Звъни като будилник, докато не натиснете „Спри“'
+                            : 'Само известие с кратък звук',
+                        style: TextStyle(fontSize: 16, color: p.textMuted)),
+                  ),
+                ),
+              ),
+                      ])),
+                    ]),
+            if (stockForEvent(_kind).isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Builder(builder: (context) {
+                  final need = stockForEvent(_kind);
+                  final church = widget.draft.churchId;
+                  final bal = AppScope.of(context).canSeeCash(church) ? AppScope.of(context).stockOf(church) : null;
+                  final what = need.entries
+                      .map((e) => '${e.value} ${switch (e.key) {
+                            StockItem.certBaptism => e.value == 1 ? 'кръщелно свидетелство' : 'кръщелни свидетелства',
+                            StockItem.certWedding => e.value == 1 ? 'венчално свидетелство' : 'венчални свидетелства',
+                            StockItem.diploma => e.value == 1 ? 'грамота' : 'грамоти',
+                            _ => e.key.label,
+                          }}')
+                      .join(' и ');
+                  final short = bal != null && need.entries.any((e) => bal[e.key]! < e.value && bal[e.key]! >= 0);
+                  final have = bal == null
+                      ? ''
+                      : ' В склада: ${need.keys.map((i) => '${i.label.toLowerCase()} ${bal[i]}').join(', ')}.'
+                          '${short ? ' Не стигат – заредете склада, иначе събитието няма да може да се отбележи като проведено.' : ''}';
+                  return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(Icons.inventory_2_outlined, size: 20, color: p.textMuted),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                          'Когато се отбележи като проведено, от склада ${need.values.fold(0, (a, b) => a + b) == 1 ? 'ще излезе' : 'ще излязат'} $what.$have',
+                          style: TextStyle(fontSize: 16, color: p.textMuted)),
+                    ),
+                  ]);
+                }),
+              ),
+            if (_kind.occupiesChurch)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(
+                    'Архиерейската Литургия е за целия храм: всички свещеници получават известие '
+                    'и потвърждават с „Приемам“.',
+                    style: TextStyle(fontSize: 16, color: p.textMuted)),
+              )
+            else if (_assignee == widget.draft.ownerId)
+              _section(
+                  'Кой го вижда',
+                  _twoWay('Само аз', 'Споделено с храма', _shared, (v) => setState(() {
+                        _shared = v;
+                        _sharedTouched = true;
+                      })))
+            else
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(
+                    'Събитие за колега се вижда от целия храм, а '
+                    '${AppScope.read(context).priestName(_assignee)} получава известие.',
+                    style: TextStyle(fontSize: 16, color: p.textMuted)),
+              ),
+            _section(
+              'Бележка',
+              TextField(
+                controller: _note,
+                textCapitalization: TextCapitalization.sentences,
+                style: fieldStyle,
+                minLines: 2,
+                maxLines: 5,
+              ),
+            ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(22, 10, 16, 10),
+                decoration: BoxDecoration(border: Border(top: BorderSide(color: p.border))),
+                child: Row(children: [
+                  Text('Ctrl+Enter – запиши · Esc – затвори', style: TextStyle(fontSize: 12, color: p.textMuted)),
+                  const Spacer(),
+                  OutlinedButton(
+                    onPressed: () => Navigator.maybePop(context),
+                    style: OutlinedButton.styleFrom(foregroundColor: p.text, side: BorderSide(color: p.border)),
+                    child: const Text('Отказ'),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: _saving ? null : _save,
+                    child: Text(_saving ? 'Записване…' : (widget.editing ? 'Запази' : 'Запиши')),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
     }
     return Scaffold(
       appBar: AppBar(
@@ -577,23 +917,7 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
                     DropdownMenuItem(value: k, child: Text(k.label)),
                 ],
                 onChanged: (k) {
-                  if (k == null) return;
-                  setState(() {
-                    // При смяна на вида „къде“ следва подразбирането за вида,
-                    // докато потребителят не е въвел адрес.
-                    if (_address.text.isEmpty) _outside = k.defaultOutside;
-                    _kind = k;
-                    if (!_durationTouched) _duration = k.defaultMinutes;
-                    // Архиерейска Литургия: 08:00–14:00 в избрания ден.
-                    final h = k.defaultStartHour;
-                    if (k.occupiesChurch) _assignee = widget.draft.ownerId;
-                    if (h != null) {
-                      _start = DateTime(_start.year, _start.month, _start.day, h);
-                      _duration = k.defaultMinutes;
-                      _outside = false;
-                    }
-                    _syncShared();
-                  });
+                  if (k != null) _setKind(k);
                 },
               ),
             ),
