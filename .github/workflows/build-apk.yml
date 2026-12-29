@@ -344,6 +344,12 @@ jobs:
               grep -qF "$(head -1 ci/seo/head.html)" "$f" || python3 -c "import sys;p=sys.argv[1];s=open(p,encoding='utf-8').read();h=open('ci/seo/head.html',encoding='utf-8').read();open(p,'w',encoding='utf-8').write(s.replace('</head>',h+'</head>',1))" "$f"
             done
           fi
+          # Обикновена връзка към „Свали Кайрос“ в началната страница – за Google
+          # (приложението само по себе си не дава връзки, които той може да прочете).
+          rm -f site/body.html
+          if [ -f ci/seo/body.html ] && ! grep -qF 'href="svali/"' site/index.html; then
+            python3 -c "import sys;p=sys.argv[1];s=open(p,encoding='utf-8').read();h=open('ci/seo/body.html',encoding='utf-8').read();open(p,'w',encoding='utf-8').write(s.replace('</body>',h+'</body>',1))" site/index.html
+          fi
           ls site | head; ls site/proba 2>/dev/null | head -3
       - uses: actions/upload-pages-artifact@v3
         with:
