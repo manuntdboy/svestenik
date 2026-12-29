@@ -220,10 +220,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Row(children: [
                       _RoundButton(Icons.chevron_left_rounded, 'Предишен месец', () => _shift(-1), size: 40),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(monthTitle,
-                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+                      Flexible(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(monthTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+                        ),
                       ),
                       _RoundButton(Icons.chevron_right_rounded, 'Следващ месец', () => _shift(1), size: 40),
                       const SizedBox(width: 10),
@@ -239,7 +243,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         child: const Text('Днес'),
                       ),
                       const Spacer(),
-                      SizedBox(width: 330, child: _ViewSwitch(value: _view, onChanged: _setView)),
+                      SizedBox(width: 270, child: _ViewSwitch(value: _view, onChanged: _setView)),
                       const SizedBox(width: 12),
                       _RoundButton(Icons.search_rounded, 'Търсене',
                           () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
@@ -458,7 +462,8 @@ class _DayInfoCard extends StatelessWidget {
     final s = AppScope.of(context);
     final f = feastOn(day);
     final weekday = capitalize(DateFormat('EEEE', 'bg').format(day));
-    final month = DateFormat('MMM', 'bg').format(day).replaceAll('.', '');
+    const mon = ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'];
+    final month = mon[day.month - 1];
     final kinds = <EventKind, int>{};
     final last = DateTime(day.year, day.month + 1, 0).day;
     for (var i = 1; i <= last; i++) {
@@ -910,6 +915,15 @@ class _BigMonth extends StatelessWidget {
       return parts.length > 2 ? parts.take(2).join(' ') : name;
     }
 
+    // За етикетчето на дежурния – само името, без сана.
+    String bare(String name) {
+      var n = name.trim();
+      for (final r in ClergyRank.values) {
+        if (n.startsWith('${r.label} ')) n = n.substring(r.label.length + 1);
+      }
+      return n.split(RegExp(r'\s+')).first;
+    }
+
     Widget cell(DateTime d) {
       final sel = sameDay(d, selected);
       final isToday = sameDay(d, today);
@@ -964,7 +978,7 @@ class _BigMonth extends StatelessWidget {
                           color: p.priest(s.priestIndex(cid, duty.userId)).withValues(alpha: .15),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: Text(short(s.priestName(duty.userId)),
+                        child: Text(bare(s.priestName(duty.userId)),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
