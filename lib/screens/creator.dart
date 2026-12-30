@@ -11,7 +11,7 @@ import '../widgets/common.dart';
 import '../widgets/whats_new.dart' show buildNumber, WhatsNew;
 import 'diocese.dart';
 import 'priest_profile.dart' show showTempPassword;
-import 'survey.dart' show surveySectionKeys, surveySectionName, surveyFrequencyNames, surveySourceNames;
+import 'survey.dart' show surveySectionKeys, surveySectionName, surveyFrequencyNames, surveySourceNames, surveyDeviceNames;
 import '../widgets/layout.dart' show tapH;
 
 /// „Кайрос в числа“ – общ преглед за създателя. Данните идват от
