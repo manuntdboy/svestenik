@@ -1281,6 +1281,23 @@ select t.ok(exists (select 1 from jsonb_array_elements(public.creator_survey()) 
                        and x->>'source' = 'other' and x->>'source_other' = 'от събор'),
             'анонимният отговор не пази кой е');
 reset role;
+update survey_seen set last_submit_at = now() - interval '1 hour' where user_id = :'B';
+set role authenticated;
+select t.as_user(:'B');
+select t.fails($$select public.survey_submit(true, '{}'::jsonb, null, null, null, 'web', 1, null, null, 'tablet')$$,
+               'непознато „къде ползвате“ не се приема', 'bad_amount');
+select public.survey_submit(true, '{"desktop":{"stars":4,"comment":"удобно"}}'::jsonb, null, null, null, 'web', 300, null, null, 'both') \g /dev/null
+select t.fails($$select public.support_survey()$$, 'справката за анкетата е само за създателя', 'forbidden');
+select t.as_user(:'A');
+select t.ok(exists (select 1 from jsonb_array_elements(public.creator_survey()) x
+                     where x->>'device' = 'both' and x->'ratings' = '{"desktop":{"stars":4,"comment":"удобно"}}'::jsonb),
+            'пази къде ползва Кайрос и оценката на настолната версия');
+select t.ok(public.support_survey()->'devices' @> '[{"device":"both","n":1}]'::jsonb
+            and public.support_survey()->'ratings' @> '[{"section":"desktop","avg":4.0,"n":1}]'::jsonb
+            and public.support_survey()->'ratings' @> '[{"section":"calendar","avg":5.0,"n":1}]'::jsonb
+            and public.support_survey()->'desktop_comments' @> '["удобно"]'::jsonb,
+            'справката в „Поддръжка“: къде ползват, средни звезди по раздели, коментари за настолната');
+reset role;
 \echo '== Примерен храм'
 set role authenticated;
 select t.as_user(:'A');

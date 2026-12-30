@@ -119,7 +119,8 @@ const srcName = (s) => !s ? 'неизвестно' : s.startsWith('c:') ? 'ка�
 const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hidden'), 3500); };
 
 const TABS = [['all', 'Общо'], ['report', 'Отчет'], ['churches', 'Храмове'], ['people', 'Хора'], ['usage', 'Ползване'], ['health', 'Здраве'], ['checks', 'Проверка'], ['versions', 'Версии'], ['feedback', 'Отзиви'], ['sources', 'Откъде идват'], ['site', 'Сайт'], ['support', 'Поддръжка'], ['manage', 'Управление']];
-let tab = location.hash.slice(1) || 'all', D = null, X = null, tables = [];
+let tab = location.hash.slice(1) || 'all', D = null, X = null, SV = null, tables = [];
+const SEC = { calendar: 'Календар', reminders: 'Напомняния', voice: '„Кажи на Кайрос“', duties: 'Дежурства', leaves: 'Почивки', chat: 'Чат', cash: 'Каса', stock: 'Склад', ical: 'Google/iPhone', desktop: 'Настолна версия' };
 
 function hbars(rows, label, val, max) {
   const m = max ?? Math.max(1, ...rows.map(val));
@@ -262,7 +263,10 @@ const V = {
   },
   feedback() {
     const s = D.survey;
-    return `${card('s4', 'Анкета', `${s.n} отговора`, `<p>Препоръка: <b>${s.recommend ?? '—'}</b>/10 · NPS: <b>${s.nps ?? '—'}</b></p>` + hbars(s.ratings, (r) => `${r.section} (${r.n})`, (r) => r.avg, 5))}
+    const V = SV || { devices: [], ratings: [], desktop_comments: [] };
+    return `${card('s4', 'Анкета', `${s.n} отговора · звезди от 1 до 5`, `<p>Препоръка: <b>${s.recommend ?? '—'}</b>/10 · NPS: <b>${s.nps ?? '—'}</b></p>` + hbars(V.ratings, (r) => `${SEC[r.section] || r.section} (${r.n})`, (r) => r.avg, 5))}
+      ${card('s4', 'Къде ползват Кайрос', 'от анкетата', hbars(V.devices, (r) => ({ phone: 'на телефона', desktop: 'настолната версия', both: 'и двете' }[r.device] || r.device), (r) => r.n))}
+      ${card('s4', 'За настолната версия', 'коментари от анкетата', V.desktop_comments.length ? V.desktop_comments.filter((m) => match(m)).map((m) => `<div class="pill">${esc(m)}</div>`).join('') : '<p class="m">Още няма.</p>')}
       ${card('s4', 'Колко често', '', hbars(s.frequency, (r) => r.frequency, (r) => r.n))}
       ${card('s4', 'Откъде (анкета)', '', hbars(s.sources, (r) => r.source, (r) => r.n))}
       ${card('s12', 'Какво липсва (от анкетата)', '', s.missing.length ? s.missing.filter((m) => match(m)).map((m) => `<div class="pill">${esc(m)}</div>`).join('') : '<p class="m">Още няма.</p>')}
@@ -572,6 +576,7 @@ async function reload(full = true) {
     if (full) { D = null; render(); }
     D = await rpc('creator_dashboard', { p_days: Number($('#days').value) });
     try { X = await rpc('creator_extra', {}); } catch { X = null; }
+    try { SV = await rpc('support_survey', {}); } catch { SV = null; }
     render();
   } catch (e) {
     if (String(e?.message).includes('forbidden')) { await sb.auth.signOut(); showLogin('Този профил не е на създателя.'); } else toast(err(e));

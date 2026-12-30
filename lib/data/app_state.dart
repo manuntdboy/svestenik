@@ -879,6 +879,7 @@ class AppState extends ChangeNotifier {
     String? frequency,
     String? source,
     String? sourceOther,
+    String? device,
   }) async {
     final platform = kIsWeb
         ? 'web'
@@ -896,6 +897,7 @@ class AppState extends ChangeNotifier {
         'p_build': buildNumber,
         'p_source': source,
         'p_source_other': sourceOther,
+        'p_device': device,
       });
       // Известие до създателя – само за отговор с име (анонимният не издава кой е по часа).
       if (!anonymous) unawaited(_invokeNotify({'type': 'creator_event', 'kind': 'survey'}));
