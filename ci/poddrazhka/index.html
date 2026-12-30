@@ -228,7 +228,7 @@ const V = {
     return `${card('s12', 'Отчет', `${fmtDT(r.from)} – ${fmtDT(r.to)} · без примерния храм · сравнено с ${prevName}`,
       `<div class="row noprint">${per.map(([h, l]) => `<button class="btn ${R.hours === h ? '' : 'o'}" data-rh="${h}">${l}</button>`).join('')}<button class="btn o" data-rprint="1">Печат</button><button class="btn o" data-rcopy="1" title="Кратък текст с числата, без имена – за поставяне за анализ">Копирай за анализ</button></div>
       <div class="tw"><table><tr><th></th><th class="n">Сега</th><th class="n">Преди</th><th class="n">Разлика</th></tr>
-      ${rows.map(([k, l]) => `<tr><td>${l}</td><td class="n"><b>${fmtN(f[k]?.cur)}</b></td><td class="n">${fmtN(f[k]?.prev)}</td><td class="n">${ch(f[k]?.cur ?? 0, f[k]?.prev ?? 0)}</td></tr>`).join('')}
+      ${rows.map(([k, l]) => `<tr${k === 'notify_bad' ? ' data-nfail="1" style="cursor:pointer" title="Натиснете за всяко едно"' : ''}><td>${l}${k === 'notify_bad' ? ' <span class="m">›</span>' : ''}</td><td class="n"><b>${fmtN(f[k]?.cur)}</b></td><td class="n">${fmtN(f[k]?.prev)}</td><td class="n">${ch(f[k]?.cur ?? 0, f[k]?.prev ?? 0)}</td></tr>`).join('')}
       <tr><td>Нощно копие (последно)</td><td class="n" colspan="3">${bk ? (bk.conclusion === 'success' ? 'наред' : '<span class="bad">ПРОВЕРИ</span>') + ' · ' + ago(bk.created_at) : '…'}</td></tr></table></div>
       ${notes.map((n) => `<p class="m">${n}</p>`).join('')}`)}
       ${card('s6', 'Какво са правили', 'най-честите действия за периода', hbars(r.top_actions, (x) => x.action, (x) => x.n) || '<p class="m">Нищо.</p>')}
@@ -345,6 +345,25 @@ async function loadChecks() {
   C.busy = true;
   try { [C.data, C.cash] = await Promise.all([rpc('support_checks', {}), rpc('support_cash_changes', { p_days: D.days })]); C.at = new Date(); } catch (e) { toast(err(e)); C.data = []; }
   C.busy = false; if (tab === 'checks') render();
+}
+// Неуспешните известия за периода на отчета – всяко едно с причината.
+async function openNotifyFailures() {
+  let xs = [];
+  try { xs = await rpc('support_notify_failures', { p_hours: R.hours }); } catch (e) { return toast(err(e)); }
+  const real = xs.filter((x) => !x.smoke), smoke = xs.length - real.length;
+  const why = (x) => { const i = x.info || {}; return i.error || i.message || (i.fcm_errors ? JSON.stringify(i.fcm_errors) : JSON.stringify(i)); };
+  const txt = [`Неуспешни известия за ${({ 24: '24 часа', 168: '7 дни', 720: 'месец', 8784: 'година' })[R.hours]}: ${real.length} (+ ${smoke} самопроверки при пускане)`, '',
+    ...xs.map((x) => `${fmtDT(x.at)} · ${NTF[x.type] ?? x.type}${x.smoke ? ' (нарочно)' : ''} · код ${x.status} · ${why(x)}`)].join('\n');
+  $('#dlgb').innerHTML = `<h3 style="margin:4px 0 4px">Неуспешни известия</h3>
+    <p class="m">${real.length} истински · ${smoke} самопроверки при пускане (нарочно, не се броят в отчета)</p>
+    ${xs.map((x) => `<div class="pill" style="${x.smoke ? 'opacity:.55' : ''}"><b>${fmtDT(x.at)}</b> · ${esc(NTF[x.type] ?? x.type)} · код ${x.status}${x.smoke ? ' · нарочно' : ''}
+      <div class="code pre" style="margin-top:6px">${esc(why(x))}</div></div>`).join('') || '<p class="m">Няма неуспешни известия за периода.</p>'}
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="dcopy">Копирай за анализ</button><button class="btn o" id="dno">Затвори</button></div>`;
+  $('#dlg').showModal(); $('#dno').onclick = () => $('#dlg').close();
+  $('#dcopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(txt); toast('Копирано.'); }
+    catch { $('#dlgb').insertAdjacentHTML('beforeend', `<textarea class="s" style="width:100%" rows="8">${esc(txt)}</textarea>`); }
+  };
 }
 async function openError(g) {
   let xs = [];
@@ -660,6 +679,7 @@ document.addEventListener('click', async (e) => {
   const rh = e.target.closest('[data-rh]'); if (rh) { R.hours = Number(rh.dataset.rh); R.data = null; return render(); }
   if (e.target.closest('[data-rprint]')) return window.print();
   if (e.target.closest('[data-rcopy]')) return copyReport();
+  if (e.target.closest('[data-nfail]')) return openNotifyFailures();
   if (e.target.closest('[data-recheck]')) { C.data = null; return render(); }
   const a = e.target.closest('[data-act]'); if (a) return act(a.dataset.act, a);
   const m = e.target.closest('#setmin,#remind,#msend'); if (m) return manage(m);

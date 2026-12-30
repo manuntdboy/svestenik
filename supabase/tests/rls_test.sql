@@ -1437,6 +1437,7 @@ select t.fails($$select public.creator_dashboard(30)$$, 'таблото е са�
 select t.fails(format($$select public.support_duties(%L)$$, :'cid9'), 'графикът – само за създателя', 'forbidden');
 select t.fails(format($$select public.support_reset_token(%L)$$, :'C'), 'връзка за парола – само създателят', 'forbidden');
 select t.fails($$select public.support_report(24)$$, 'отчетът – само за създателя', 'forbidden');
+select t.fails($$select public.support_notify_failures(24)$$, 'неуспешните известия – само за създателя', 'forbidden');
 select t.fails($$select public.support_checks()$$, 'проверката на данните – само за създателя', 'forbidden');
 select t.fails(format($$select public.support_person_extra(%L)$$, :'C'), 'действията на човек – само за създателя', 'forbidden');
 select public.bump_counters(array['open', 'screen:home', 'лошо име']) \g /dev/null
@@ -1454,6 +1455,16 @@ select t.ok((public.support_person(:'C'))->>'id' = :'C', 'подробности
 select t.ok(jsonb_typeof((public.support_duties(:'cid9'))->'duties') = 'array', 'графикът на храм в „Поддръжка“');
 select t.ok(((public.support_report(24))->'figures'->'actions'->>'cur')::int >= 0
             and ((public.support_report(8784))->'figures' ? 'site'), 'отчет за 24 часа и за година');
+reset role;
+insert into notify_log (type, status, info) values ('smoke', 400, '{"error":"нарочно"}'), ('event', 500, '{"error":"fcm"}');
+set role authenticated;
+select t.as_user(:'A');
+select t.ok(jsonb_array_length(public.support_notify_failures(24)) >= 2
+            and public.support_notify_failures(24) @> '[{"type":"smoke","smoke":true},{"type":"event","status":500,"smoke":false}]'::jsonb,
+            'неуспешните известия: всяко с вид, код и причина, самопроверката е отбелязана');
+select t.ok(((public.support_report(24))->'figures'->'notify_bad'->>'cur')::int
+            = (select count(*) from jsonb_array_elements(public.support_notify_failures(24)) x where not (x->>'smoke')::boolean),
+            'отчетът брои неуспешните известия без самопроверката');
 select t.ok(jsonb_typeof(public.support_checks()) = 'array', 'проверка на данните');
 select t.ok(jsonb_typeof((public.support_person_extra(:'C'))->'actions') = 'array', 'известия и действия на човек');
 select t.ok(jsonb_typeof(public.support_error_detail(1, 'x', 'y')) = 'array', 'подробности за грешка');
