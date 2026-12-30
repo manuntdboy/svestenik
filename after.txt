@@ -1,0 +1,12 @@
+
+::group::✅ Passing tests
+✅ desk
+✅ desk_dark
+✅ login
+✅ survey
+✅ survey_desktop
+✅ feedback
+✅ bank
+::endgroup::
+
+🎉 7 tests passed.
