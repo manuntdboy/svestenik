@@ -864,12 +864,13 @@ class _EventFormScreenState extends State<EventFormScreen> with SingleTickerProv
                   const Spacer(),
                   OutlinedButton(
                     onPressed: () => Navigator.maybePop(context),
-                    style: OutlinedButton.styleFrom(foregroundColor: p.text, side: BorderSide(color: p.border)),
+                    style: OutlinedButton.styleFrom(foregroundColor: p.text, side: BorderSide(color: p.border), minimumSize: const Size(0, 40)),
                     child: const Text('Отказ'),
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
                     onPressed: _saving ? null : _save,
+                    style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                     child: Text(_saving ? 'Записване…' : (widget.editing ? 'Запази' : 'Запиши')),
                   ),
                 ]),

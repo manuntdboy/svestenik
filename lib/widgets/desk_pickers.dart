@@ -145,11 +145,12 @@ class _Frame extends StatelessWidget {
                 Expanded(child: footerLeft ?? const SizedBox.shrink()),
                 OutlinedButton(
                   onPressed: () => Navigator.pop(context),
-                  style: OutlinedButton.styleFrom(foregroundColor: p.text, side: BorderSide(color: p.border)),
+                  style: OutlinedButton.styleFrom(foregroundColor: p.text, side: BorderSide(color: p.border), minimumSize: const Size(0, 40)),
                   child: const Text('Отказ'),
                 ),
                 const SizedBox(width: 8),
-                FilledButton(onPressed: onSave, child: Text(saveText)),
+                FilledButton(
+                    onPressed: onSave, style: FilledButton.styleFrom(minimumSize: const Size(0, 40)), child: Text(saveText)),
               ]),
             ),
           ]),
