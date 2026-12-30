@@ -219,13 +219,14 @@ const V = {
     const rows = [['active', 'Активни хора'], ['actions', 'Действия'], ['events', 'Нови служби'], ['people', 'Нови хора'], ['churches', 'Нови храмове'],
       ['cash', 'Записи в касата'], ['stock', 'Движения в склада'], ['chat', 'Съобщения в чата'], ['feedback', 'Отзиви'], ['site', 'Посещения на сайта'],
       ['errors', 'Грешки в приложението'], ['notify_bad', 'Неуспешни известия']];
+    R.rows = rows;
     const ch = (a, b) => { if (!b && !a) return ''; if (!b) return '<span class="m">ново</span>'; const d = a - b, pc = Math.round(d / b * 100); return `<span class="${d >= 0 ? '' : 'm'}">${d >= 0 ? '+' : ''}${fmtN(d)} (${pc >= 0 ? '+' : ''}${pc}%)</span>`; };
     const notes = [];
     if (r.activity_since && new Date(r.activity_since) > new Date(r.from)) notes.push(`Активните хора и действията се пазят 180 дни – тук са от ${fmtD(r.activity_since)}.`);
     if (r.errors_since && new Date(r.errors_since) > new Date(r.from)) notes.push(`Грешките се пазят 60 дни – тук са от ${fmtD(r.errors_since)}.`);
     const bk = ghStatus?.backup;
     return `${card('s12', 'Отчет', `${fmtDT(r.from)} – ${fmtDT(r.to)} · без примерния храм · сравнено с ${prevName}`,
-      `<div class="row noprint">${per.map(([h, l]) => `<button class="btn ${R.hours === h ? '' : 'o'}" data-rh="${h}">${l}</button>`).join('')}<button class="btn o" data-rprint="1">Печат</button></div>
+      `<div class="row noprint">${per.map(([h, l]) => `<button class="btn ${R.hours === h ? '' : 'o'}" data-rh="${h}">${l}</button>`).join('')}<button class="btn o" data-rprint="1">Печат</button><button class="btn o" data-rcopy="1" title="Кратък текст с числата, без имена – за поставяне за анализ">Копирай за анализ</button></div>
       <div class="tw"><table><tr><th></th><th class="n">Сега</th><th class="n">Преди</th><th class="n">Разлика</th></tr>
       ${rows.map(([k, l]) => `<tr><td>${l}</td><td class="n"><b>${fmtN(f[k]?.cur)}</b></td><td class="n">${fmtN(f[k]?.prev)}</td><td class="n">${ch(f[k]?.cur ?? 0, f[k]?.prev ?? 0)}</td></tr>`).join('')}
       <tr><td>Нощно копие (последно)</td><td class="n" colspan="3">${bk ? (bk.conclusion === 'success' ? 'наред' : '<span class="bad">ПРОВЕРИ</span>') + ' · ' + ago(bk.created_at) : '…'}</td></tr></table></div>
@@ -251,7 +252,7 @@ const V = {
     return `${card('s4', 'Състояние', '', statusCard())}
       ${card('s4', 'Сигурност', 'за периода', `<table><tr><td>Блокирани входове (5 грешни пароли, последните 24 ч)</td><td class="n">${h.blocked}</td></tr><tr><td>Нови пароли от председател</td><td class="n">${h.resets}</td></tr><tr><td>Бавни стартирания на сайта</td><td class="n">${(D.counters.find((c) => c.key === 'slow_start') || {}).n || 0}</td></tr></table>`)}
       ${card('s4', 'База данни', 'размер и най-големите таблици (в KB)', `<p>Общо: <b>${bytes(h.db_bytes)}</b> от 500 MB безплатно</p>` + hbars(h.tables.slice(0, 8), (r) => `${TBL[r.table] ?? r.table} (${fmtN(r.rows)} реда)`, (r) => Math.round(r.bytes / 1024)))}
-      ${card('s12', 'Грешки в приложението', 'групирани по версия, екран и съобщение · натиснете ред за подробности и „Копирай за Чатко“', table('err', [{ h: 'Брой', n: 1, v: (r) => r.n }, { h: 'Хора', n: 1, v: (r) => r.people }, { h: 'Версия', v: (r) => r.build }, { h: 'Екран', v: (r) => r.screen ?? '' }, { h: 'Грешка', v: (r) => r.message }, { h: 'Последна', v: (r) => fmtDT(r.last) }], (errRows = h.errors.filter((e) => match(e.message, e.screen, e.build))), { click: (r) => 'err:' + errRows.indexOf(r) }))}
+      ${card('s12', 'Грешки в приложението', 'групирани по версия, екран и съобщение · натиснете ред за подробности и „Копирай за анализ“', table('err', [{ h: 'Брой', n: 1, v: (r) => r.n }, { h: 'Хора', n: 1, v: (r) => r.people }, { h: 'Версия', v: (r) => r.build }, { h: 'Екран', v: (r) => r.screen ?? '' }, { h: 'Грешка', v: (r) => r.message }, { h: 'Последна', v: (r) => fmtDT(r.last) }], (errRows = h.errors.filter((e) => match(e.message, e.screen, e.build))), { click: (r) => 'err:' + errRows.indexOf(r) }))}
       ${card('s12', 'Известия', 'изпратени / неуспешни по вид', table('ntf', [{ h: 'Вид', v: (r) => NTF[r[0]] ?? r[0] }, { h: 'Изпратени', n: 1, v: (r) => r[1].ok }, { h: 'Неуспешни', n: 1, html: (r) => r[0] === 'smoke' ? `<span class="m">${r[1].bad} – нарочно, не е грешка</span>` : `<span class="${r[1].bad ? 'bad' : ''}">${r[1].bad}</span>` }], Object.entries(ntf)))}`;
   },
   versions() {
@@ -357,11 +358,11 @@ async function openError(g) {
       ${x.user_id ? `<button class="btn o" data-click="person:${x.user_id}">Човекът</button>` : ''}
       <div class="code pre" style="margin-top:6px">${esc(x.message)}${x.stack ? '\n\n' + esc(x.stack) : ''}</div>
       <div class="m">${x.before.length ? 'Преди това: ' + x.before.map((b) => `${fmtDT(b.at).slice(-5)} ${esc(b.action)}`).join(' → ') : 'Няма действия 30 мин преди това.'}</div></div>`).join('') || '<p class="m">Няма подробности (може да са по-стари от 60 дни).</p>'}
-    <p class="m">„Копирай за Чатко“ копира текста без име на човека – само роля, версия, устройство, грешката и действията преди нея.</p>
-    <div class="row" style="justify-content:flex-end"><button class="btn" id="dcopy">Копирай за Чатко</button><button class="btn o" id="dno">Затвори</button></div>`;
+    <p class="m">„Копирай за анализ“ копира текста без име на човека – само роля, версия, устройство, грешката и действията преди нея.</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="dcopy">Копирай за анализ</button><button class="btn o" id="dno">Затвори</button></div>`;
   $('#dlg').showModal(); $('#dno').onclick = () => $('#dlg').close();
   $('#dcopy').onclick = async () => {
-    try { await navigator.clipboard.writeText(txt); toast('Копирано. Поставете го в разговора с Чатко.'); }
+    try { await navigator.clipboard.writeText(txt); toast('Копирано – без име на човека.'); }
     catch { $('#dlgb').insertAdjacentHTML('beforeend', `<textarea class="s" style="width:100%" rows="8">${esc(txt)}</textarea><p class="m">Маркирайте и копирайте текста.</p>`); }
   };
 }
@@ -570,6 +571,24 @@ function render() {
   $('#stamp').textContent = `Обновено ${fmtDT(D.generated_at)} · за последните ${D.days} дни · без примерния храм · времето в приложението не се мери.`;
   const mto = $('#mto'); if (mto) mto.onchange = () => $('#mperson').classList.toggle('hidden', mto.value !== '__one');
 }
+// Кратък текст за анализ: само числа, без имена на хора и храмове.
+async function copyReport() {
+  const r = R.data; if (!r) return;
+  const f = r.figures || {};
+  const name = { 24: '24 часа', 168: '7 дни', 720: 'месец', 8784: 'година' }[R.hours] || `${R.hours} ч`;
+  const L = [`Кайрос – отчет за ${name} (${fmtDT(r.from)} – ${fmtDT(r.to)}), без примерния храм`, ''];
+  (R.rows || []).forEach(([k, l]) => L.push(`${l}: ${f[k]?.cur ?? 0} (преди: ${f[k]?.prev ?? 0})`));
+  const op = (D?.counters || []).filter((c) => c.key.startsWith('open:'));
+  if (op.length) L.push('', `Отваряния за последните ${D.days} дни: ` + op.map((c) => `${c.key.slice(5) === 'web' ? 'сайт' : 'Android'} ${c.n}`).join(', '));
+  if ((r.top_actions || []).length) L.push('', 'Най-честите действия: ' + r.top_actions.slice(0, 10).map((x) => `${x.action} ${x.n}`).join(', '));
+  if (SV) {
+    if (SV.devices.length) L.push('', 'Анкета – къде ползват: ' + SV.devices.map((d) => `${({ phone: 'телефон', desktop: 'настолна', both: 'двете' })[d.device] || d.device} ${d.n}`).join(', '));
+    if (SV.ratings.length) L.push('Анкета – средни звезди: ' + SV.ratings.map((x) => `${SEC[x.section] || x.section} ${x.avg} (${x.n})`).join(', '));
+  }
+  const bk = ghStatus?.backup;
+  if (bk) L.push('', `Нощно копие: ${bk.conclusion === 'success' ? 'наред' : 'ПРОВЕРИ'}`);
+  try { await navigator.clipboard.writeText(L.join('\n')); toast('Копирано – само числа, без имена.'); } catch { toast('Не успях да копирам.'); }
+}
 async function reload(full = true) {
   try {
     R.data = null; C.data = null;
@@ -640,6 +659,7 @@ document.addEventListener('click', async (e) => {
     const vw = $('#view'); vw.querySelector('#' + tb.id).outerHTML = table(tb.id, tb.cols, tb.rows, tb.opts).replace(/^<div class="tw">|<\/div>$/g, ''); tables.pop(); return; }
   const rh = e.target.closest('[data-rh]'); if (rh) { R.hours = Number(rh.dataset.rh); R.data = null; return render(); }
   if (e.target.closest('[data-rprint]')) return window.print();
+  if (e.target.closest('[data-rcopy]')) return copyReport();
   if (e.target.closest('[data-recheck]')) { C.data = null; return render(); }
   const a = e.target.closest('[data-act]'); if (a) return act(a.dataset.act, a);
   const m = e.target.closest('#setmin,#remind,#msend'); if (m) return manage(m);
