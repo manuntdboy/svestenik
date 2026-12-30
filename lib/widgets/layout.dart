@@ -57,3 +57,6 @@ class SplitList extends StatelessWidget {
 
 /// Височина на бутон: на телефона – едра за пръст, на компютъра – като в програма.
 double tapH(double h) => desktopShell.value && h >= 44 ? 40 : h;
+
+/// Отиване в раздел от менюто на компютъра отвътре (напр. от „Какво е новото“).
+final deskGoTo = ValueNotifier<String?>(null);

@@ -10,8 +10,9 @@ import '../theme.dart';
 import 'diocese.dart';
 import '../widgets/cash_lock.dart';
 import '../widgets/common.dart';
+import '../widgets/desk_news.dart';
 import '../widgets/desk_ui.dart';
-import '../widgets/layout.dart' show desktopShell, tapH;
+import '../widgets/layout.dart' show desktopShell, tapH, deskGoTo;
 import 'church_connect.dart';
 import 'change_password.dart';
 import 'creator.dart';
@@ -368,6 +369,18 @@ class _HelpHubScreen extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => openTour(context),
           ),
+          if (desktopShell.value) ...[
+            Divider(height: 1, indent: 56, color: p.border),
+            ListTile(
+              leading: Icon(Icons.auto_awesome_outlined, color: p.primary),
+              title: const Text('Какво е новото на компютъра'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () async {
+                final d = await showDeskNews(context, const {'calendar', 'cash', 'stock', 'leaves', 'chat'});
+                if (d != null && d != 'search') deskGoTo.value = d;
+              },
+            ),
+          ],
           Divider(height: 1, indent: 56, color: p.border),
           ListTile(
             leading: Icon(Icons.share_outlined, color: p.primary),
