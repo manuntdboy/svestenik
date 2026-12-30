@@ -17,6 +17,7 @@ import 'package:kairos/screens/event_form.dart';
 import 'package:kairos/screens/profile.dart';
 import 'package:kairos/screens/chat.dart';
 import 'package:kairos/widgets/desk_pickers.dart';
+import 'package:kairos/widgets/desk_news.dart';
 import 'package:kairos/widgets/desk_ui.dart';
 import 'package:kairos/theme.dart';
 import 'package:kairos/widgets/desk_chrome.dart';
@@ -268,6 +269,20 @@ void main() {
     await t.tap(find.text('Изглед'));
     await t.pump(const Duration(milliseconds: 300));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('out/desk_profile_look.png'));
+  });
+  testWidgets('desk_news', (t) async {
+    await shot(
+        t,
+        'desk_news',
+        _app(
+            Palette.darkP,
+            _frame(Builder(builder: (context) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                showDeskNews(context, const {'calendar', 'cash', 'stock', 'leaves', 'chat'});
+              });
+              return const SizedBox.expand();
+            }))),
+        const Size(1600, 900));
   });
   testWidgets('mob_calendar', (t) async =>
       shot(t, 'mob_calendar', _app(Palette.darkP, const Scaffold(body: CalendarScreen())), const Size(400, 900), desk: false));

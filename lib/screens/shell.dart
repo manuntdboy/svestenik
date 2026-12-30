@@ -13,6 +13,7 @@ import '../data/models.dart';
 import '../data/notifier.dart';
 import '../theme.dart';
 import '../widgets/desk_ui.dart';
+import '../widgets/desk_news.dart';
 import '../widgets/desk_chrome.dart';
 import '../widgets/layout.dart';
 import 'alarm_ring.dart';
@@ -78,6 +79,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     calendarOpenDay.addListener(_openDay);
     if (calendarOpenDay.value != null) _openDay();
     WidgetsBinding.instance.addPostFrameCallback((_) => _welcome());
+    deskGoTo.addListener(_deskGoTo);
   }
 
   /// Посрещането (веднъж) и покана в храма, дошла с ?kod= в сайта.
@@ -161,6 +163,17 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       await openOfficeWelcome(context, oc);
     }
     if (!mounted) return;
+    // Новият вид на компютъра – веднъж, при първото отваряне от компютър
+    // (новите, току-що видели обиколката, не го получават).
+    final v = View.of(context);
+    if (v.physicalSize.width / v.devicePixelRatio >= 1000 && !await deskNewsSeen() && mounted) {
+      if (tourNow) {
+        await markDeskNewsSeen();
+      } else {
+        await _openDeskNews();
+      }
+    }
+    if (!mounted) return;
     if (isChristmasSeason() && !await christmasCardSeen() && mounted) {
       // След 1 януари – само новогодишната (двете една след друга са много).
       if (isNewYearSeason()) {
@@ -218,6 +231,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) => desktopShell.value = false);
     Notifier.opened.removeListener(_openFromNotification);
     calendarOpenDay.removeListener(_openDay);
+    deskGoTo.removeListener(_deskGoTo);
     _ringing?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _tick?.cancel();
@@ -292,6 +306,26 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   final _navKeys = <String, GlobalKey<NavigatorState>>{};
   String? _chatThread;
 
+  /// „Кайрос за компютър има нов вид“; щракване на плочка води в раздела.
+  Future<void> _openDeskNews() async {
+    final s = AppScope.read(context);
+    final ids = _deskItems(s).map((i) => i.id).toSet();
+    final d = await showDeskNews(context, ids);
+    if (!mounted || d == null) return;
+    if (d == 'search') {
+      await showDeskSearch(context, 'Търсене: събитие, човек, телефон, раздел…', (q) => _deskSearch(context, s, q));
+    } else if (ids.contains(d)) {
+      _go(d);
+    }
+  }
+
+  void _deskGoTo() {
+    final d = deskGoTo.value;
+    if (d == null || !mounted) return;
+    deskGoTo.value = null;
+    if (_deskItems(AppScope.read(context)).any((i) => i.id == d)) _go(d);
+  }
+
   void _go(String d) {
     if (d == _dest) {
       _navKeys[d]?.currentState?.popUntil((r) => r.isFirst);
@@ -333,11 +367,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     }
   }
 
-  Widget _desktop(BuildContext context, AppState s) {
-    final p = Palette.of(context);
+  List<DeskNavItem> _deskItems(AppState s) {
     final church = s.currentChurch;
     final office = church != null && s.isOfficeIn(church.id);
-    final items = <DeskNavItem>[
+    return <DeskNavItem>[
       DeskNavItem('home', Icons.home_outlined, 'Начало', badge: church == null ? 0 : s.waitingIn(church.id)),
       const DeskNavItem('calendar', Icons.calendar_month_outlined, 'Календар'),
       if (s.chatOn) DeskNavItem('chat', Icons.chat_bubble_outline_rounded, 'Чат', badge: s.chatUnreadAll()),
@@ -351,6 +384,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       // Проба на програмите за архиерейски служения – само за създателя, само в уеб.
       if (kIsWeb && s.isCreator) const DeskNavItem('program', Icons.directions_car_outlined, 'Програма (проба)'),
     ];
+  }
+
+  Widget _desktop(BuildContext context, AppState s) {
+    final p = Palette.of(context);
+    final church = s.currentChurch;
+    final items = _deskItems(s);
     if (!items.any((i) => i.id == _dest)) _dest = 'home';
     Widget pane(String d) {
       if (d == 'chat') {
