@@ -118,6 +118,12 @@ void main() {
   testWidgets('desk_dark', (t) async => shot(t, 'desk_dark', _app(Palette.darkP, _desk()), const Size(1200, 640)));
   testWidgets('login', (t) async => shot(t, 'login', _app(Palette.light, const LoginScreen()), const Size(400, 860)));
   testWidgets('survey', (t) async => shot(t, 'survey', _app(Palette.light, const SurveyScreen()), const Size(400, 1000)));
+  testWidgets('survey_desktop', (t) async {
+    await shot(t, 'survey_desktop', _app(Palette.light, const SurveyScreen()), const Size(400, 2900));
+    await t.tap(find.text('И двете'));
+    await t.pump(const Duration(milliseconds: 300));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('out/survey_desktop.png'));
+  });
   testWidgets('feedback', (t) async =>
       shot(t, 'feedback', _app(Palette.light, const FeedbackScreen(viber: '0')), const Size(400, 760)));
   testWidgets('bank', (t) async =>
