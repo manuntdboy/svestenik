@@ -19,8 +19,15 @@ const _sections = [
 ];
 
 /// Името на раздел по ключа (за резултатите при създателя).
-String surveySectionName(String key) =>
-    _sections.where((x) => x.$1 == key).map((x) => x.$2).firstOrNull ?? key;
+String surveySectionName(String key) => key == 'desktop'
+    ? 'Настолна версия'
+    : _sections.where((x) => x.$1 == key).map((x) => x.$2).firstOrNull ?? key;
+
+const surveyDeviceNames = {
+  'phone': 'На телефона',
+  'desktop': 'Настолната версия',
+  'both': 'И двете',
+};
 
 final surveySectionKeys = [for (final x in _sections) x.$1];
 
@@ -55,6 +62,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
   final _missing = TextEditingController();
   int? _recommend;
   String? _frequency;
+  String? _device;
   String? _source;
   final _sourceOther = TextEditingController();
   bool _busy = false;
@@ -90,8 +98,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
       if (st == null && cm.isEmpty) continue;
       ratings[key] = {if (st != null) 'stars': st, if (cm.isNotEmpty) 'comment': cm};
     }
+    // Оценката на настолната версия – само ако я ползва.
+    if (_device == 'desktop' || _device == 'both') {
+      final st = _stars['desktop'];
+      final cm = _comments['desktop']?.text.trim() ?? '';
+      if (st != null || cm.isNotEmpty) ratings['desktop'] = {if (st != null) 'stars': st, if (cm.isNotEmpty) 'comment': cm};
+    }
     final missing = _missing.text.trim();
-    if (ratings.isEmpty && missing.isEmpty && _recommend == null && _frequency == null && _source == null) {
+    if (ratings.isEmpty && missing.isEmpty && _recommend == null && _frequency == null && _source == null && _device == null) {
       showMessage(context, 'Оценете поне един раздел или напишете нещо.');
       return;
     }
@@ -103,6 +117,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
         missing: missing.isEmpty ? null : missing,
         recommend: _recommend,
         frequency: _frequency,
+        device: _device,
         source: _source,
         sourceOther: _source == 'other' && _sourceOther.text.trim().isNotEmpty ? _sourceOther.text.trim() : null,
       );
@@ -236,6 +251,53 @@ class _SurveyScreenState extends State<SurveyScreen> {
               ]),
             ),
             const SizedBox(height: 10),
+            SurfaceCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Text('Къде ползвате Кайрос най-често?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 10),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final e in surveyDeviceNames.entries)
+                    ChoiceChip(
+                      label: Text(e.value),
+                      selected: _device == e.key,
+                      onSelected: (on) => setState(() => _device = on ? e.key : null),
+                    ),
+                ]),
+              ]),
+            ),
+            const SizedBox(height: 10),
+            // Само ако ползва настолната версия – иначе няма как да я оцени.
+            if (_device == 'desktop' || _device == 'both') ...[
+              SurfaceCard(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const Text('Как оценявате настолната версия на Кайрос?',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: _Stars(
+                      value: _stars['desktop'],
+                      onChanged: (v) => setState(() => v == null ? _stars.remove('desktop') : _stars['desktop'] = v),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _comment('desktop'),
+                    minLines: 1,
+                    maxLines: 4,
+                    maxLength: 1000,
+                    buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      hintText: 'Коментар (по желание)',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 10),
+            ],
             SurfaceCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Text('Откъде разбрахте за Кайрос?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
