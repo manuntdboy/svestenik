@@ -116,13 +116,19 @@ class _DeskNews extends StatelessWidget {
               Flexible(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
-                  child: LayoutBuilder(builder: (context, c) {
-                    const gap = 12.0;
-                    final w = (c.maxWidth - gap * 2) / 3;
-                    return Wrap(spacing: gap, runSpacing: gap, children: [
-                      for (final t in tiles) SizedBox(width: w, height: 190, child: _TileView(t)),
-                    ]);
-                  }),
+                  child: Column(children: [
+                    for (var i = 0; i < tiles.length; i += 3) ...[
+                      if (i > 0) const SizedBox(height: 12),
+                      IntrinsicHeight(
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          for (var j = i; j < i + 3; j++) ...[
+                            if (j > i) const SizedBox(width: 12),
+                            Expanded(child: j < tiles.length ? _TileView(tiles[j]) : const SizedBox.shrink()),
+                          ],
+                        ]),
+                      ),
+                    ],
+                  ]),
                 ),
               ),
               Container(
@@ -185,9 +191,9 @@ class _TileViewState extends State<_TileView> {
             const SizedBox(height: 12),
             Text(t.title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
             const SizedBox(height: 5),
-            Expanded(
-              child: Text(t.text, style: TextStyle(fontSize: 12.8, height: 1.45, color: p.textMuted)),
-            ),
+            Text(t.text, style: TextStyle(fontSize: 12.8, height: 1.45, color: p.textMuted)),
+            const SizedBox(height: 10),
+            const Spacer(),
             Row(children: [
               Text(t.link, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.primary)),
               const SizedBox(width: 4),
