@@ -228,7 +228,7 @@ const V = {
     return `${card('s12', 'Отчет', `${fmtDT(r.from)} – ${fmtDT(r.to)} · без примерния храм · сравнено с ${prevName}`,
       `<div class="row noprint">${per.map(([h, l]) => `<button class="btn ${R.hours === h ? '' : 'o'}" data-rh="${h}">${l}</button>`).join('')}<button class="btn o" data-rprint="1">Печат</button><button class="btn o" data-rcopy="1" title="Кратък текст с числата, без имена – за поставяне за анализ">Копирай за анализ</button></div>
       <div class="tw"><table><tr><th></th><th class="n">Сега</th><th class="n">Преди</th><th class="n">Разлика</th></tr>
-      ${rows.map(([k, l]) => `<tr${k === 'notify_bad' ? ' data-nfail="1" style="cursor:pointer" title="Натиснете за всяко едно"' : ''}><td>${l}${k === 'notify_bad' ? ' <span class="m">›</span>' : ''}</td><td class="n"><b>${fmtN(f[k]?.cur)}</b></td><td class="n">${fmtN(f[k]?.prev)}</td><td class="n">${ch(f[k]?.cur ?? 0, f[k]?.prev ?? 0)}</td></tr>`).join('')}
+      ${rows.map(([k, l]) => `<tr${k === 'notify_bad' ? ' data-nfail="1" style="cursor:pointer" title="Натиснете за всяко едно"' : ''}><td>${l}${k === 'notify_bad' ? ` <span class="m">› ${R.smoke ? `(+ ${R.smoke} самопроверки, не се броят)` : ''}</span>` : ''}</td><td class="n"><b>${fmtN(f[k]?.cur)}</b></td><td class="n">${fmtN(f[k]?.prev)}</td><td class="n">${ch(f[k]?.cur ?? 0, f[k]?.prev ?? 0)}</td></tr>`).join('')}
       <tr><td>Нощно копие (последно)</td><td class="n" colspan="3">${bk ? (bk.conclusion === 'success' ? 'наред' : '<span class="bad">ПРОВЕРИ</span>') + ' · ' + ago(bk.created_at) : '…'}</td></tr></table></div>
       ${notes.map((n) => `<p class="m">${n}</p>`).join('')}`)}
       ${card('s6', 'Какво са правили', 'най-честите действия за периода', hbars(r.top_actions, (x) => x.action, (x) => x.n) || '<p class="m">Нищо.</p>')}
@@ -339,6 +339,8 @@ let errRows = [];
 async function loadReport() {
   R.busy = true;
   try { R.data = await rpc('support_report', { p_hours: R.hours }); } catch (e) { toast(err(e)); }
+  // Неуспешните известия – без самопроверката при пускане (броят се отделно).
+  try { const nc = await rpc('support_notify_counts', { p_hours: R.hours }); if (R.data?.figures) R.data.figures.notify_bad = { cur: nc.cur, prev: nc.prev }; R.smoke = nc.smoke; } catch {}
   R.busy = false; if (tab === 'report') render();
 }
 async function loadChecks() {

@@ -1465,6 +1465,10 @@ select t.ok(jsonb_array_length(public.support_notify_failures(24)) >= 2
 select t.ok(((public.support_report(24))->'figures'->'notify_bad'->>'cur')::int
             = (select count(*) from jsonb_array_elements(public.support_notify_failures(24)) x where not (x->>'smoke')::boolean),
             'отчетът брои неуспешните известия без самопроверката');
+select t.ok((public.support_notify_counts(24)->>'cur')::int
+            = (select count(*) from jsonb_array_elements(public.support_notify_failures(24)) x where not (x->>'smoke')::boolean)
+            and (public.support_notify_counts(24)->>'smoke')::int >= 1,
+            'бройката на неуспешните известия – без самопроверката, тя отделно');
 select t.ok(jsonb_typeof(public.support_checks()) = 'array', 'проверка на данните');
 select t.ok(jsonb_typeof((public.support_person_extra(:'C'))->'actions') = 'array', 'известия и действия на човек');
 select t.ok(jsonb_typeof(public.support_error_detail(1, 'x', 'y')) = 'array', 'подробности за грешка');
